@@ -476,6 +476,39 @@ Useful references:
 - Optional Tailwind CSS
 - Optional Next.js static export
 
+-----------------------------------------------------------------------------------------
+
+## ☕ Support My Work
+
+If you find my projects useful, consider supporting their development. Your support helps me dedicate more time to building, maintaining, and improving open-source software.
+
+Donations are completely optional and greatly appreciated!
+
+### 💜 Cryptocurrency Donations
+
+You can support my work using any of the following cryptocurrencies:
+
+| Cryptocurrency | Network | Address |
+|---|---|---|
+| **Bitcoin (BTC)** | Bitcoin | `bc1qvsxstkpxwwsvmfyu2qf5jtsycq8vzwmk5ppkph` |
+| **Ethereum (ETH)** | Ethereum Mainnet | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
+| **Tether (USDT)** | TRON (TRC20) | `TSf87iFL6tzMALAym24RGfTvt5n3Vd51zK` |
+
+### ⚠️ Important
+
+- Make sure to select the correct network before sending.
+- Only send USDT using the TRON (TRC20) network to the USDT address above.
+- Double-check the receiving address before confirming a transaction.
+- Cryptocurrency transactions are irreversible.
+
+### ❤️ Thank You!
+
+Every contribution, star, issue, pull request, and word of encouragement means a lot.
+
+Thank you for being part of my open-source journey!
+
+-----------------------------------------------------------------------------------------
+
 ## License
 
 MIT. See `LICENSE`.

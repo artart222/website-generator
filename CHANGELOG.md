@@ -262,6 +262,10 @@ All notable changes to this project are documented here. The format follows
 
 - README "Useful references" pointed at doc paths that no longer exist.
 
+- The Code Quality (pylint) workflow failed with `E0611 no-name-in-module`
+  because a test imported `BasePathRequestHandler` from `cli`, where it is
+  now loaded lazily; the test imports it from `core.devserver`.
+
 ## [0.3.0] - 2026-12-03
 
 Phase 0 of the roadmap: security and stability fixes for the commerce

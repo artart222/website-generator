@@ -127,7 +127,7 @@ def test_base_path_from_base_url_alone(tmp_path, monkeypatch):
 
 
 def test_serve_handler_maps_the_base_path(tmp_path):
-    from cli import BasePathRequestHandler
+    from core.devserver import BasePathRequestHandler
 
     (tmp_path / "index.html").write_text("home", encoding="utf-8")
     (tmp_path / "a").mkdir()

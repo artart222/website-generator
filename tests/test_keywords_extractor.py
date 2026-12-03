@@ -9,6 +9,8 @@ import plugins.keywords_extractor as kw
 import pytest
 from plugins.keywords_extractor import PageKeyWordExtractor, extract_keywords
 
+from tests.site_factory import THEMES_ROOT
+
 
 class _Page:
     def __init__(self, html: str, keywords=None) -> None:
@@ -72,8 +74,7 @@ def test_full_build_with_many_posts_stays_fast(tmp_path: Path, monkeypatch):
     from core.config import Config
     from core.project import Project
 
-    repo_root = Path(__file__).resolve().parent.parent
-    shutil.copytree(repo_root / "themes" / "minimal-blog", tmp_path / "themes" / "minimal-blog")
+    shutil.copytree(THEMES_ROOT / "minimal-blog", tmp_path / "themes" / "minimal-blog")
     source = tmp_path / "source"
     source.mkdir()
     for index in range(400):

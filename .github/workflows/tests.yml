@@ -92,7 +92,7 @@ jobs:
       - name: Build the wheels
         run: >-
           python -m pip wheel --no-deps --wheel-dir dist
-          ./packages/wg-contracts ./packages/wg-core ./packages/wg-runtime
+          ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime
           ./packages/wg-commerce .
       - name: Install into a fresh virtual environment
         shell: bash
@@ -104,7 +104,7 @@ jobs:
       - name: Smoke-test the installed packages (outside the checkout)
         shell: bash
         working-directory: ${{ runner.temp }}
-        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --themes-from "$GITHUB_WORKSPACE/themes"'
+        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py"'
       - name: Keep the wheels for a TestPyPI trial
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4

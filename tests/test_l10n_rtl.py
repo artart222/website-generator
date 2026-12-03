@@ -12,13 +12,13 @@ from core.l10n import LocaleSettings, locale_settings_from_config, make_slug
 from core.starters import scaffold_starter
 from utils.fs_manager import FileSystemManager
 
-from tests.site_factory import REPO_ROOT, build_site, make_site, page, read
+from tests.site_factory import REPO_ROOT, THEMES_ROOT, build_site, make_site, page, read
 
 FA = LocaleSettings("fa", "rtl", "fa-IR", "persian", "jalali", "rial")
 TOMAN = LocaleSettings("fa", "rtl", "fa-IR", "persian", "jalali", "toman")
 EN = LocaleSettings()
 
-THEMES = sorted(p.name for p in (REPO_ROOT / "themes").iterdir() if (p / "theme.yaml").exists())
+THEMES = sorted(p.name for p in THEMES_ROOT.iterdir() if (p / "theme.yaml").exists())
 
 
 # -- slugs ---------------------------------------------------------------------
@@ -226,7 +226,7 @@ def test_theme_css_uses_logical_properties():
     )
     offenders = [
         str(path.relative_to(REPO_ROOT))
-        for path in (REPO_ROOT / "themes").rglob("*.css")
+        for path in THEMES_ROOT.rglob("*.css")
         if physical.search(path.read_text(encoding="utf-8"))
     ]
     assert offenders == []

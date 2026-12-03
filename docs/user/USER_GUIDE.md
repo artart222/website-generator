@@ -357,7 +357,9 @@ Navigation items resolve in this order:
 
 ## Themes and Overrides
 
-Themes live in `themes/<theme-name>/`.
+The bundled themes come from the installed `wg-themes` package; your own
+themes live in `themes/<theme-name>/` and win over a bundled theme with the
+same name.
 
 Each theme provides:
 

@@ -18,8 +18,8 @@ source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
 python scripts/install_editable.py
 ```
 
-این دستور پنج بسته (`wg-contracts`، `wg-core`، `wg-runtime`، `wg-commerce`
-و خط فرمان `website-generator`) را به‌صورت editable نصب می‌کند. اگر PyPI
+این دستور شش بسته (`wg-contracts`، `wg-themes`، `wg-core`، `wg-runtime`،
+`wg-commerce` و خط فرمان `website-generator`) را به‌صورت editable نصب می‌کند. اگر PyPI
 کند یا مسدود است، اول pip را به یک آینه وصل کنید ([اجرا در ایران](iran.md) را ببینید).
 
 بسته‌های اختیاری:

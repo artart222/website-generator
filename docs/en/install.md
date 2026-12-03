@@ -18,8 +18,8 @@ source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
 python scripts/install_editable.py
 ```
 
-This installs the five packages (`wg-contracts`, `wg-core`, `wg-runtime`,
-`wg-commerce` and the `website-generator` CLI) in editable mode. If PyPI is
+This installs the six packages (`wg-contracts`, `wg-themes`, `wg-core`,
+`wg-runtime`, `wg-commerce` and the `website-generator` CLI) in editable mode. If PyPI is
 slow or blocked, point pip at a mirror first (see [Running in Iran](iran.md)).
 
 Optional extras:

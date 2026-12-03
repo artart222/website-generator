@@ -13,6 +13,8 @@ from typing import Any
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# The bundled themes (the wg-themes package data).
+THEMES_ROOT = REPO_ROOT / "packages" / "wg-themes" / "wg_themes" / "themes"
 
 
 def deep_merge(base: dict[str, Any], updates: dict[str, Any]) -> dict[str, Any]:
@@ -92,7 +94,7 @@ def make_site(
     with_default_files: bool = True,
 ) -> Path:
     root.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(REPO_ROOT / "themes", root / "themes", dirs_exist_ok=True)
+    shutil.copytree(THEMES_ROOT, root / "themes", dirs_exist_ok=True)
     config = deep_merge(base_config(), config_overrides or {})
     (root / "config.yaml").write_text(
         yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8"

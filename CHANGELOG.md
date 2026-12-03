@@ -150,6 +150,13 @@ All notable changes to this project are documented here. The format follows
   `tests/test_docs_parity.py` keeps the two trees in step (chapters,
   sections, code examples, cross-links, working relative links).
 
+- `wg-themes` package: the five bundled themes (`minimal-blog`,
+  `editorial-ledger`, `midnight-zine`, `sunlit-notes`, `docs-basic`) ship
+  as package data and register under the new `wg.themes` entry-point
+  group, so a pip-installed `wg build` works without a `themes/` folder.
+  `wg-core` and `website-generator` depend on it. Other packages can ship
+  themes through the same entry-point group.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -201,6 +208,14 @@ All notable changes to this project are documented here. The format follows
   command that needs them: `import cli` dropped from about 370 ms to
   15 ms and `wg --help` no longer loads Django. Names such as
   `cli.BasePathRequestHandler` still import (lazily).
+
+- The bundled themes moved from `themes/` to
+  `packages/wg-themes/wg_themes/themes/`. Themes are looked up in the
+  project's `themes/<name>/` first (a folder needs a `theme.yaml` or
+  `layouts/`), then in installed theme packages (`core.theme_locator`).
+  Projects that kept their own copy of a bundled theme keep using it.
+  `scripts/install_editable.py`, the Dockerfile and CI install `wg-themes`,
+  and the smoke test no longer copies themes by hand.
 
 ### Fixed
 

@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from tests.site_factory import base_config, build_site, make_site, page, read
+from tests.site_factory import (
+    THEMES_ROOT,
+    base_config,
+    build_site,
+    make_site,
+    page,
+    read,
+)
 
 EVIL = "<script>alert(1)</script>"
 
@@ -74,7 +81,6 @@ def test_buy_now_only_on_products_when_commerce_is_enabled(tmp_path, monkeypatch
 
 
 def test_footer_has_no_raw_markdown_backticks():
-    from tests.site_factory import REPO_ROOT
 
-    for footer in (REPO_ROOT / "themes").glob("*/partials/footer.html"):
+    for footer in THEMES_ROOT.glob("*/partials/footer.html"):
         assert "`" not in footer.read_text(encoding="utf-8"), footer

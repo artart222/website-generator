@@ -4,7 +4,8 @@ This tutorial shows how to create a custom theme for the Website Generator.
 
 ## Theme Structure
 
-Themes live in the `themes/` directory. Each theme is a directory containing:
+Your own themes live in the project's `themes/` directory (the bundled ones
+ship in the `wg-themes` package). Each theme is a directory containing:
 
 ```
 themes/my-theme/

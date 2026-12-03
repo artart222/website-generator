@@ -146,12 +146,11 @@ def test_smoke_install_runs_help_init_and_build(tmp_path):
             out.mkdir(parents=True)
             (out / "index.html").write_text("ok", encoding="utf-8")
 
-    themes = tmp_path / "themes"
-    (themes / "minimal-blog").mkdir(parents=True)
     work = tmp_path / "work"
     work.mkdir()
-    found = smoke.smoke(work, fake_run, versions=lambda name: "0.3.0", themes_from=themes)
+    found = smoke.smoke(work, fake_run, versions=lambda name: "0.3.0")
     assert set(found.values()) == {"0.3.0"}
+    assert "wg-themes" in found
     assert calls[0][-1] == "--help"
     assert any("init" in call for call in calls)
-    assert (work / "site" / "themes" / "minimal-blog").is_dir()
+    assert any("build" in call for call in calls)

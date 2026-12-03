@@ -14,9 +14,17 @@ from core.i18n import CORE_LOCALES_DIR, build_translator, language_chain
 from django.conf import settings as django_settings
 from django.utils import translation
 
-from tests.site_factory import REPO_ROOT, base_config, build_site, make_site, page, read
+from tests.site_factory import (
+    REPO_ROOT,
+    THEMES_ROOT,
+    base_config,
+    build_site,
+    make_site,
+    page,
+    read,
+)
 
-THEMES_DIR = REPO_ROOT / "themes"
+THEMES_DIR = THEMES_ROOT
 THEMES = sorted(p.name for p in THEMES_DIR.iterdir() if (p / "theme.yaml").exists())
 LANGUAGES = ("en", "fa")
 T_TAG = re.compile(r'\{%\s*t\s+"([^"]+)"')

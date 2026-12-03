@@ -11,6 +11,7 @@ from utils.fs_manager import FileSystemManager
 from .config import Config
 from .fonts import copy_font, font_stylesheet, site_font
 from .i18n import Translator, translator_from_config
+from .theme_locator import find_theme
 
 CORE_BLOCKS = ["hero", "rich_text", "feature_grid", "gallery", "cta", "faq"]
 
@@ -24,13 +25,10 @@ class ThemeManager:
         self.fs_manager = fs_manager
         self.theme_name = str(self.config.get("theme.name", "minimal-blog"))
         project_root = Path(getattr(config, "project_root", None) or Path.cwd())
-        self.theme_dir = Path("themes") / self.theme_name
-        if project_root.resolve() != Path.cwd().resolve():
-            self.theme_dir = project_root / "themes" / self.theme_name
-        if not self.theme_dir.exists():
-            package_theme_dir = Path(__file__).resolve().parent.parent / "themes" / self.theme_name
-            if package_theme_dir.exists():
-                self.theme_dir = package_theme_dir
+        # The project's own themes/<name> first, then installed themes
+        # (wg-themes and any package registered under "wg.themes").
+        found = find_theme(self.theme_name, project_root)
+        self.theme_dir = found if found is not None else project_root / "themes" / self.theme_name
         self._translator: Translator | None = None
         self.site_theme_dir = Path(self.config.get("theme.site_theme_dir", "./site-theme"))
         self.settings_path = Path(self.config.get("theme.settings", "./theme.settings.yaml"))

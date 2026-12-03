@@ -17,7 +17,7 @@ This repository also dogfoods the engine: the sample content and themes in the r
 
 ## Why It Stands Out
 
-- Theme packages live in `themes/`, while project overrides live in `site-theme/`, so you can customize without forking everything.
+- Five themes ship in the `wg-themes` package (installed with the CLI), your own themes live in `themes/`, and project overrides live in `site-theme/`, so you can customize without forking everything.
 - Collections give you clean routing for blogs, pages, docs, or product catalogs instead of one flat content folder.
 - Plugins let you add behavior such as collection indexes, sitemaps, or metadata extraction without editing the build core.
 - Optional JSON export and a React section make it possible to build hybrid static sites without abandoning the generator.
@@ -115,7 +115,7 @@ Install all workspace packages (monorepo):
 python scripts/install_editable.py
 ```
 
-This installs `wg-contracts`, `wg-core`, `wg-runtime`, `wg-commerce`, and the root `website-generator` CLI in editable mode. CI uses the same package order.
+This installs `wg-contracts`, `wg-themes`, `wg-core`, `wg-runtime`, `wg-commerce`, and the root `website-generator` CLI in editable mode. CI uses the same package order.
 
 ### 2. Build the included sample site
 
@@ -277,7 +277,7 @@ website-generator/
 |-- source/
 |   |-- index.md
 |   `-- blogs/
-|-- themes/
+|-- themes/            # your own themes (bundled ones: packages/wg-themes)
 |-- site-theme/
 |-- styles/
 |-- output/
@@ -451,7 +451,14 @@ to Python code (`from core.deploy import deploy`).
 
 ## Themes and Overrides
 
-Themes live in `themes/<theme-name>/` and declare:
+The bundled themes (`minimal-blog`, `editorial-ledger`, `midnight-zine`,
+`sunlit-notes`, `docs-basic`) ship as package data in `wg-themes`
+(`packages/wg-themes/wg_themes/themes/`), so a pip-installed `wg build`
+finds them without a `themes/` folder. A theme in your project's
+`themes/<theme-name>/` wins over an installed one with the same name, and
+other packages can add themes through the `wg.themes` entry-point group.
+
+Themes declare:
 
 - layouts such as `base`, `document`, `collection`, and `not_found`
 - assets like theme CSS and static directories
@@ -551,9 +558,9 @@ Check that the built wheels install and work outside the checkout (CI does
 this on Linux and Windows in the `package` job):
 
 ```bash
-python -m pip wheel --no-deps --wheel-dir dist ./packages/wg-contracts ./packages/wg-core ./packages/wg-runtime ./packages/wg-commerce .
+python -m pip wheel --no-deps --wheel-dir dist ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime ./packages/wg-commerce .
 python -m venv /tmp/wg-try && /tmp/wg-try/bin/pip install --find-links dist website-generator==0.3.0
-cd /tmp && /tmp/wg-try/bin/python <repo>/scripts/smoke_install.py --themes-from <repo>/themes
+cd /tmp && /tmp/wg-try/bin/python <repo>/scripts/smoke_install.py
 ```
 
 After uploading a release to TestPyPI by hand, the **TestPyPI trial

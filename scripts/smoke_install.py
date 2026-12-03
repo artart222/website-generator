@@ -8,11 +8,9 @@ resolve to the installed packages::
     python /path/to/scripts/smoke_install.py
 
 It checks the package versions, runs ``wg --help``, creates a starter site
-with ``wg init`` and builds it with ``wg build``.
-
-The bundled themes live in the repository's ``themes/`` folder and are not
-part of the wheels yet, so ``--themes-from themes`` copies them into the
-starter site (a project-local ``themes/`` folder is a supported layout).
+with ``wg init`` and builds it with ``wg build``. The starter has no
+``themes/`` folder, so the build proves the theme comes from the installed
+``wg-themes`` package.
 """
 
 from __future__ import annotations
@@ -26,7 +24,14 @@ import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-DISTRIBUTIONS = ["website-generator", "wg-core", "wg-contracts", "wg-runtime", "wg-commerce"]
+DISTRIBUTIONS = [
+    "website-generator",
+    "wg-core",
+    "wg-contracts",
+    "wg-themes",
+    "wg-runtime",
+    "wg-commerce",
+]
 
 
 def _wg() -> list[str]:
@@ -38,15 +43,14 @@ def smoke(
     workdir: Path,
     run: Callable[[Sequence[str], Path], None],
     versions: Callable[[str], str] = importlib.metadata.version,
-    themes_from: Path | None = None,
 ) -> dict[str, str]:
     found = {name: versions(name) for name in DISTRIBUTIONS}
     wg = _wg()
     run([*wg, "--help"], workdir)
     run([*wg, "init", "site", "--starter", "blog"], workdir)
     site = workdir / "site"
-    if themes_from is not None:
-        shutil.copytree(themes_from, site / "themes", dirs_exist_ok=True)
+    if (site / "themes").exists() and any((site / "themes").iterdir()):
+        raise SystemExit("The starter brought its own themes/; the package themes were not tested.")
     run([*wg, "build", "--config", str(site / "config.yaml")], site)
     index = site / "output" / "index.html"
     if not index.exists():
@@ -60,12 +64,9 @@ def _run(argv: Sequence[str], cwd: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Smoke-test an installed website-generator.")
-    parser.add_argument("--themes-from", type=Path, default=None)
-    args = parser.parse_args(argv)
-    themes = args.themes_from.resolve() if args.themes_from else None
+    argparse.ArgumentParser(description="Smoke-test an installed website-generator.").parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="wg-smoke-") as tmp:
-        found = smoke(Path(tmp), _run, themes_from=themes)
+        found = smoke(Path(tmp), _run)
     for name, version in found.items():
         print(f"{name}=={version}")
     print("Smoke test passed.")

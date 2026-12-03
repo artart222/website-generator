@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = [
     ROOT / "packages" / "wg-contracts",
+    ROOT / "packages" / "wg-themes",
     ROOT / "packages" / "wg-core",
     ROOT / "packages" / "wg-runtime",
     ROOT / "packages" / "wg-commerce",

@@ -12,7 +12,7 @@ from core.config import Config
 from processor import tailwind_processor
 from processor.tailwind_processor import build_tailwind, resolve_tailwind_command
 
-from tests.site_factory import REPO_ROOT, build_site, make_site, read
+from tests.site_factory import REPO_ROOT, THEMES_ROOT, build_site, make_site, read
 
 FORBIDDEN = re.compile(
     r"fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com"
@@ -40,7 +40,7 @@ def test_built_site_makes_no_cdn_requests(tmp_path, monkeypatch, language):
 
 def test_shipped_sources_reference_no_cdn():
     folders = [
-        REPO_ROOT / "themes",
+        THEMES_ROOT,
         REPO_ROOT / "styles",
         REPO_ROOT / "site-theme",
         REPO_ROOT / "packages" / "wg-core" / "core",

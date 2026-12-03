@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.site_factory import REPO_ROOT, build_site, make_site, page, read
+from tests.site_factory import REPO_ROOT, THEMES_ROOT, build_site, make_site, page, read
 
-THEMES = sorted(p.name for p in (REPO_ROOT / "themes").iterdir() if (p / "theme.yaml").exists())
+THEMES = sorted(p.name for p in THEMES_ROOT.iterdir() if (p / "theme.yaml").exists())
 
 
 class _Collector(HTMLParser):
@@ -77,7 +77,7 @@ def test_section_links_are_marked_but_not_current(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("theme", THEMES)
 def test_theme_css_has_focus_styles_and_reduced_motion(theme):
-    css = (REPO_ROOT / "themes" / theme / "styles" / "base.css").read_text(encoding="utf-8")
+    css = (THEMES_ROOT / theme / "styles" / "base.css").read_text(encoding="utf-8")
     assert ":focus-visible" in css
     assert ".skip-link:focus" in css
     assert "prefers-reduced-motion" in css
@@ -97,7 +97,7 @@ def contrast(a: str, b: str) -> float:
 
 @pytest.mark.parametrize(
     "tokens_file",
-    [*(REPO_ROOT / "themes" / t / "theme.yaml" for t in THEMES), REPO_ROOT / "theme.settings.yaml"],
+    [*(THEMES_ROOT / t / "theme.yaml" for t in THEMES), REPO_ROOT / "theme.settings.yaml"],
     ids=lambda p: Path(p).parent.name if Path(p).name == "theme.yaml" else Path(p).name,
 )
 def test_theme_colors_meet_wcag_aa(tokens_file):
@@ -168,7 +168,7 @@ def test_shopper_facing_strings_have_no_developer_text():
     for collection in config["content"]["collections"].values():
         assert not DEVELOPER_WORDS.search(str(collection.get("index", {}).get("description", "")))
     catalogs = [REPO_ROOT / "packages/wg-core/core/locales/en.json"]
-    catalogs += [REPO_ROOT / "themes" / t / "locales" / "en.json" for t in THEMES]
+    catalogs += [THEMES_ROOT / t / "locales" / "en.json" for t in THEMES]
     for catalog in catalogs:
         for key, value in json.loads(catalog.read_text(encoding="utf-8")).items():
             if key.startswith("_"):

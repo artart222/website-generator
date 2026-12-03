@@ -46,6 +46,8 @@ the front matter filled in. Persian titles get Latin slugs automatically.
 
 Pick a theme in `config.yaml` (`theme.name`): `minimal-blog`,
 `editorial-ledger`, `midnight-zine`, `sunlit-notes` or `docs-basic`. Colours
-and fonts live in `theme.settings.yaml`. To change one template, copy it
-into `site-theme/` with `wg theme eject partials/header.html` and edit the
-copy.
+and fonts live in `theme.settings.yaml`. These themes come with the
+`wg-themes` package, so the project needs no `themes/` folder; a theme you
+put in `themes/<name>/` wins over the bundled one. To change one template,
+copy it into `site-theme/` with `wg theme eject partials/header.html` and
+edit the copy.

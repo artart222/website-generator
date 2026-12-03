@@ -18,6 +18,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install -e ./packages/wg-contracts
+          python -m pip install -e ./packages/wg-themes
           python -m pip install -e ./packages/wg-core
           python -m pip install -e ./packages/wg-runtime
           python -m pip install -e ./packages/wg-commerce

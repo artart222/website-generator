@@ -518,6 +518,12 @@ date: {time.strftime('%Y-%m-%d')}
     return 0
 
 
+def _theme_dir(theme_name: str, root: Path) -> Path:
+    from core.theme_locator import find_theme
+
+    return find_theme(theme_name, root) or root / "themes" / theme_name
+
+
 def _collect_watch_paths(config, config_path: Path) -> list[Path]:
     """Every input of a build: config, content, data, theme, overrides, locales, assets."""
     root = getattr(config, "project_root", Path("."))
@@ -527,7 +533,7 @@ def _collect_watch_paths(config, config_path: Path) -> list[Path]:
         config.get("content.data_dir", "./source/data"),
         config.get("theme.settings", "./theme.settings.yaml"),
         config.get("theme.site_theme_dir", "./site-theme"),
-        Path(root) / "themes" / theme_name,
+        _theme_dir(theme_name, Path(root)),
         Path(root) / "locales",
         *(config.get("build.asset_dirs", []) or []),
         *(config.get("build.template_dirs", []) or []),

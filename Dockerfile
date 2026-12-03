@@ -42,7 +42,7 @@ COPY pyproject.toml README.md cli.py main.py dev.py ./
 # The project's own packages build from source with the pinned setuptools
 # already in the venv: no build isolation, no index.
 RUN /opt/wg/bin/pip install --no-deps --no-index --no-build-isolation \
-      ./packages/wg-contracts ./packages/wg-core ./packages/wg-commerce \
+      ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-commerce \
       ./packages/wg-runtime . \
  && /opt/wg/bin/pip check
 

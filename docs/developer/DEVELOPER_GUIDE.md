@@ -511,6 +511,7 @@ wg build
 wg serve --build-first
 wg watch
 pytest
+python scripts/audit_dependencies.py
 ```
 
 You can still use:

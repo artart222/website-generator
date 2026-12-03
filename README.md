@@ -460,6 +460,13 @@ Run tests:
 pytest
 ```
 
+Audit third-party dependencies (pinned `requirements.txt` and the installed
+environment, excluding this repo's editable packages):
+
+```bash
+python scripts/audit_dependencies.py
+```
+
 Useful references:
 
 - `docs/USER_GUIDE.md`

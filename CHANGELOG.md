@@ -16,6 +16,11 @@ All notable changes to this project are documented here. The format follows
   renamed `celery_worker.py` (it shadowed the real `celery` package). The
   Celery app is still exported as `wg_runtime.celery_app`, and the outbox
   tasks are now actually discovered by workers.
+- The installed-environment `pip-audit` check no longer fails on editable
+  in-tree installs. `pip-audit --strict --skip-editable` treats the skip
+  itself as a failure (`distribution marked as editable`). The audit now
+  exports third-party packages with `pip freeze --exclude-editable` and
+  audits that file. Locally: `python scripts/audit_dependencies.py`.
 
 ### Changed
 

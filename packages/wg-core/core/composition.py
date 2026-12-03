@@ -23,10 +23,12 @@ def build_project(
     *,
     fs_manager: FileSystemPort | None = None,
     template_engine_factory: Callable[[str, list[str]], TemplateEngine] = create_template_engine,
+    allow_output_outside_project: bool = False,
 ) -> Project:
     """Construct a fully wired :class:`Project` from configuration."""
     return Project(
         config,
         fs_manager=fs_manager,
         template_engine_factory=template_engine_factory,
+        allow_output_outside_project=allow_output_outside_project,
     )

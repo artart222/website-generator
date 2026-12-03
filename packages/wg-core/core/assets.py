@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .build_context import BuildContext
 from .errors import BuildError
+from .output_guard import check_output_directory, protected_input_paths
 
 
 class OutputPreparer:
@@ -20,14 +21,15 @@ class OutputPreparer:
         self.ctx = ctx
 
     def prepare(self) -> None:
-        output_dir = Path(self.ctx.config.get("build.output_directory"))
-        resolved_output_dir = output_dir.resolve()
+        raw_output = self.ctx.config.get("build.output_directory")
         project_root = Path.cwd().resolve()
-
-        if resolved_output_dir == project_root:
-            raise BuildError(
-                f"Refusing to use the project root as the output directory: {resolved_output_dir}"
-            )
+        check_output_directory(
+            raw_output,
+            project_root=project_root,
+            protected=protected_input_paths(self.ctx.config, project_root),
+            allow_outside_project=self.ctx.allow_output_outside_project,
+        )
+        output_dir = Path(str(raw_output))
         if output_dir.exists() and output_dir.is_file():
             raise BuildError(f"Output path is a file, not a directory: {output_dir}")
 

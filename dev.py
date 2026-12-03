@@ -7,13 +7,19 @@ from urllib.parse import urlparse
 
 from core.bootstrap import bootstrap
 from core.config import Config
+from core.output_guard import check_output_directory, protected_input_paths
 from utils.fs_manager import FileSystemManager
 
 logger = logging.getLogger(__name__)
 
 
 def clean(config: Config, fs: FileSystemManager) -> None:
-    output_path = Path(config.get("build.output_directory"))
+    project_root = Path.cwd().resolve()
+    output_path = check_output_directory(
+        config.get("build.output_directory"),
+        project_root=project_root,
+        protected=protected_input_paths(config, project_root),
+    )
     if fs.path_exists(output_path):
         logger.info("Cleaning output directory...")
         shutil.rmtree(output_path)

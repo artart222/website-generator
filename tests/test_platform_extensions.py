@@ -175,7 +175,7 @@ layout: document
             },
         }
 
-        project = Project(config)
+        project = Project(config, allow_output_outside_project=True)
         project.build()
 
         html_path = output_dir / "shop" / "sample-product" / "index.html"
@@ -304,7 +304,7 @@ def test_runtime_manifest_is_deterministic_across_rebuilds():
             },
         }
 
-        project = Project(config)
+        project = Project(config, allow_output_outside_project=True)
         project.build()
         first_manifest = (output_dir / "runtime" / "manifest.json").read_text(
             encoding="utf-8"

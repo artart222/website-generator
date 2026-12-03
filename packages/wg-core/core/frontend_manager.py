@@ -10,6 +10,8 @@ from typing import Any, Callable
 
 from utils.fs_manager import FileSystemManager
 
+from .output_guard import check_subdirectory
+
 
 FrontendTargetBuilder = Callable[..., dict[str, Any]]
 
@@ -470,7 +472,7 @@ def build_spa_subtree(
     framework = str(target.get("framework", "next_static_export"))
     app_dir = Path(target.get("app_dir", "./react-app"))
     export_subdir = str(target.get("export_subdir") or target.get("name") or "app").strip("/\\")
-    dest_dir = output_dir / export_subdir
+    dest_dir = check_subdirectory(output_dir, export_subdir)
 
     export_data = config.get("experimental.export_data", {})
     if not isinstance(export_data, dict):
@@ -527,11 +529,18 @@ def build_custom_framework_target(
     runtime_public_config: dict[str, Any],
 ) -> dict[str, Any]:
     target_name = str(target.get("name", "custom-framework"))
-    source_dir = Path(target.get("source_dir", ""))
+    # Path("") is truthy and means the current directory, so an unset
+    # source_dir used to copy the whole project into the output.
+    source_value = str(target.get("source_dir") or "").strip()
     export_subdir = str(target.get("export_subdir", target_name)).strip("/\\")
-    dest_dir = output_dir / export_subdir
+    dest_dir = check_subdirectory(output_dir, export_subdir)
 
-    if source_dir and source_dir.exists():
+    if not source_value:
+        logger.warning(
+            "Frontend target '%s' has no source_dir; nothing to copy.", target_name
+        )
+    source_dir = Path(source_value) if source_value else None
+    if source_dir is not None and source_dir.exists():
         if dest_dir.exists():
             shutil.rmtree(dest_dir)
         fs_manager.copy_directory(source_dir, dest_dir, exist_ok=True)

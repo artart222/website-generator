@@ -24,25 +24,33 @@ from wg_runtime.mock_server import serve_mock_runtime
 logger = logging.getLogger(__name__)
 
 
-def build_project(config_path: str = "config.yaml", *, strict: bool = True) -> Project:
+def build_project(
+    config_path: str = "config.yaml", *, strict: bool = True, force: bool = False
+) -> Project:
     config = bootstrap(config_path)
     if not strict:
         config.settings["build"]["strict"] = False
         config._rebuild_schema()
-    project = compose_project(config)
+    project = compose_project(config, allow_output_outside_project=force)
     project.build()
     return project
 
 
 def cmd_build(args: argparse.Namespace) -> int:
-    build_project(args.config, strict=not getattr(args, "lenient", False))
+    build_project(
+        args.config,
+        strict=not getattr(args, "lenient", False),
+        force=bool(getattr(args, "force", False)),
+    )
     return 0
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
     config = bootstrap(args.config)
     if args.build_first:
-        project = compose_project(config)
+        project = compose_project(
+            config, allow_output_outside_project=bool(getattr(args, "force", False))
+        )
         project.build()
 
     output_dir = Path(config.get("build.output_directory", config.get("output_directory")))
@@ -70,8 +78,9 @@ def cmd_watch(args: argparse.Namespace) -> int:
     watch_paths = _collect_watch_paths(config, Path(args.config))
     last_snapshot = _snapshot_paths(watch_paths)
 
+    force = bool(getattr(args, "force", False))
     logger.info("Starting watch mode.")
-    compose_project(config).build()
+    compose_project(config, allow_output_outside_project=force).build()
 
     try:
         while True:
@@ -80,7 +89,7 @@ def cmd_watch(args: argparse.Namespace) -> int:
             if current_snapshot != last_snapshot:
                 logger.info("Detected changes, rebuilding...")
                 config = bootstrap(args.config)
-                compose_project(config).build()
+                compose_project(config, allow_output_outside_project=force).build()
                 watch_paths = _collect_watch_paths(config, Path(args.config))
                 current_snapshot = _snapshot_paths(watch_paths)
             last_snapshot = current_snapshot
@@ -372,17 +381,41 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Continue the build when a plugin or runtime integration fails (default: strict).",
     )
+    build_parser.add_argument(
+        "--force",
+        action="store_true",
+        help=(
+            "Allow build.output_directory outside the project folder. The folder is "
+            "emptied before each build; the root, home and project folders are never allowed."
+        ),
+    )
     build_parser.set_defaults(func=cmd_build)
 
     serve_parser = subparsers.add_parser("serve", help="Serve the output directory")
     serve_parser.add_argument("--config", default="config.yaml")
     serve_parser.add_argument("--port", type=int, default=8000)
     serve_parser.add_argument("--build-first", action="store_true")
+    serve_parser.add_argument(
+        "--force",
+        action="store_true",
+        help=(
+            "Allow build.output_directory outside the project folder. The folder is "
+            "emptied before each build; the root, home and project folders are never allowed."
+        ),
+    )
     serve_parser.set_defaults(func=cmd_serve)
 
     watch_parser = subparsers.add_parser("watch", help="Watch content and rebuild")
     watch_parser.add_argument("--config", default="config.yaml")
     watch_parser.add_argument("--interval", type=float, default=1.0)
+    watch_parser.add_argument(
+        "--force",
+        action="store_true",
+        help=(
+            "Allow build.output_directory outside the project folder. The folder is "
+            "emptied before each build; the root, home and project folders are never allowed."
+        ),
+    )
     watch_parser.set_defaults(func=cmd_watch)
 
     init_parser = subparsers.add_parser("init", help="Scaffold a new site")

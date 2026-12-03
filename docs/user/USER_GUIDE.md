@@ -251,6 +251,7 @@ Recommendations:
 1. Set `site.base_url` to the full deployed URL so absolute URLs and sitemap output are correct
 2. Prefer the v1 nested keys above for new projects
 3. Keep pages and posts in separate collections once the site grows
+4. Keep `build.output_directory` inside the project. A full build empties that folder first, so the build refuses an empty value, the project root or any of its parents, your home folder, `/`, and any folder that overlaps an input (`source`, themes, assets, `.git`). A folder outside the project is only accepted with `wg build --force` (also `wg serve --build-first --force` and `wg watch --force`).
 
 ## Navigation
 

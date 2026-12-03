@@ -36,6 +36,8 @@ class BuildContext:
     template_engine: TemplateEnginePort
     strict: bool = True
     incremental: bool = False
+    # Set by ``wg build --force``: allow an output directory outside the project.
+    allow_output_outside_project: bool = False
     build_cache: Any = None
     runtime_catalog_snapshot: dict[str, Any] | None = None
     # The Project facade, exposed to extension build hooks for backward

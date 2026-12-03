@@ -36,6 +36,7 @@ class Project:
         *,
         fs_manager: FileSystemPort | None = None,
         template_engine_factory: Callable[[str, list[str]], TemplateEngine] = create_template_engine,
+        allow_output_outside_project: bool = False,
     ):
         self.logger = logging.getLogger(__name__)
         self.config: Config = config
@@ -96,6 +97,7 @@ class Project:
             template_engine=self.template_engine,
             strict=self.strict,
             incremental=self.incremental,
+            allow_output_outside_project=allow_output_outside_project,
             build_cache=build_cache,
             project=self,
         )

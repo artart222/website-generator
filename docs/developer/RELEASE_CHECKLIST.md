@@ -8,7 +8,7 @@ This checklist captures the acceptance criteria and smoke tests for a Phase 6 ha
 - [ ] `ruff format --check .` passes
 - [ ] `ruff check .` passes without new errors
 - [ ] `python -m mypy core wg_runtime extensions plugins` passes
-- [ ] CI definitions include Ubuntu and Windows runners, and Python 3.10 plus 3.12
+- [ ] CI definitions include Ubuntu and Windows runners, and Python 3.12 plus 3.14, and the pip-audit job passes
 
 ## Documentation readiness
 

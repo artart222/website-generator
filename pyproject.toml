@@ -7,7 +7,7 @@ name = "website-generator"
 version = "0.2.0"
 description = "Developer-first static website generator with theme packages and deep customization."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [
   { name = "Artin Mobasher" }
@@ -18,9 +18,9 @@ classifiers = [
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Framework :: Django",
   "Topic :: Internet :: WWW/HTTP :: Site Management",
 ]
@@ -38,13 +38,14 @@ Issues = "https://github.com/artart222/website-generator/issues"
 
 [project.optional-dependencies]
 dev = [
-  "pytest==8.4.1",
-  "pytest-mock==3.14.1",
-  "pytest-django==4.9.0",
-  "pylint>=3.3,<4",
-  "pylint-django>=2.6,<3",
-  "ruff>=0.0.280,<0.0.400",
-  "mypy>=1.9,<2",
+  "pytest==9.2.0",
+  "pytest-mock==3.17.0",
+  "pytest-django==4.14.0",
+  "pylint>=4.1,<5",
+  "pylint-django>=2.8,<3",
+  "ruff>=0.17,<0.18",
+  "mypy>=2.4,<3",
+  "pip-audit>=2.9",
 ]
 
 [tool.pytest.ini_options]

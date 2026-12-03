@@ -6,19 +6,19 @@ build-backend = "setuptools.build_meta"
 name = "wg-core"
 version = "0.2.0"
 description = "Static site generator core: build pipeline, config, themes, and plugins."
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "Artin Mobasher" }]
 dependencies = [
   "wg-contracts==0.2.0",
-  "beautifulsoup4==4.12.3",
+  "beautifulsoup4==4.15.0",
   "colorama==0.4.6",
-  "colorlog==6.10.1",
-  "Django==5.2.1",
-  "Markdown==3.8",
-  "Pygments==2.19.1",
-  "python-slugify==8.0.4",
-  "PyYAML==6.0.2",
+  "colorlog==6.12.0",
+  "Django==6.1.4",
+  "Markdown==3.11.4",
+  "Pygments==2.21.0",
+  "python-slugify==9.2.0",
+  "PyYAML==6.0.4",
 ]
 
 [project.entry-points."wg.extensions"]

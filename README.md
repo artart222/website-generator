@@ -469,7 +469,7 @@ Useful references:
 
 ## Tech Stack
 
-- Python 3.10+
+- Python 3.12+ (required by Django 6.1)
 - Django templates
 - Markdown
 - PyYAML

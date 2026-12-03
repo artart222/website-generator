@@ -16,7 +16,7 @@ See the companion guides in `docs/` for extension authors, theme authors, runtim
 
 ## Prerequisites
 
-1. Python 3.10+
+1. Python 3.12+
 2. Install the project (monorepo — installs all workspace packages in editable mode):
 
 ```bash

@@ -125,6 +125,6 @@ This guide helps resolve common issues when using the Website Generator.
 If issues persist:
 1. Check build logs for error messages
 2. Enable debug logging: `build.log_level: 10`
-3. Verify Python version (3.10+)
+3. Verify Python version (3.12+)
 4. Test with minimal config
 5. Check GitHub issues for similar problems

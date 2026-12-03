@@ -9,7 +9,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.12", "3.14"]
 
     steps:
       - name: Preserve LF line endings on Windows
@@ -25,3 +25,21 @@ jobs:
         run: python scripts/install_editable.py
       - name: Run tests
         run: python -m pytest
+
+  audit:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pip-audit
+        run: python -m pip install --upgrade pip "pip-audit>=2.9"
+      - name: Audit pinned requirements
+        run: pip-audit --strict --requirement requirements.txt
+      - name: Audit installed environment
+        run: |
+          python scripts/install_editable.py
+          pip-audit --strict --skip-editable

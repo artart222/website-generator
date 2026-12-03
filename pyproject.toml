@@ -48,6 +48,8 @@ dev = [
   "pip-audit>=2.9",
   # Exercises the optional Jinja template engine in the tests.
   "Jinja2==3.1.6",
+  # Exercises the event-based file watcher in the tests.
+  "watchdog==7.1.1",
 ]
 
 [tool.pytest.ini_options]

@@ -121,11 +121,18 @@ wg serve --build-first
 
 Open `http://127.0.0.1:8000`.
 
-### 4. Auto-rebuild while editing
+### 4. Live reload while editing
 
 ```bash
-wg watch
+wg serve --watch
 ```
+
+Every save rebuilds the changed pages (incremental; `--full` rebuilds
+everything) and reloads open browser tabs. With the optional `watchdog`
+package (`pip install "wg-core[watch]"`) changes arrive as file-system
+events; without it the watcher polls (`--interval`, or force it with
+`--poll`). `wg watch` rebuilds without serving. A failed rebuild is logged
+and watching continues.
 
 If you prefer not to install the CLI entry point, the same commands can be run with `python cli.py ...`.
 
@@ -224,7 +231,8 @@ The scaffold creates:
 ```bash
 wg build
 wg serve --build-first
-wg watch
+wg serve --watch        # rebuild on save + live reload
+wg watch                # rebuild on save, no server
 ```
 
 ### Create content

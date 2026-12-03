@@ -39,4 +39,5 @@ typing-extensions==4.16.0
 tzdata==2026.6 ; sys_platform == 'win32'
 tzlocal==5.4.5
 vine==5.1.0
+watchdog==7.1.1
 wcwidth==0.9.5

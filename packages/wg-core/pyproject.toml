@@ -24,6 +24,8 @@ dependencies = [
 [project.optional-dependencies]
 # Optional Jinja2 template engine (build.template_engine: jinja).
 jinja = ["Jinja2==3.1.6"]
+# File events for wg watch / wg serve --watch (polling is used without it).
+watch = ["watchdog==7.1.1"]
 
 [project.entry-points."wg.extensions"]
 wg-seo = "extensions.wg_seo.extension:get_extension"

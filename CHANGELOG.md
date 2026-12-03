@@ -89,6 +89,17 @@ All notable changes to this project are documented here. The format follows
   decorative numbering hidden from screen readers. The checkout feedback is
   an `aria-live` status. `wg theme create` scaffolds the same.
 
+- Live reload: `wg serve --watch` rebuilds on every save and reloads open
+  browser tabs (a Server-Sent Events stream at `<base_path>/__wg/livereload`;
+  the reload script is added to served HTML only, never to `output/`).
+  Watching uses file-system events through the optional `watchdog` package
+  (`wg-core[watch]`) and falls back to polling (`--poll`, `--interval`).
+  Bursts of saves are debounced into one rebuild, rebuilds are incremental
+  (`--full` for a complete build), editor temp files and the output folder
+  are ignored, the watched paths include locales, asset and template folders,
+  and a failing rebuild no longer ends the session. `wg serve --host` sets
+  the bind address.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

@@ -5,13 +5,16 @@ import json
 import logging
 import subprocess
 import sys
+import threading
 import time
+from collections.abc import Callable
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from core.bootstrap import bootstrap
 from core.composition import build_project as compose_project
+from core.devserver import BasePathRequestHandler, LiveReloadHub
 from core.l10n import make_slug
 from core.project import Project
 from core.starters import STARTER_NAMES, scaffold_starter
@@ -34,42 +37,6 @@ def build_project(
     return project
 
 
-class BasePathRequestHandler(SimpleHTTPRequestHandler):
-    """Static file handler that serves the site under ``site.base_path``.
-
-    With ``base_path: /repo`` the built pages link to ``/repo/...`` (as on
-    GitHub Pages), so the local server maps ``/repo/x`` to ``output/x`` and
-    redirects ``/`` to ``/repo/``.
-    """
-
-    def __init__(self, *args, base_path: str = "", **kwargs) -> None:
-        self.base_path = base_path
-        super().__init__(*args, **kwargs)
-
-    def _strip_base_path(self) -> bool:
-        if not self.base_path:
-            return True
-        path = self.path
-        if path == self.base_path or path.startswith(self.base_path + "/"):
-            self.path = path[len(self.base_path) :] or "/"
-            return True
-        if path in ("", "/"):
-            self.send_response(302)
-            self.send_header("Location", self.base_path + "/")
-            self.end_headers()
-            return False
-        self.send_error(404, "Outside site.base_path")
-        return False
-
-    def do_GET(self) -> None:
-        if self._strip_base_path():
-            super().do_GET()
-
-    def do_HEAD(self) -> None:
-        if self._strip_base_path():
-            super().do_HEAD()
-
-
 def cmd_build(args: argparse.Namespace) -> int:
     build_project(
         args.config,
@@ -81,11 +48,10 @@ def cmd_build(args: argparse.Namespace) -> int:
 
 def cmd_serve(args: argparse.Namespace) -> int:
     config = bootstrap(args.config)
-    if args.build_first:
-        project = compose_project(
-            config, allow_output_outside_project=bool(getattr(args, "force", False))
-        )
-        project.build()
+    force = bool(getattr(args, "force", False))
+    watch = bool(getattr(args, "watch", False))
+    if args.build_first or watch:
+        compose_project(config, allow_output_outside_project=force).build()
 
     output_dir = Path(config.get("build.output_directory", config.get("output_directory")))
     if not output_dir.exists():
@@ -96,45 +62,113 @@ def cmd_serve(args: argparse.Namespace) -> int:
         raise NotADirectoryError(f"Output path is not a directory: {output_dir}")
     resolved_output = output_dir.resolve()
     base_path = base_path_from_config(config)
+    hub = LiveReloadHub() if watch and not getattr(args, "no_livereload", False) else None
     handler = partial(
-        BasePathRequestHandler, directory=str(resolved_output), base_path=base_path
+        BasePathRequestHandler,
+        directory=str(resolved_output),
+        base_path=base_path,
+        livereload=hub,
     )
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    server = ThreadingHTTPServer((args.host, args.port), handler)
+    server.daemon_threads = True
     logger.info(
-        "Serving %s at http://127.0.0.1:%s%s/", resolved_output, args.port, base_path
+        "Serving %s at http://%s:%s%s/", resolved_output, args.host, server.server_port, base_path
     )
+    stop = threading.Event()
+    watch_thread = None
+    if watch:
+        watch_thread = threading.Thread(
+            target=_watch_and_rebuild,
+            args=(args, stop),
+            kwargs={"on_rebuilt": hub.notify if hub else None},
+            daemon=True,
+        )
+        watch_thread.start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         logger.info("Stopping server.")
     finally:
+        stop.set()
+        if hub is not None:
+            hub.close()
         server.server_close()
+        if watch_thread is not None:
+            watch_thread.join(timeout=2)
     return 0
 
 
 def cmd_watch(args: argparse.Namespace) -> int:
     config = bootstrap(args.config)
-    watch_paths = _collect_watch_paths(config, Path(args.config))
-    last_snapshot = _snapshot_paths(watch_paths)
-
     force = bool(getattr(args, "force", False))
     logger.info("Starting watch mode.")
     compose_project(config, allow_output_outside_project=force).build()
-
     try:
-        while True:
-            time.sleep(args.interval)
-            current_snapshot = _snapshot_paths(watch_paths)
-            if current_snapshot != last_snapshot:
-                logger.info("Detected changes, rebuilding...")
-                config = bootstrap(args.config)
-                compose_project(config, allow_output_outside_project=force).build()
-                watch_paths = _collect_watch_paths(config, Path(args.config))
-                current_snapshot = _snapshot_paths(watch_paths)
-            last_snapshot = current_snapshot
+        _watch_and_rebuild(args, threading.Event())
     except KeyboardInterrupt:
         logger.info("Watch mode stopped.")
-        return 0
+    return 0
+
+
+def _watch_and_rebuild(
+    args: argparse.Namespace,
+    stop: threading.Event,
+    *,
+    on_rebuilt: Callable[[], None] | None = None,
+) -> None:
+    """Rebuild after each batch of file changes until ``stop`` is set.
+
+    Rebuilds are incremental unless ``--full`` is given: only pages whose
+    inputs changed are rendered again (a template, config or theme change
+    rebuilds everything). A failed rebuild is logged and watching continues.
+    """
+    from core.watcher import create_watcher, run_watch_loop
+
+    config_path = Path(args.config)
+    force = bool(getattr(args, "force", False))
+    incremental = not getattr(args, "full", False)
+
+    def make_watcher():
+        config = bootstrap(args.config)
+        paths = _collect_watch_paths(config, config_path)
+        output = Path(config.get("build.output_directory")).resolve()
+        watcher = create_watcher(
+            paths,
+            ignore=[output],
+            interval=float(getattr(args, "interval", 0.5)),
+            force_polling=bool(getattr(args, "poll", False)),
+        )
+        logger.info("Watching %d paths (%s).", len(paths), watcher.backend)
+        return watcher
+
+    watcher = make_watcher()
+
+    def rebuild(changed: set[Path]) -> None:
+        nonlocal watcher
+        config = bootstrap(args.config)
+        if incremental:
+            config.settings["build"]["incremental"] = True
+        started = time.monotonic()
+        compose_project(config, allow_output_outside_project=force).build()
+        logger.info("Rebuilt in %.2fs.", time.monotonic() - started)
+        if on_rebuilt is not None:
+            on_rebuilt()
+        if config_path.resolve() in changed:
+            # The config may point at other folders now.
+            watcher.close()
+            watcher = make_watcher()
+
+    class _Current:
+        def wait_for_changes(self, timeout=None):
+            return watcher.wait_for_changes(timeout)
+
+        def close(self):
+            watcher.close()
+
+    try:
+        run_watch_loop(_Current(), rebuild, stop=stop)
+    finally:
+        watcher.close()
 
 
 def cmd_runtime_mock(args: argparse.Namespace) -> int:
@@ -387,36 +421,57 @@ date: {time.strftime('%Y-%m-%d')}
 
 
 def _collect_watch_paths(config, config_path: Path) -> list[Path]:
+    """Every input of a build: config, content, data, theme, overrides, locales, assets."""
+    root = getattr(config, "project_root", Path("."))
+    theme_name = str(config.get("theme.name", "minimal-blog"))
+    candidates = [
+        config.get("content.source_directory", "./source"),
+        config.get("content.data_dir", "./source/data"),
+        config.get("theme.settings", "./theme.settings.yaml"),
+        config.get("theme.site_theme_dir", "./site-theme"),
+        Path(root) / "themes" / theme_name,
+        Path(root) / "locales",
+        *(config.get("build.asset_dirs", []) or []),
+        *(config.get("build.template_dirs", []) or []),
+    ]
+    for collection in (config.get("content.collections", {}) or {}).values():
+        if isinstance(collection, dict) and collection.get("path"):
+            candidates.append(collection["path"])
     paths = [config_path.resolve()]
-    for candidate in [
-        Path(config.get("content.source_directory", "./source")),
-        Path(config.get("content.data_dir", "./source/data")),
-        Path(config.get("theme.settings", "./theme.settings.yaml")),
-        Path(config.get("theme.site_theme_dir", "./site-theme")),
-        Path("themes") / str(config.get("theme.name", "minimal-blog")),
-    ]:
-        if candidate.exists():
-            paths.append(candidate.resolve())
+    for candidate in candidates:
+        path = Path(candidate)
+        if not path.is_absolute():
+            path = Path(root) / path
+        if path.exists():
+            resolved = path.resolve()
+            if not any(resolved == p or p in resolved.parents for p in paths if p.is_dir()):
+                paths.append(resolved)
     return paths
-
-
-def _snapshot_paths(paths: list[Path]) -> dict[str, float]:
-    snapshot: dict[str, float] = {}
-    for path in paths:
-        if path.is_file():
-            snapshot[str(path)] = path.stat().st_mtime
-            continue
-        if path.is_dir():
-            for child in path.rglob("*"):
-                if child.is_file():
-                    snapshot[str(child)] = child.stat().st_mtime
-    return snapshot
 
 
 def _write_if_missing(path: Path, content: str) -> None:
     fs_manager = FileSystemManager()
     if not path.exists():
         fs_manager.write_file(path, content)
+
+
+def _add_watch_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--interval",
+        type=float,
+        default=0.5,
+        help="Polling interval in seconds (only used without file events).",
+    )
+    parser.add_argument(
+        "--poll",
+        action="store_true",
+        help="Poll for changes even when file events (watchdog) are available.",
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="Rebuild the whole site on every change (default: incremental).",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -442,8 +497,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     serve_parser = subparsers.add_parser("serve", help="Serve the output directory")
     serve_parser.add_argument("--config", default="config.yaml")
+    serve_parser.add_argument("--host", default="127.0.0.1")
     serve_parser.add_argument("--port", type=int, default=8000)
     serve_parser.add_argument("--build-first", action="store_true")
+    serve_parser.add_argument(
+        "--watch",
+        action="store_true",
+        help="Rebuild on changes and reload open browser tabs (live reload).",
+    )
+    serve_parser.add_argument(
+        "--no-livereload",
+        action="store_true",
+        help="With --watch: rebuild on changes but do not inject the reload script.",
+    )
+    _add_watch_options(serve_parser)
     serve_parser.add_argument(
         "--force",
         action="store_true",
@@ -456,7 +523,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     watch_parser = subparsers.add_parser("watch", help="Watch content and rebuild")
     watch_parser.add_argument("--config", default="config.yaml")
-    watch_parser.add_argument("--interval", type=float, default=1.0)
+    _add_watch_options(watch_parser)
     watch_parser.add_argument(
         "--force",
         action="store_true",

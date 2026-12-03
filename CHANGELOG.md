@@ -82,6 +82,13 @@ All notable changes to this project are documented here. The format follows
   `{{ seo_head|safe }}` (and keep plain title/description/canonical tags
   without the extension); new starters enable `wg-seo`.
 
+- Theme accessibility: every theme has a "Skip to content" link, a
+  `<main id="main-content">` target, `aria-current="page"` on the current
+  navigation link (themes get `item.is_current` / `item.is_section`),
+  visible `:focus-visible` outlines, a `prefers-reduced-motion` rule and
+  decorative numbering hidden from screen readers. The checkout feedback is
+  an `aria-live` status. `wg theme create` scaffolds the same.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -117,6 +124,16 @@ All notable changes to this project are documented here. The format follows
   into `extensions.enabled`) and importing `BaseExtension` from
   `extensions.base` (use `wg_contracts.extension`). The demo, starters and
   docs use the new list.
+
+- Theme colours meet WCAG AA contrast (4.5:1) for text, muted text and
+  links: muted text in `minimal-blog`, `editorial-ledger` and `sunlit-notes`,
+  the `sunlit-notes` accent and the demo accent were adjusted.
+- The demo store reads like a real shop: product, home, order and
+  collection copy no longer talks about runtimes, islands, adapters or "the
+  demo", and the product layout dropped "Static presentation,
+  runtime-backed checkout.", "Local mock checkout is ready." and "Why it
+  belongs in the demo". Shopper-facing checkout messages no longer mention
+  runtimes or `redirect_url`.
 
 ### Fixed
 

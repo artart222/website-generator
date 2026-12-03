@@ -16,7 +16,7 @@ tokens:
     bg: "#efe5d6"
     surface: "#fffaf1"
     text: "#2d2418"
-    muted: "#7a6a58"
+    muted: "#716352"
     accent: "#8f3b2e"
     accent-contrast: "#fff9f2"
     border: "#d7c6ae"

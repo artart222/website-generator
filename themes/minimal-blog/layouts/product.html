@@ -70,7 +70,6 @@
           <div class="product-pricing__current">
             <span class="product-pricing__value" data-product-price data-currency="{{ page_currency }}">{% format_money page_price page_currency %}</span>
           </div>
-          <p class="product-pricing__note">{% t "product.note" %}</p>
         </div>
 
         {% if page_model.variants %}
@@ -136,7 +135,7 @@
         >
           <button type="button" class="button button--purchase">{% t "commerce.buy_now" %}</button>
           <a class="product-buy-panel__status-link" href="{% relative_url "/order-status/" %}">{% t "commerce.track_order" %}</a>
-          <p class="wg-commerce-checkout__feedback" data-checkout-feedback>{% t "product.checkout_ready" %}</p>
+          <p class="wg-commerce-checkout__feedback" data-checkout-feedback role="status" aria-live="polite"></p>
         </section>
 
         <dl class="product-aside-meta">

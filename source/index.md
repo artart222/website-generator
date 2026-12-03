@@ -1,7 +1,7 @@
 ---
 title: Bazaar Atelier
-summary: Static-first storefront demo with product pages, cart islands, and runtime-backed checkout wiring.
-description: A shop example built on the website generator's new extension, frontend, and runtime architecture.
+summary: Handmade tea trays, glassware and saffron gifts from small workshops, shipped across Iran.
+description: Handmade tea trays, glassware and saffron gifts from small workshops, shipped across Iran.
 authors:
   - Artin Mobasher
 date: 2026-04-04
@@ -11,9 +11,9 @@ blocks:
   - type: hero
     variant: splash
     content:
-      eyebrow: Static-first commerce demo
-      title: Bazaar Atelier sells like a store while still building like a static site
-      text: Product pages, journal entries, and landing pages stay static. Checkout, payment verification, and order status are modeled as runtime integrations.
+      eyebrow: Handmade for the tea table
+      title: Pieces for slow afternoons and long conversations
+      text: Copper trays, tea glasses and saffron gift boxes made in small batches by workshops we know by name.
       actions:
         - label: Browse the shop
           url: /shop/
@@ -21,35 +21,35 @@ blocks:
           url: /order-status/
   - type: rich_text
     content:
-      title: What this demo proves
+      title: Made in small batches
       html: |
-        <p>This repository now includes a storefront example that uses <strong>typed product content</strong>, a <strong>frontend island bundle</strong>, and a <strong>runtime target contract</strong>.</p>
-        <p>The payment wiring is intentionally runtime-first, so an Iranian gateway adapter can own checkout session creation and callback verification without forcing the generator core to become a backend framework.</p>
+        <p>Every piece is made by hand, so finishes vary a little from one to the next. We photograph each batch and describe it honestly, including its size and how to care for it.</p>
+        <p>Orders leave the workshop within a few business days, packed to survive the trip.</p>
   - type: commerce/cart
     content:
-      title: Cart island placeholder
-      text: The page is statically rendered, but the cart area is ready for a client-side island to mount interactive behavior.
+      title: Your cart
+      text: Items you add from a product page appear here.
   - type: faq
     content:
-      title: How checkout works here
+      title: Ordering and payment
     items:
-      - question: Are product pages static?
-        answer: Yes. Catalog pages and product detail pages are generated at build time.
-      - question: Where does payment happen?
-        answer: Checkout is created through the configured runtime target, which can then redirect the customer to an Iranian gateway provider.
-      - question: What happens after payment?
-        answer: The gateway callback is verified by runtime code, and the static order-status page can read a public order state endpoint.
+      - question: How do I pay?
+        answer: Pay online with any Shetab bank card through our payment gateway, or by card-to-card transfer. We confirm card-to-card orders as soon as the payment arrives.
+      - question: How long does shipping take?
+        answer: Most orders leave the workshop within three business days. Each product page lists its own lead time.
+      - question: How can I follow my order?
+        answer: Use the order status page with the order number from your confirmation.
   - type: cta
     content:
-      title: Want to inspect the product flow?
-      text: Open a product page to see model-backed metadata and a checkout block rendered into the page.
+      title: Looking for a gift?
+      text: The saffron gift box arrives wrapped and ready to give.
       action:
-        label: Open the catalog
+        label: Open the shop
         url: /shop/
 ---
 
 # Bazaar Atelier
 
-This homepage is intentionally hybrid: the storytelling stays static, while the transactional pieces are prepared for runtime integrations.
+We sell a short list of things we use every day: trays that carry a full tea service, glasses that keep tea hot, and saffron worth giving.
 
-If you want to extend this demo, the next natural step is to build the runtime companion that listens on `commerce-api` and handles `iran_gateway` callbacks.
+Questions about an order? Use the [order status page](/order-status/) or reply to your confirmation message.

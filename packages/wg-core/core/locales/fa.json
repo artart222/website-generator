@@ -45,5 +45,6 @@
   "taxonomy.category_title": "دسته: {name}",
   "taxonomy.count": "{count} نوشته",
   "feed.rss": "خوراک RSS",
-  "feed.atom": "خوراک Atom"
+  "feed.atom": "خوراک Atom",
+  "a11y.skip_to_content": "رفتن به محتوای اصلی"
 }

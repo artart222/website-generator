@@ -8,7 +8,7 @@ tokens:
     surface: "#fff8ec"
     text: "#23180f"
     muted: "#6f5d4f"
-    accent: "#b5531d"
+    accent: "#a34b1a"
     accent-contrast: "#fff7ed"
     border: "#d8bea0"
   typography:

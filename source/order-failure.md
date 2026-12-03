@@ -1,7 +1,7 @@
 ---
 title: Payment Not Completed
-summary: Static failure page for interrupted or declined checkouts.
-description: Example failure page for a checkout flow.
+summary: The payment was cancelled or declined.
+description: The payment for your Bazaar Atelier order was not completed.
 date: 2026-04-04
 type: page
 layout: document
@@ -10,7 +10,7 @@ blocks:
   - type: cta
     content:
       title: Payment was not completed
-      text: If a gateway declines or cancels the payment, your runtime flow can redirect back here.
+      text: The payment was cancelled or declined, and your card was not charged. You can try again from the shop.
       action:
         label: Return to the shop
         url: /shop/
@@ -18,4 +18,4 @@ blocks:
 
 # Payment Not Completed
 
-This page gives the shopper a clean way back into the storefront without embedding gateway logic into the static build.
+If money was taken from your account but the order did not go through, your bank returns it automatically, usually within 72 hours.

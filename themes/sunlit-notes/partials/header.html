@@ -1,5 +1,5 @@
 <header class="notes-header notes-header--{{ theme_component_presets.header|default:'tabs' }}">
-  <div class="notes-header__tabs">
+  <div class="notes-header__tabs" aria-hidden="true">
     <span class="notes-header__tab notes-header__tab--active">{% t "header.journal" %}</span>
     <span class="notes-header__tab">{% t "header.projects" %}</span>
     <span class="notes-header__tab">{% t "header.archive" %}</span>
@@ -13,7 +13,7 @@
       <ul class="notes-nav__list">
         {% for item in navigation_items %}
         <li class="notes-nav__item">
-          <a href="{{ item.url }}" class="notes-nav__link">{{ item.title }}</a>
+          <a href="{{ item.url }}" class="notes-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
         </li>
         {% endfor %}
       </ul>

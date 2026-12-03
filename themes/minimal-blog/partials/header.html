@@ -5,7 +5,7 @@
       <ul class="site-nav__list">
         {% for item in navigation_items %}
         <li class="site-nav__item">
-          <a href="{{ item.url }}" class="site-nav__link">{{ item.title }}</a>
+          <a href="{{ item.url }}" class="site-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
         </li>
         {% endfor %}
       </ul>

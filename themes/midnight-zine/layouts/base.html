@@ -13,9 +13,10 @@
   {% endif %}{% for feed in feed_links %}<link rel="alternate" type="{{ feed.type }}" href="{{ feed.href }}" title="{{ feed.title }}">
   {% endfor %}</head>
 <body class="zine-shell {{ body_class|default:'' }}">
+  <a class="skip-link" href="#main-content">{% t "a11y.skip_to_content" %}</a>
   <div class="zine-shell__halo"></div>
   {% include "partials/header.html" %}
-  <main class="zine-main {{ container_class|default:'' }}">
+  <main id="main-content" tabindex="-1" class="zine-main {{ container_class|default:'' }}">
     {% block content %}{% endblock %}
   </main>
   {% include "partials/footer.html" %}

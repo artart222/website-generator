@@ -251,7 +251,7 @@ supports:
     _write_if_missing(
         theme_dir / "layouts" / "base.html",
         """<!DOCTYPE html>
-<html lang="en">
+<html lang="{{ site_language|default:'en' }}" dir="{{ site_direction|default:'ltr' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -263,8 +263,9 @@ supports:
   <link rel="canonical" href="{{ page_url }}">{% endif %}
 </head>
 <body>
+  <a class="skip-link" href="#main-content">{% t "a11y.skip_to_content" %}</a>
   {% include "partials/header.html" %}
-  <main>{% block content %}{% endblock %}</main>
+  <main id="main-content" tabindex="-1">{% block content %}{% endblock %}</main>
 </body>
 </html>
 """,
@@ -300,10 +301,10 @@ supports:
         theme_dir / "partials" / "header.html",
         """<header>
   <a href="/">{{ site_name }}</a>
-  <nav>
+  <nav aria-label="{% t "nav.primary" %}">
     <ul>
       {% for item in navigation_items %}
-      <li><a href="{{ item.url }}">{{ item.title }}</a></li>
+      <li><a href="{{ item.url }}"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
       {% endfor %}
     </ul>
   </nav>
@@ -313,6 +314,9 @@ supports:
     _write_if_missing(
         theme_dir / "styles" / "base.css",
         """body { background: var(--colors-bg); color: var(--colors-text); font-family: var(--typography-body-family); }
+.skip-link { position: absolute; inset-inline-start: 1rem; top: -100px; }
+.skip-link:focus { top: 1rem; }
+:focus-visible { outline: 3px solid var(--colors-accent); outline-offset: 2px; }
 """,
     )
     return 0

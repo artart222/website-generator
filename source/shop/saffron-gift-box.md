@@ -1,7 +1,7 @@
 ---
 title: Saffron Gift Box
 summary: A premium saffron set bundled for gifting, tasting, and storytelling.
-description: Showcase product pages with typed metadata, gallery assets, and runtime checkout integration.
+description: Khorasan saffron in a keepsake gift box with a tasting guide and storage tin.
 sku: SAFFRON-GIFT-BOX-01
 price: 2490000
 price_compare_at: 2790000
@@ -27,8 +27,8 @@ variants:
 highlights:
   - Khorasan saffron selected for aroma-first gifting.
   - Presentation box opens like a keepsake rather than disposable packaging.
-  - Designed to prove premium catalog pages can stay static.
-shipping_note: Gift wrap and handwritten card can be added at checkout time by the runtime service.
+  - Arrives wrapped, with room for a handwritten card.
+shipping_note: Gift wrap and a handwritten card can be added at checkout.
 lead_time: Dispatches within 24 hours while limited stock lasts.
 payment_methods:
   - iran_gateway
@@ -44,10 +44,10 @@ date: 2026-04-04 11:00:00
 blocks:
   - type: rich_text
     content:
-      title: Built for a premium storefront
+      title: A gift that opens like a keepsake
       html: |
-        <p>This page demonstrates how you can model a commerce page with fields like <strong>sku</strong>, <strong>price</strong>, <strong>currency</strong>, <strong>highlights</strong>, and <strong>variants</strong>.</p>
-        <p>The generator handles the page, the runtime handles the gateway, and the customer still experiences one coherent storefront.</p>
+        <p>Each box holds hand-picked Khorasan saffron threads in a sealed tin, with a short guide to brewing and cooking with it.</p>
+        <p>The collector bundle adds a second tin and a deck of tasting cards.</p>
 ---
 
-This product is a good stress test for a static-first platform because it needs premium storytelling and runtime payment orchestration at the same time.
+Keep the tin closed, cool and away from light, and the saffron keeps its aroma for up to two years.

@@ -1,7 +1,7 @@
 ---
 title: Copper Tea Tray
 summary: Hammered copper serving tray designed for tea, sweets, and late-night conversations.
-description: Catalog-style product example with a stronger purchase panel, gallery assets, and runtime-backed payment configuration.
+description: A hand-hammered copper tray sized for a full tea service, sweets and sugar cubes.
 sku: COPPER-TRAY-01
 price: 3290000
 price_compare_at: 3560000
@@ -27,7 +27,7 @@ variants:
 highlights:
   - Hammered finish catches light without feeling overly polished.
   - Sized for real serving rituals, not just shelf styling.
-  - Pairs well with the ceramic tea set in this demo.
+  - Pairs well with our ceramic tea glass set.
 shipping_note: Ships in a rigid sleeve with edge guards to protect the hammered rim.
 lead_time: Leaves the workshop in 3 business days.
 payment_methods:
@@ -44,17 +44,17 @@ date: 2026-04-04 15:30:00
 blocks:
   - type: rich_text
     content:
-      title: Runtime-ready, not runtime-dependent
+      title: Hammered by hand
       html: |
-        <p>The storefront remains pre-rendered and cacheable, while the payment path can still talk to an external gateway or internal runtime service.</p>
+        <p>The tray is shaped and hammered by hand in Isfahan, so the pattern of the hammer marks is different on every piece.</p>
   - type: faq
     content:
-      title: Why this page matters
+      title: Care and use
     items:
-      - question: Does the product page need server-side rendering?
-        answer: No. The layout is built statically and only the secure checkout hand-off is dynamic.
-      - question: Where should inventory or tax logic live?
-        answer: Those concerns belong in provider adapters and runtime services rather than the core generator.
+      - question: Will the copper darken?
+        answer: Yes, slowly. A soft cloth with a little lemon and salt brings the shine back.
+      - question: Can it hold hot glasses?
+        answer: Yes. The tray is made for a full tea service, hot glasses included.
 ---
 
-If you later add inventory, shipping, or tax logic, those belong in provider adapters and runtime services rather than in the core generator.
+Wash by hand and dry straight away to keep the finish even.

@@ -13,8 +13,8 @@
       <ul class="ledger-nav__list">
         {% for item in navigation_items %}
         <li class="ledger-nav__item">
-          <span class="ledger-nav__index">{{ forloop.counter|stringformat:"02d" }}</span>
-          <a href="{{ item.url }}" class="ledger-nav__link">{{ item.title }}</a>
+          <span class="ledger-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+          <a href="{{ item.url }}" class="ledger-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
         </li>
         {% endfor %}
       </ul>

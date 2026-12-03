@@ -20,6 +20,33 @@ from .page import Page
 from .urls import base_path_from_config, rewrite_root_relative_urls, with_base_path
 
 
+def _nav_path(url: str) -> str:
+    url = str(url or "").split("#", 1)[0].split("?", 1)[0]
+    return url.removesuffix("index.html")
+
+
+def mark_current_navigation(
+    items: list[dict], page_url: str, base_path: str
+) -> list[dict]:
+    """Copies of ``items`` with ``is_current`` (this page) and ``is_section``
+    (an ancestor of this page) for ``aria-current`` in themes."""
+    here = _nav_path(page_url)
+    home = _nav_path(with_base_path("/", base_path))
+    marked = []
+    for item in items:
+        target = _nav_path(item.get("url", ""))
+        is_current = bool(target) and target == here
+        is_section = (
+            not is_current
+            and bool(target)
+            and target != home
+            and target.endswith("/")
+            and here.startswith(target)
+        )
+        marked.append({**item, "is_current": is_current, "is_section": is_section})
+    return marked
+
+
 class PageContextBuilder:
     """Assembles the template context for a single page."""
 
@@ -77,7 +104,9 @@ class PageContextBuilder:
             site=ctx.site,
             stylesheets=stylesheets,
             scripts=scripts,
-            navigation_items=navigation_items,
+            navigation_items=mark_current_navigation(
+                navigation_items, page.get_root_rel_url() or "", base_path
+            ),
             theme_context=theme_context,
             layout_options=layout_options,
             frontend_context=frontend_context,

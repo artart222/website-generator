@@ -2,7 +2,7 @@ version: 2
 
 site:
   name: Bazaar Atelier
-  description: Static-first storefront demo with runtime-ready checkout and Iranian payment adapter wiring.
+  description: Handmade tea trays, glassware and saffron gifts from small workshops, shipped across Iran.
   base_url: http://localhost:8000
   author: Artin Mobasher
   navigation:
@@ -33,7 +33,7 @@ content:
         layout: collection
         output_path: shop/index.html
         title: Shop
-        description: A static storefront catalog backed by runtime-ready checkout contracts.
+        description: Tea trays, glassware and saffron gifts, made in small batches.
     blog:
       path: ./source/blogs
       type: blog
@@ -48,7 +48,7 @@ content:
         layout: collection
         output_path: blog/index.html
         title: Journal
-        description: Notes about the static-first platform behind this demo.
+        description: Notes from the people behind the shop.
     pages:
       path: ./source
       type: page

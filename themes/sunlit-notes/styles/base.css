@@ -665,3 +665,40 @@ img {
 .pagination__next {
   margin-inline-start: auto;
 }
+
+/* Accessibility: skip link, visible keyboard focus, current page, reduced motion. */
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: -100px;
+  z-index: 1000;
+  padding: 0.75rem 1rem;
+  background: var(--colors-surface);
+  color: var(--colors-text);
+  border: 2px solid var(--colors-accent);
+  border-radius: 0.5rem;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--colors-accent);
+  outline-offset: 2px;
+}
+main:focus {
+  outline: none;
+}
+[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

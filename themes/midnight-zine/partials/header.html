@@ -10,7 +10,7 @@
       <ul class="zine-nav__list">
         {% for item in navigation_items %}
         <li class="zine-nav__item">
-          <a href="{{ item.url }}" class="zine-nav__link"><span class="zine-nav__index">{{ forloop.counter|stringformat:"02d" }}</span>{{ item.title }}</a>
+          <a href="{{ item.url }}" class="zine-nav__link"{% if item.is_current %} aria-current="page"{% endif %}><span class="zine-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>{{ item.title }}</a>
         </li>
         {% endfor %}
       </ul>

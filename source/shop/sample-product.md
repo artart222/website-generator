@@ -1,7 +1,7 @@
 ---
 title: Ceramic Tea Glass Set
 summary: Hand-finished serving glasses for a warm, modern tea ritual.
-description: A richer product detail page with gallery imagery, structured variants, and runtime-backed checkout wiring.
+description: Six hand-finished ceramic tea glasses with a food-safe glaze, in two finishes.
 sku: TEA-GLASS-SET-01
 price: 1890000
 price_compare_at: 2140000
@@ -47,15 +47,14 @@ blocks:
       title: Why customers love it
       html: |
         <p>The set balances a traditional silhouette with a cleaner contemporary glaze, making it feel at home in both a modern kitchen and a more ceremonial tea setting.</p>
-        <p>Because this is a model-backed product page, the generator can export structured product data while keeping the whole page static.</p>
   - type: faq
     content:
       title: Product notes
     items:
-      - question: Is checkout handled in the page template?
-        answer: No. The page only renders the storefront surface. Checkout session creation belongs to the runtime payment adapter.
-      - question: Why is the currency IRR?
-        answer: This demo is modeled around an Iranian payment-provider example, so product prices use Iranian Rial values.
+      - question: Are the glasses dishwasher safe?
+        answer: The glaze is food safe and durable, but we recommend washing by hand to keep the finish.
+      - question: What if a glass arrives broken?
+        answer: Send us a photo with your order number and we replace it.
 ---
 
-The ceramic set is the easiest way to understand the platform goal. The page itself is static and fast, the product model is typed, the buy action is interactive, and the payment hand-off belongs to runtime code.
+Six glasses, each finished by hand, so small differences in the glaze are part of the set.

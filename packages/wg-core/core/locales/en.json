@@ -16,13 +16,13 @@
   "commerce.option": "Option",
   "commerce.edition": "Edition",
   "commerce.image_view": "{title} view {number}",
-  "islands.runtime_config_failed": "Unable to load runtime config",
+  "islands.runtime_config_failed": "Checkout is not available right now. Please try again later.",
   "islands.cart_empty": "Your cart is empty. Product selections will appear here.",
   "islands.product": "Product",
-  "islands.checkout_creating": "Creating checkout session...",
-  "islands.runtime_not_configured": "Runtime target is not configured",
+  "islands.checkout_creating": "Preparing your payment…",
+  "islands.runtime_not_configured": "Checkout is not available right now. Please try again later.",
   "islands.checkout_request_failed": "Checkout request failed",
-  "islands.checkout_missing_redirect": "Checkout response missing redirect_url",
+  "islands.checkout_missing_redirect": "The payment could not be started. Please try again.",
   "islands.checkout_failed": "Checkout failed",
   "islands.order_not_found": "Order not found.",
   "islands.order_lookup_failed": "Order status lookup failed",
@@ -45,5 +45,6 @@
   "taxonomy.category_title": "Category: {name}",
   "taxonomy.count": "{count} posts",
   "feed.rss": "RSS feed",
-  "feed.atom": "Atom feed"
+  "feed.atom": "Atom feed",
+  "a11y.skip_to_content": "Skip to content"
 }

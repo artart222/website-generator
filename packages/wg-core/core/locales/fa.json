@@ -34,5 +34,16 @@
   "islands.status_refunded": "بازپرداخت‌شده",
   "islands.status_partially_refunded": "بخشی بازپرداخت‌شده",
   "islands.status_cancelled": "لغوشده",
-  "islands.status_failed": "ناموفق"
+  "islands.status_failed": "ناموفق",
+  "pagination.label": "صفحه‌بندی",
+  "pagination.newer": "نوشته‌های جدیدتر",
+  "pagination.older": "نوشته‌های قدیمی‌تر",
+  "pagination.page": "صفحهٔ {number} از {total}",
+  "taxonomy.tags": "برچسب‌ها",
+  "taxonomy.categories": "دسته‌ها",
+  "taxonomy.tag_title": "برچسب: {name}",
+  "taxonomy.category_title": "دسته: {name}",
+  "taxonomy.count": "{count} نوشته",
+  "feed.rss": "خوراک RSS",
+  "feed.atom": "خوراک Atom"
 }

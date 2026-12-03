@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="{{ css_path }}">
   {% endfor %}
   <link rel="canonical" href="{{ page_url }}">
-  <title>{{ page_title }}</title>
+  {% for feed in feed_links %}<link rel="alternate" type="{{ feed.type }}" href="{{ feed.href }}" title="{{ feed.title }}">
+  {% endfor %}<title>{{ page_title }}</title>
   <meta name="description" content="{{ page_description }}">
 </head>
 <body class="zine-shell {{ body_class|default:'' }}">

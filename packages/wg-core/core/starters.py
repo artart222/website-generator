@@ -153,6 +153,8 @@ def _blog_files() -> dict[Path, str]:
           - SpecialPagesPlugin
           - PageKeyWordExtractor
           - SitemapPlugin
+          - TaxonomyPlugin
+          - FeedPlugin
         experimental:
           export_data:
             enabled: false
@@ -261,6 +263,8 @@ def _docs_files() -> dict[Path, str]:
           - CollectionIndexerPlugin
           - SpecialPagesPlugin
           - SitemapPlugin
+          - TaxonomyPlugin
+          - FeedPlugin
         experimental:
           export_data:
             enabled: false
@@ -329,6 +333,8 @@ def _portfolio_files() -> dict[Path, str]:
         plugins:
           - SpecialPagesPlugin
           - SitemapPlugin
+          - TaxonomyPlugin
+          - FeedPlugin
         experimental:
           export_data:
             enabled: false
@@ -491,6 +497,8 @@ def _store_base_files() -> dict[Path, str]:
           - SpecialPagesPlugin
           - PageKeyWordExtractor
           - SitemapPlugin
+          - TaxonomyPlugin
+          - FeedPlugin
         experimental:
           export_data:
             enabled: true

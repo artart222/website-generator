@@ -71,6 +71,17 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     },
     "integrations": {},
     "plugins": [],
+    "taxonomies": {
+        "tags": {"enabled": True, "route": "tags", "per_page": 10},
+        "categories": {"enabled": True, "route": "categories", "per_page": 10},
+    },
+    "feeds": {
+        "rss": "feed.xml",
+        "atom": "atom.xml",
+        "limit": 20,
+        "collections": [],
+        "full_content": False,
+    },
     "experimental": {
         "react": {
             "enabled": False,

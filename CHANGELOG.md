@@ -48,6 +48,13 @@ All notable changes to this project are documented here. The format follows
   in their front matter; the demo's order-confirmed and payment-failed
   pages do.
 
+- Pagination for collection indexes (`index.per_page`, default 10;
+  `/blog/page/2/`), tag and category pages with overviews
+  (`TaxonomyPlugin`, `taxonomies.*`), and RSS 2.0/Atom feeds with head
+  links (`FeedPlugin`, `feeds.*`). Feed and listing dates come from the
+  pages, so builds are reproducible. New starters and the demo enable both
+  plugins.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -66,6 +73,9 @@ All notable changes to this project are documented here. The format follows
 - `sitemap.xml` is sorted by URL, has no duplicate entries, leaves out
   drafts and the 404 page, writes `<lastmod>` only from valid page dates,
   percent-encodes non-ASCII (Persian) paths, and ends with a newline.
+- Listings with several entries on the same date are ordered by title
+  (then path) instead of file-system order, which differed between
+  operating systems.
 - ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ### Fixed

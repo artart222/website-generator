@@ -198,6 +198,42 @@ With that setup:
 2. The blog landing page renders to `output/blog/index.html`
 3. A page with `type: index` becomes the site homepage at `output/index.html`
 
+## Pagination, Tags, Categories and Feeds
+
+- **Pagination.** A collection index shows 10 entries per page:
+  `/blog/`, `/blog/page/2/`, ... Change it with `index.per_page` in the
+  collection (`0` turns pagination off). Entries are ordered newest first;
+  entries with the same date are ordered by title, so the order is the same
+  on every computer.
+- **Tags and categories.** With `TaxonomyPlugin` in `plugins`, every value
+  of `tags:` and `categories:` (or `category:`) in front matter gets a page
+  listing its posts (`/tags/python/`, `/tags/طراحی/`, `/categories/notes/`)
+  and there is an overview at `/tags/` and `/categories/`. Posts link to
+  their tags and categories. Settings:
+
+  ```yaml
+  taxonomies:
+    tags: {enabled: true, route: tags, per_page: 10}
+    categories: {enabled: true, route: categories, per_page: 10}
+  ```
+
+- **RSS and Atom.** With `FeedPlugin` in `plugins`, the build writes
+  `feed.xml` (RSS 2.0) and `atom.xml` (Atom) with the 20 newest dated posts
+  of every `type: blog` collection, and every page links them in its
+  `<head>` so feed readers find them. Feed dates come from the posts, so
+  rebuilding gives the same files.
+
+  ```yaml
+  feeds:
+    rss: feed.xml        # "" to skip
+    atom: atom.xml       # "" to skip
+    limit: 20
+    collections: []      # default: collections with type: blog
+    full_content: false  # true: whole post instead of the summary
+  ```
+
+New sites from `wg init` enable both plugins.
+
 ## Configuration
 
 The current config format is the nested v1 schema, but `version: 2` is the official default for new projects:

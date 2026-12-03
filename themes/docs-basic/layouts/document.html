@@ -29,5 +29,19 @@
     </section>
     {% endif %}
   </div>
+  {% if page_tag_links or page_category_links %}
+  <footer class="page-terms">
+    {% if page_category_links %}
+    <p class="page-terms__group"><span class="page-terms__label">{% t "taxonomy.categories" %}</span>
+      {% for term in page_category_links %}<a class="page-terms__link" href="{{ term.url }}">{{ term.name }}</a>{% endfor %}
+    </p>
+    {% endif %}
+    {% if page_tag_links %}
+    <p class="page-terms__group"><span class="page-terms__label">{% t "taxonomy.tags" %}</span>
+      {% for term in page_tag_links %}<a class="page-terms__link" href="{{ term.url }}" rel="tag">{{ term.name }}</a>{% endfor %}
+    </p>
+    {% endif %}
+  </footer>
+  {% endif %}
 </article>
 {% endblock %}

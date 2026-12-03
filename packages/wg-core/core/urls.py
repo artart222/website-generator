@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 # href/src/action/poster/srcset attributes that hold a root-relative URL
 # ("/x" but not protocol-relative "//host").
@@ -80,4 +80,21 @@ def rewrite_root_relative_urls(html: str, base_path: str) -> str:
     return _ROOT_RELATIVE_ATTR.sub(
         lambda match: f"{match.group('prefix')}{match.group('quote')}{base_path}/",
         html,
+    )
+
+
+_SAFE_URL_CHARS = "/:@!$&'()*+,;=-._~%"
+
+
+def encode_url(url: str) -> str:
+    """Percent-encode non-ASCII characters (Persian slugs) for sitemaps and feeds."""
+    parts = urlsplit(url)
+    return urlunsplit(
+        (
+            parts.scheme,
+            parts.netloc.encode("idna").decode("ascii") if parts.netloc else "",
+            quote(parts.path, safe=_SAFE_URL_CHARS),
+            quote(parts.query, safe=_SAFE_URL_CHARS + "?"),
+            quote(parts.fragment, safe=_SAFE_URL_CHARS + "?"),
+        )
     )

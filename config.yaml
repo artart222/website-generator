@@ -154,6 +154,8 @@ plugins:
   - SpecialPagesPlugin
   - PageKeyWordExtractor
   - SitemapPlugin
+  - TaxonomyPlugin
+  - FeedPlugin
 
 experimental:
   export_data:

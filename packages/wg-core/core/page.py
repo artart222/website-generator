@@ -55,6 +55,11 @@ class Page:
         self.islands: list[dict[str, Any]] = []
         self.route_prefix: str = ""
         self.is_generated: bool = False
+        # Set by listing plugins: Pagination for paginated listings, and
+        # {"tags": [{"name", "url"}], "categories": [...]} for term links.
+        self.pagination: Any = None
+        self.taxonomy_links: dict[str, list[dict[str, str]]] = {}
+        self.is_taxonomy_page: bool = False
         self.is_collection_index: bool = False
         self.model_name: str | None = None
         self.model_data: dict[str, Any] = {}
@@ -125,7 +130,9 @@ class Page:
         )
         self.keywords = self._ensure_string_list(self.metadata.get("keywords", []))
         self.tags = self._ensure_string_list(self.metadata.get("tags", []))
-        self.categories = self._ensure_string_list(self.metadata.get("categories", []))
+        self.categories = self._ensure_string_list(
+            self.metadata.get("categories", self.metadata.get("category", []))
+        )
         self.date = str(self._first_value("date", ""))
         self.draft = self._ensure_bool(self._first_value("draft", False))
         self.image = self.ensure_image_url_is_safe()
@@ -262,6 +269,9 @@ class Page:
             "page_authors": self.author,
             "page_tags": self.tags,
             "page_categories": self.categories,
+            "page_tag_links": self.taxonomy_links.get("tags", []),
+            "page_category_links": self.taxonomy_links.get("categories", []),
+            "pagination": self.pagination.as_context() if self.pagination else None,
             "page_date": self.date,
             "page_draft": self.draft,
             "site_name": self.config.get("site.name", self.config.get("site_name", "Website Generator")),

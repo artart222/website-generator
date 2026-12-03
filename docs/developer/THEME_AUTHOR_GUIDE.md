@@ -107,6 +107,18 @@ from `site.*` in `config.yaml`. Themes must:
 Product pages get the raw `page_price` and `page_compare_price` for
 `format_money`; `page_price_display` is kept for older themes.
 
+### Listings, tags and feeds
+
+- `layouts/base.html` should print feed links in `<head>`:
+  `{% for feed in feed_links %}<link rel="alternate" type="{{ feed.type }}" href="{{ feed.href }}" title="{{ feed.title }}">{% endfor %}`.
+- Document layouts get `page_tag_links` and `page_category_links`
+  (`[{name, url}]`) for links to tag and category pages.
+- Paginated collection, tag and category pages put their page list and a
+  `<nav class="pagination">` (with `rel="prev"`/`rel="next"` links) into
+  `content`; the `pagination` context variable
+  (`{number, total, prev_url, next_url, urls}`) is there for custom markup.
+  Tag and category pages use the `collection` layout.
+
 ### Translatable strings
 
 Themes must not hard-code UI text. Put every label in `locales/en.json` and

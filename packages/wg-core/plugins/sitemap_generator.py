@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from pathlib import Path
-from urllib.parse import quote, urlsplit, urlunsplit
 from xml.sax.saxutils import escape
 
 from core.config import Config
@@ -20,26 +19,13 @@ from core.l10n import iso_date
 from core.page import Page
 from core.routing import to_abs_url
 from core.site import Site
-from core.urls import base_path_from_config, with_base_path
+from core.urls import base_path_from_config, encode_url, with_base_path
 
 from .base_plugin import BasePlugin
 
 SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
-_SAFE_PATH_CHARS = "/:@!$&'()*+,;=-._~%"
 
-
-def encode_url(url: str) -> str:
-    """Percent-encode non-ASCII characters in the path, query and fragment."""
-    parts = urlsplit(url)
-    return urlunsplit(
-        (
-            parts.scheme,
-            parts.netloc.encode("idna").decode("ascii") if parts.netloc else "",
-            quote(parts.path, safe=_SAFE_PATH_CHARS),
-            quote(parts.query, safe=_SAFE_PATH_CHARS + "?"),
-            quote(parts.fragment, safe=_SAFE_PATH_CHARS + "?"),
-        )
-    )
+__all__ = ["SITEMAP_NAMESPACE", "SitemapPlugin", "build_sitemap", "encode_url"]
 
 
 def _flag(page: Page, key: str) -> bool | None:

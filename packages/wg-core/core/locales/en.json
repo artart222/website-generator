@@ -34,5 +34,16 @@
   "islands.status_refunded": "refunded",
   "islands.status_partially_refunded": "partially refunded",
   "islands.status_cancelled": "cancelled",
-  "islands.status_failed": "failed"
+  "islands.status_failed": "failed",
+  "pagination.label": "Pagination",
+  "pagination.newer": "Newer posts",
+  "pagination.older": "Older posts",
+  "pagination.page": "Page {number} of {total}",
+  "taxonomy.tags": "Tags",
+  "taxonomy.categories": "Categories",
+  "taxonomy.tag_title": "Tag: {name}",
+  "taxonomy.category_title": "Category: {name}",
+  "taxonomy.count": "{count} posts",
+  "feed.rss": "RSS feed",
+  "feed.atom": "Atom feed"
 }

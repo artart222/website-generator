@@ -5,8 +5,24 @@ from pathlib import Path
 
 from core.config import Config
 from core.i18n import Translator, build_translator, translator_from_config
-from core.l10n import LocaleSettings, format_money, locale_settings_from_config
+from core.l10n import (
+    LocaleSettings,
+    format_money,
+    locale_settings_from_config,
+    slug_style_from_config,
+)
+from core.listing import (
+    Pagination,
+    chunk,
+    make_generated_page,
+    numbered_output_path,
+    per_page_from,
+    render_pagination,
+    sort_newest_first,
+    url_for_output,
+)
 from core.page import Page
+from core.routing import build_output_path
 from core.site import Site
 from utils.fs_manager import FileSystemManager
 
@@ -23,6 +39,20 @@ def is_commerce_enabled(config: Config) -> bool:
 
 def is_product_page(page: Page) -> bool:
     return page.model_name == "product" or page.page_type == "product"
+
+
+def render_page_list(pages: list[Page], config: Config, translator: Translator) -> str:
+    """The ``<ul>`` of page cards used by collection, tag and category listings."""
+    plugin = CollectionIndexerPlugin()
+    commerce_enabled = is_commerce_enabled(config)
+    locale = locale_settings_from_config(config)
+    items = "\n".join(
+        plugin._render_collection_item(
+            p, commerce_enabled=commerce_enabled, locale=locale, translator=translator
+        )
+        for p in pages
+    )
+    return f"<ul class='collection-index__list'>{items}</ul>"
 
 
 class CollectionIndexerPlugin(BasePlugin):
@@ -62,55 +92,57 @@ class CollectionIndexerPlugin(BasePlugin):
             if name in existing_indexes:
                 continue
 
-            collection_pages = [
-                p
-                for p in site.get_pages()
-                if getattr(p, "collection", None) == name
-                and not getattr(p, "is_collection_index", False)
-                and not p.draft
-            ]
-            collection_pages.sort(key=lambda page: page.date or "", reverse=True)
+            collection_pages = sort_newest_first(
+                [
+                    p
+                    for p in site.get_pages()
+                    if getattr(p, "collection", None) == name
+                    and not getattr(p, "is_collection_index", False)
+                    and not p.draft
+                ]
+            )
 
-            commerce_enabled = is_commerce_enabled(config)
-            locale = locale_settings_from_config(config)
             translator = translator_from_config(config)
-            list_items = "\n".join(
-                self._render_collection_item(
-                    p, commerce_enabled=commerce_enabled, locale=locale, translator=translator
+            first_output = self._index_output_path(config, output_dir, name, cfg, index_cfg)
+            chunks = chunk(collection_pages, per_page_from(index_cfg))
+            urls = [
+                url_for_output(config, numbered_output_path(first_output, n))
+                for n in range(1, len(chunks) + 1)
+            ]
+            title = index_cfg.get("title", f"{name.title()} Index")
+            for number, pages_on_page in enumerate(chunks, start=1):
+                pagination = Pagination(number=number, total=len(chunks), urls=urls)
+                html_list = render_page_list(pages_on_page, config, translator)
+                index_page = make_generated_page(
+                    config=config,
+                    fs_manager=fs_manager,
+                    key=f"{name}-index" if number == 1 else f"{name}-index-page-{number}",
+                    title=title,
+                    page_type=f"{name}-index",
+                    layout=index_cfg.get("layout", "collection"),
+                    description=index_cfg.get("description", ""),
+                    content_html=html_list + render_pagination(pagination, translator, config),
+                    output_path=numbered_output_path(first_output, number),
+                    collection=name,
+                    collection_config=cfg,
                 )
-                for p in collection_pages
-            )
-            html_list = f"<ul class='collection-index__list'>{list_items}</ul>"
+                index_page.is_collection_index = True
+                index_page.pagination = pagination
+                index_page.set_route_prefix(cfg.get("route", {}).get("prefix", name))
+                site.add_page(index_page)
 
-            index_page = Page(
-                source_filepath=Path("__generated__") / f"{name}-index.md",
-                config=config,
-                fs_manager=fs_manager,
-            )
-            index_page.is_generated = True
-            index_page.is_collection_index = True
-            index_page.collection = name
-            index_page.collection_config = cfg
-            index_page.add_metadata(
-                {
-                    "title": index_cfg.get("title", f"{name.title()} Index"),
-                    "type": f"{name}-index",
-                    "layout": index_cfg.get("layout", "collection"),
-                    "description": index_cfg.get("description", ""),
-                }
-            )
-            index_page.set_page_type(f"{name}-index")
-            index_page.set_processed_content(html_list)
-            index_page.set_route_prefix(cfg.get("route", {}).get("prefix", name))
-
-            output_path_value = index_cfg.get("output_path")
-            if output_path_value:
-                output_path = Path(output_path_value)
-                if output_path.suffix.lower() != ".html":
-                    output_path = output_path / "index.html"
-                index_page.set_output_path(output_dir / output_path)
-
-            site.add_page(index_page)
+    @staticmethod
+    def _index_output_path(
+        config: Config, output_dir: Path, name: str, cfg: dict, index_cfg: dict
+    ) -> Path:
+        return build_output_path(
+            output_dir,
+            is_collection_index=True,
+            route_prefix=str(cfg.get("route", {}).get("prefix", name)),
+            collection=name,
+            index_output_path=str(index_cfg.get("output_path", "") or ""),
+            slug_style=slug_style_from_config(config),
+        )
 
     def _render_collection_item(
         self,

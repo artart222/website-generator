@@ -39,7 +39,7 @@ pip install "wg-runtime[postgres,server]"   # PostgreSQL driver and gunicorn
 ## دستورها
 
 ```bash
-wg init my-site --starter blog   # blog, docs, portfolio, store, store-ir-payments
+wg init my-site --starter blog   # blog, docs, portfolio; store, store-ir-payments need [commerce]
 wg build                         # build into output/
 wg serve --watch                 # preview with live reload
 wg new page "About"

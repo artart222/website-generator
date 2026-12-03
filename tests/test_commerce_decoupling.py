@@ -326,3 +326,53 @@ def test_product_page_without_commerce_falls_back_to_document(tmp_path, monkeypa
     build_site(root)
     html = read(root, "output/shop/desk-lamp/index.html")
     assert 'class="page page--document"' in html and "purchase-panel" not in html
+
+
+# -- 4.6: core starters without payments; the shop starters come from commerce
+
+
+def test_core_starters_have_no_shop_runtime_or_payment_settings():
+    import yaml
+    from core.starters import CORE_STARTERS, starter_builder
+
+    source = (CORE / "core" / "starters.py").read_text(encoding="utf-8")
+    for needle in ("payments:", "commerce/", "runtime_target", "integrations:", "checkout"):
+        assert needle not in source, needle
+    for starter in CORE_STARTERS:
+        files = starter_builder(starter)()
+        config = yaml.safe_load(files[Path("config.yaml")])
+        assert "runtime" not in config and "integrations" not in config, starter
+        assert "wg-commerce" not in config["extensions"]["enabled"], starter
+
+
+def test_store_starters_come_from_the_commerce_entry_points():
+    from importlib import metadata
+
+    from core.starters import OPTIONAL_STARTERS, starter_builder
+
+    names = {ep.name for ep in metadata.entry_points(group="wg.starters")}
+    assert set(OPTIONAL_STARTERS) <= names
+    files = starter_builder("store-ir-payments")()
+    assert "iran_gateway" in files[Path("config.yaml")]
+    assert "wg-commerce" in files[Path("config.yaml")]
+    assert starter_builder("store").__module__ == "wg_commerce.starters"
+
+
+def test_store_starter_without_commerce_explains_the_extra(tmp_path, monkeypatch, capsys):
+    from core import starters
+
+    import cli
+
+    monkeypatch.setattr(starters, "_entry_point_starter", lambda name: None)
+    target = tmp_path / "shop"
+    assert cli.main(["init", str(target), "--starter", "store"]) == 2
+    assert 'pip install "website-generator[commerce]"' in capsys.readouterr().err
+    assert not target.exists()
+
+
+def test_unknown_starter_is_still_an_error():
+    import pytest
+    from core.starters import starter_builder
+
+    with pytest.raises(ValueError):
+        starter_builder("nope")

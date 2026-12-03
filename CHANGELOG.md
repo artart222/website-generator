@@ -275,6 +275,15 @@ All notable changes to this project are documented here. The format follows
   `minimal-blog` wording still overrides them. Shop pages render the same
   HTML as before; only `wg-islands.js` changed.
 
+- Commerce decoupling (4.6): the `blog`, `docs` and `portfolio` starters no
+  longer write empty `runtime`, `integrations` or `frontend` sections. The
+  `store` and `store-ir-payments` starters moved to `wg_commerce.starters`
+  and are found through a new `wg.starters` entry-point group (any package
+  can add starters). Without `wg-commerce`, `wg init --starter store` prints
+  the `pip install "website-generator[commerce]"` hint and creates nothing.
+  Re-run `python scripts/install_editable.py` in existing checkouts so the
+  new entry points are registered.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

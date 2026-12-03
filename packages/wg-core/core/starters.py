@@ -1,17 +1,25 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from textwrap import dedent
 
 from utils.fs_manager import FileSystemManager
 
-STARTER_NAMES = [
-    "blog",
-    "docs",
-    "portfolio",
-    "store",
-    "store-ir-payments",
-]
+# Starters that ship with wg-core: static sites with no shop and no runtime.
+CORE_STARTERS = ["blog", "docs", "portfolio"]
+# Starters other packages provide through the ``wg.starters`` entry-point
+# group, with the extra that installs them.
+OPTIONAL_STARTERS = {
+    "store": "commerce",
+    "store-ir-payments": "commerce",
+}
+STARTER_NAMES = [*CORE_STARTERS, *OPTIONAL_STARTERS]
+STARTER_ENTRY_POINT_GROUP = "wg.starters"
+
+
+class StarterUnavailable(LookupError):
+    """The starter comes from an optional package that is not installed."""
 
 
 THEME_SETTINGS = dedent(
@@ -44,8 +52,7 @@ THEME_SETTINGS = dedent(
 def scaffold_starter(
     target_dir: Path, starter: str, fs_manager: FileSystemManager, *, language: str = "en"
 ) -> None:
-    if starter not in STARTER_NAMES:
-        raise ValueError(f"Unknown starter: {starter}")
+    starter_files = _with_language(_build_starter_files(starter), language)
 
     for relative_dir in [
         "source",
@@ -56,8 +63,6 @@ def scaffold_starter(
     ]:
         fs_manager.create_directory(target_dir / relative_dir)
 
-    starter_files = _build_starter_files(starter)
-    starter_files = _with_language(starter_files, language)
     for relative_path, content in starter_files.items():
         fs_manager.write_file(target_dir / relative_path, content)
 
@@ -76,18 +81,41 @@ def _with_language(files: dict[Path, str], language: str) -> dict[Path, str]:
     return updated
 
 
+def _entry_point_starter(starter: str) -> Callable[[], dict[Path, str]] | None:
+    from importlib import metadata
+
+    for entry_point in metadata.entry_points(group=STARTER_ENTRY_POINT_GROUP):
+        if entry_point.name == starter:
+            return entry_point.load()  # type: ignore[no-any-return]  # entry point returns the builder
+    return None
+
+
+def starter_builder(starter: str) -> Callable[[], dict[Path, str]]:
+    """The function that returns a starter's files.
+
+    Core starters are built in; others come from installed packages
+    (``wg-commerce`` provides ``store`` and ``store-ir-payments``).
+    """
+    builtin = {"blog": _blog_files, "docs": _docs_files, "portfolio": _portfolio_files}
+    if starter in builtin:
+        return builtin[starter]
+    builder = _entry_point_starter(starter)
+    if builder is not None:
+        return builder
+    extra = OPTIONAL_STARTERS.get(starter)
+    if extra is not None:
+        raise StarterUnavailable(
+            f"The '{starter}' starter comes with the shop extension. Install it with:\n"
+            f'  pip install "website-generator[{extra}]"'
+        )
+    raise ValueError(f"Unknown starter: {starter}")
+
+
 def _build_starter_files(starter: str) -> dict[Path, str]:
-    builders = {
-        "blog": _blog_files,
-        "docs": _docs_files,
-        "portfolio": _portfolio_files,
-        "store": _store_files,
-        "store-ir-payments": _store_ir_files,
-    }
-    return builders[starter]()
+    return starter_builder(starter)()
 
 
-def _common_files(config: str) -> dict[Path, str]:
+def common_files(config: str) -> dict[Path, str]:
     return {
         Path("config.yaml"): dedent(config).strip() + "\n",
         Path("theme.settings.yaml"): THEME_SETTINGS,
@@ -95,7 +123,7 @@ def _common_files(config: str) -> dict[Path, str]:
 
 
 def _blog_files() -> dict[Path, str]:
-    files = _common_files(
+    files = common_files(
         """
         version: 2
         site:
@@ -149,12 +177,6 @@ def _blog_files() -> dict[Path, str]:
             - SitemapPlugin
             - TaxonomyPlugin
             - FeedPlugin
-        frontend:
-          targets: []
-          islands: []
-        runtime:
-          targets: []
-        integrations: {}
         experimental:
           export_data:
             enabled: false
@@ -207,7 +229,7 @@ def _blog_files() -> dict[Path, str]:
 
 
 def _docs_files() -> dict[Path, str]:
-    files = _common_files(
+    files = common_files(
         """
         version: 2
         site:
@@ -259,12 +281,6 @@ def _docs_files() -> dict[Path, str]:
             - SitemapPlugin
             - TaxonomyPlugin
             - FeedPlugin
-        frontend:
-          targets: []
-          islands: []
-        runtime:
-          targets: []
-        integrations: {}
         experimental:
           export_data:
             enabled: false
@@ -291,7 +307,7 @@ def _docs_files() -> dict[Path, str]:
 
 
 def _portfolio_files() -> dict[Path, str]:
-    files = _common_files(
+    files = common_files(
         """
         version: 2
         site:
@@ -329,12 +345,6 @@ def _portfolio_files() -> dict[Path, str]:
             - SitemapPlugin
             - TaxonomyPlugin
             - FeedPlugin
-        frontend:
-          targets: []
-          islands: []
-        runtime:
-          targets: []
-        integrations: {}
         experimental:
           export_data:
             enabled: false
@@ -373,230 +383,5 @@ def _portfolio_files() -> dict[Path, str]:
 
         Add projects, services, and case studies.
         """
-    )
-    return files
-
-
-def _store_base_files() -> dict[Path, str]:
-    files = _common_files(
-        """
-        version: 2
-        site:
-          name: Storefront
-          description: Static-first commerce starter.
-          base_url: http://localhost:8000
-          navigation:
-            - title: Home
-              type: index
-            - title: Shop
-              collection_index: shop
-            - title: Order Status
-              type: order-status
-        content:
-          source_directory: ./source
-          data_dir: ./source/data
-          collections:
-            shop:
-              path: ./source/shop
-              type: product
-              model: product
-              route:
-                prefix: shop
-              layout: document
-              index:
-                enabled: true
-                layout: collection
-                title: Shop
-            pages:
-              path: ./source/pages
-              type: page
-              model: page
-              route:
-                prefix: ""
-              layout: document
-        build:
-          output_directory: ./output
-          asset_dirs:
-            - ./source/assets
-          template_engine: django
-          log_level: 20
-        theme:
-          name: minimal-blog
-          settings: ./theme.settings.yaml
-          site_theme_dir: ./site-theme
-        extensions:
-          enabled:
-            - wg-commerce
-            - wg-seo
-            - wg-sitemap
-            - CollectionIndexerPlugin
-            - SpecialPagesPlugin
-            - PageKeyWordExtractor
-            - TaxonomyPlugin
-            - FeedPlugin
-        frontend:
-          targets:
-            - type: static_islands_bundle
-              name: store-ui
-              mount_base: /assets/frontend
-          islands:
-            - name: cart
-              component: commerce/cart
-            - name: checkout_button
-              component: commerce/checkout_button
-            - name: order_status
-              component: commerce/order_status
-        runtime:
-          targets:
-            - name: commerce-api
-              type: django_service
-              public_base_url: https://api.example.com
-              capabilities:
-                - checkout
-                - payment_callback
-                - order_status
-          catalog_snapshot:
-            enabled: false
-            target: commerce-api
-            url_path: /catalog/snapshot
-            output_dir: ./output/data/runtime
-        integrations:
-          commerce:
-            provider: wg-commerce
-          payments:
-            default: local_gateway
-            providers:
-              local_gateway:
-                adapter: commerce.payment.ir.shaparak_like
-                runtime_target: commerce-api
-                currency: IRR
-                callback_url: https://api.example.com/payments/callback
-          notifications:
-            default: local_console
-            providers:
-              local_console:
-                adapter: commerce.notification.local_console
-                destination: console
-          shipping:
-            default: flat_rate
-            providers:
-              flat_rate:
-                adapter: commerce.shipping.flat_rate
-                flat_rate: "0"
-                currency: IRR
-          accounting:
-            default: local_export
-            providers:
-              local_export:
-                adapter: commerce.accounting.jsonl_exporter
-                output_file: ./output/runtime/accounting-export.jsonl
-          tax:
-            default: simple_vat
-            providers:
-              simple_vat:
-                adapter: commerce.tax.simple_vat
-                rate_percent: "0"
-                inclusive: false
-        experimental:
-          export_data:
-            enabled: true
-            output_dir: ./output/data
-            include_collections: []
-          react:
-            enabled: false
-            collection: ""
-            app_dir: ./react-app
-            export_subdir: ""
-            base_path: ""
-            asset_prefix: ""
-          tailwind:
-            enabled: false
-            input: ./styles/tailwind.input.css
-            output: ./styles/tailwind.css
-            config: ./tailwind.config.js
-            minify: false
-        """
-    )
-    files[Path("source/pages/index.md")] = dedent(
-        """\
-        ---
-        title: Home
-        type: index
-        layout: document
-        blocks:
-          - type: commerce/cart
-            content:
-              title: Cart
-              text: Your storefront can stay static while this island mounts interactive cart UI.
-        ---
-
-        # Storefront
-
-        Browse products and start checkout through runtime adapters.
-        """
-    )
-    files[Path("source/pages/order-status.md")] = dedent(
-        """\
-        ---
-        title: Order Status
-        type: order-status
-        layout: document
-        blocks:
-          - type: commerce/order_status
-            content:
-              title: Check your order
-              text: Runtime APIs can expose public order state here.
-        ---
-
-        # Order Status
-        """
-    )
-    files[Path("source/shop/sample-product.md")] = dedent(
-        """\
-        ---
-        title: Sample Product
-        summary: Static product page with runtime checkout.
-        sku: SKU-001
-        price: 490000
-        currency: IRR
-        availability: in_stock
-        payment_methods:
-          - iran_gateway
-        checkout_provider: iran_gateway
-        type: product
-        layout: document
-        blocks:
-          - type: commerce/checkout_button
-            content:
-              label: Buy now
-            settings:
-              runtime_target: commerce-api
-        ---
-
-        # Sample Product
-
-        This page is static. Checkout is not.
-        """
-    )
-    return files
-
-
-def _store_files() -> dict[Path, str]:
-    return _store_base_files()
-
-
-def _store_ir_files() -> dict[Path, str]:
-    files = _store_base_files()
-    files[Path("config.yaml")] = files[Path("config.yaml")].replace(
-        "default: local_gateway",
-        "default: iran_gateway",
-    )
-    files[Path("config.yaml")] = files[Path("config.yaml")].replace(
-        "local_gateway:",
-        "iran_gateway:",
-    )
-    files[Path("config.yaml")] = files[Path("config.yaml")].replace(
-        "rate_percent: \"0\"",
-        "rate_percent: \"9\"",
     )
     return files

@@ -42,7 +42,10 @@ the same as before. With it enabled:
 - the `product` layout and the cart, checkout and order-status scripts come
   with the extension, so every theme can show product pages (a theme may
   bring its own `layouts/product.html`). Without `wg-commerce`, product pages
-  use the theme's `document` layout.
+  use the theme's `document` layout;
+- `wg init my-shop --starter store` (or `store-ir-payments`) creates a shop
+  site. These starters come with `wg-commerce`; the blog, docs and portfolio
+  starters have no shop, runtime or payment settings.
 
 Install the shop with `pip install "website-generator[commerce]"` (and the
 runtime with `[runtime]`); the plain `pip install website-generator` has

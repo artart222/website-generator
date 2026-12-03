@@ -321,20 +321,22 @@ def cmd_runtime_django(args: argparse.Namespace) -> int:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
-    from core.starters import scaffold_starter
+    from core.starters import StarterUnavailable, scaffold_starter, starter_builder
     from utils.fs_manager import FileSystemManager
 
+    starter_name = getattr(args, "starter", "blog")
+    try:
+        starter_builder(starter_name)
+    except StarterUnavailable as exc:
+        # Before creating anything: the shop starters need wg-commerce.
+        print(exc, file=sys.stderr)
+        return 2
     target_dir = Path(args.directory).resolve()
     fs_manager = FileSystemManager()
     fs_manager.create_directory(target_dir)
-    starter_name = getattr(args, "starter", "blog")
     scaffold_starter(
         target_dir, starter_name, fs_manager, language=getattr(args, "language", "en")
     )
-    if starter_name.startswith("store"):
-        hint = optional_package_missing("wg_commerce")
-        if hint is not None:
-            print(f"The '{starter_name}' starter uses the shop extension. {hint}", file=sys.stderr)
     return 0
 
 

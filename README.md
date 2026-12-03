@@ -171,6 +171,9 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   in `wg-commerce` (`templates/layouts/product.html`, `islands/commerce.js`).
   Any theme can show product pages; a theme's own `layouts/product.html`
   overrides the default.
+- The `store` and `store-ir-payments` starters come from `wg-commerce`
+  (`wg.starters` entry points); `blog`, `docs` and `portfolio` have no shop,
+  runtime or payment settings.
 
 ## Runtime Support
 
@@ -259,6 +262,12 @@ The scaffold creates:
 - `source/index.md`
 - `source/blogs/hello-world.md`
 - `site-theme/`
+
+`--starter blog|docs|portfolio` are static sites with no shop, runtime or
+payment settings. The shop starters (`--starter store` and
+`store-ir-payments`) are provided by `wg-commerce`
+(`pip install "website-generator[commerce]"`); without it `wg init` says so
+and creates nothing.
 
 ## CLI Commands
 

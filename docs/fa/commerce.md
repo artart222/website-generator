@@ -42,7 +42,10 @@ availability: in_stock
 - قالب `product` و اسکریپت‌های سبد خرید، پرداخت و وضعیت سفارش همراه افزونه
   می‌آیند، پس هر تمی می‌تواند صفحهٔ محصول نشان دهد (تم می‌تواند
   `layouts/product.html` خودش را داشته باشد). بدون `wg-commerce`، صفحه‌های محصول
-  با قالب `document` تم ساخته می‌شوند.
+  با قالب `document` تم ساخته می‌شوند؛
+- `wg init my-shop --starter store` (یا `store-ir-payments`) یک سایت فروشگاهی
+  می‌سازد. این starterها همراه `wg-commerce` می‌آیند؛ starterهای وبلاگ، مستندات
+  و نمونه‌کار هیچ تنظیم فروشگاه، runtime یا پرداختی ندارند.
 
 فروشگاه را با `pip install "website-generator[commerce]"` نصب کنید (و runtime
 را با `[runtime]`)؛ `pip install website-generator` ساده هیچ‌کدام را ندارد.

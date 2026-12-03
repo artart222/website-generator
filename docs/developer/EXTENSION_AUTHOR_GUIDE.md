@@ -83,6 +83,18 @@ The generator will include extension-provided `templates/` and `assets/` directo
   `register(component, mount)` for elements with
   `data-wg-island data-wg-component="<component>"`, and `onReady(fn)`
 
+## Starters
+
+A package can add `wg init --starter <name>` templates through the
+`wg.starters` entry-point group. The entry point is a function returning
+`{Path: text}` (use `core.starters.common_files(config_yaml)` for the
+config and theme settings):
+
+```toml
+[project.entry-points."wg.starters"]
+store = "wg_commerce.starters:store_files"
+```
+
 ## Local path configuration
 
 Local extensions can be located outside `extensions/` by setting `extensions.local_paths` in `config.yaml`.

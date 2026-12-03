@@ -16,6 +16,11 @@ dependencies = [
 [project.entry-points."wg.extensions"]
 wg-commerce = "wg_commerce.extension:get_extension"
 
+# wg init --starter store / store-ir-payments
+[project.entry-points."wg.starters"]
+store = "wg_commerce.starters:store_files"
+store-ir-payments = "wg_commerce.starters:store_ir_files"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["wg_commerce*"]

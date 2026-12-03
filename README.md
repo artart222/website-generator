@@ -528,11 +528,26 @@ React export requires `experimental.export_data.enabled: true` because the Next.
 
 ## Development
 
-Run tests:
+Run tests (with coverage, as CI does; the build fails below 80%):
 
 ```bash
 pytest
+python -m pytest --cov
 ```
+
+Check that the built wheels install and work outside the checkout (CI does
+this on Linux and Windows in the `package` job):
+
+```bash
+python -m pip wheel --no-deps --wheel-dir dist ./packages/wg-contracts ./packages/wg-core ./packages/wg-runtime ./packages/wg-commerce .
+python -m venv /tmp/wg-try && /tmp/wg-try/bin/pip install --find-links dist website-generator==0.3.0
+cd /tmp && /tmp/wg-try/bin/python <repo>/scripts/smoke_install.py --themes-from <repo>/themes
+```
+
+After uploading a release to TestPyPI by hand, the **TestPyPI trial
+install** workflow (manual, `workflow_dispatch`) installs it into fresh
+environments and runs the same smoke test. No workflow publishes anything
+or uses secrets, and every workflow runs with a read-only token.
 
 Audit third-party dependencies (pinned `requirements.txt` and the installed
 environment, excluding this repo's editable packages):

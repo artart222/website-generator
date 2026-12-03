@@ -2,6 +2,10 @@ name: Tests
 
 on: [push, pull_request]
 
+# Read-only token: these jobs only check out code and run checks.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ${{ matrix.os }}
@@ -23,8 +27,16 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: python scripts/install_editable.py
-      - name: Run tests
-        run: python -m pytest
+      - name: Run tests with coverage
+        # Thresholds and paths are in [tool.coverage.*] in pyproject.toml.
+        run: python -m pytest --cov --cov-report=term-missing:skip-covered --cov-report=xml
+      - name: Upload the coverage report
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          retention-days: 14
 
   lint:
     name: Lint and types (ruff, mypy)
@@ -63,3 +75,40 @@ jobs:
       # packages with `pip freeze --exclude-editable` and audits that file.
       - name: Audit pinned requirements and the installed environment
         run: python scripts/audit_dependencies.py
+
+  package:
+    name: Build wheels and install them in a clean venv
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the wheels
+        run: >-
+          python -m pip wheel --no-deps --wheel-dir dist
+          ./packages/wg-contracts ./packages/wg-core ./packages/wg-runtime
+          ./packages/wg-commerce .
+      - name: Install into a fresh virtual environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/wg-venv"
+          if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wg-venv/Scripts"; else BIN="$RUNNER_TEMP/wg-venv/bin"; fi
+          "$BIN/python" -m pip install --find-links dist "website-generator==0.3.0"
+          echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
+      - name: Smoke-test the installed packages (outside the checkout)
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --themes-from "$GITHUB_WORKSPACE/themes"'
+      - name: Keep the wheels for a TestPyPI trial
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels
+          path: dist/*.whl
+          retention-days: 14

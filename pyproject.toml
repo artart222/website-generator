@@ -50,12 +50,37 @@ dev = [
   "Jinja2==3.1.6",
   # Exercises the event-based file watcher in the tests.
   "watchdog==7.1.1",
+  # Coverage in CI (python -m pytest --cov).
+  "pytest-cov==7.1.0",
+  "coverage==7.18.0",
 ]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "wg_runtime.settings"
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["."]
+omit = [
+  "tests/*",
+  "conftest.py",
+  "dev.py",
+  "main.py",
+  "scripts/*",
+  "docker/*",
+  "react-app/*",
+  ".venv/*",
+  "venv/*",
+  "*/migrations/*",
+  "*/build/*",
+]
+
+[tool.coverage.report]
+# The suite is at about 85%; fail the build when it drops below 80%.
+fail_under = 80
+skip_empty = true
+show_missing = true
 
 [project.scripts]
 wg = "cli:main"

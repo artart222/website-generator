@@ -9,21 +9,65 @@ import threading
 import time
 from collections.abc import Callable
 from functools import partial
-from http.server import ThreadingHTTPServer
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-from core.bootstrap import bootstrap
-from core.composition import build_project as compose_project
-from core.devserver import BasePathRequestHandler, LiveReloadHub
-from core.l10n import make_slug
-from core.project import Project
-from core.starters import STARTER_NAMES, scaffold_starter
-from core.theme_manager import ThemeManager
-from core.urls import base_path_from_config
-from utils.fs_manager import FileSystemManager
-from wg_runtime.mock_server import serve_mock_runtime
+# Only light imports at module level: `wg --help` and argument errors must
+# not load the build pipeline, Django or Celery. Each command imports what
+# it needs (see _LAZY_ATTRIBUTES for the names other code imports from cli).
+from core.starters import STARTER_NAMES
+
+if TYPE_CHECKING:
+    from core.config import Config
+    from core.project import Project
 
 logger = logging.getLogger(__name__)
+
+# Names that used to be imported at the top of this module; still importable
+# from ``cli`` (``from cli import BasePathRequestHandler``), loaded on use.
+_LAZY_ATTRIBUTES = {
+    "BasePathRequestHandler": ("core.devserver", "BasePathRequestHandler"),
+    "LiveReloadHub": ("core.devserver", "LiveReloadHub"),
+    "Project": ("core.project", "Project"),
+    "ThemeManager": ("core.theme_manager", "ThemeManager"),
+    "FileSystemManager": ("utils.fs_manager", "FileSystemManager"),
+    "scaffold_starter": ("core.starters", "scaffold_starter"),
+    "serve_mock_runtime": ("wg_runtime.mock_server", "serve_mock_runtime"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    try:
+        module_name, attribute = _LAZY_ATTRIBUTES[name]
+    except KeyError:
+        raise AttributeError(f"module 'cli' has no attribute '{name}'") from None
+    import importlib
+
+    return getattr(importlib.import_module(module_name), attribute)
+
+
+def bootstrap(config_path: str | Path) -> Config:
+    from core.bootstrap import bootstrap as _bootstrap
+
+    return _bootstrap(config_path)
+
+
+def compose_project(config: Config, **kwargs: Any) -> Project:
+    from core.composition import build_project as _compose
+
+    return _compose(config, **kwargs)
+
+
+def base_path_from_config(config: Config) -> str:
+    from core.urls import base_path_from_config as _base_path
+
+    return _base_path(config)
+
+
+def make_slug(text: str) -> str:
+    from core.l10n import make_slug as _make_slug
+
+    return _make_slug(text)
 
 
 def build_project(
@@ -47,6 +91,10 @@ def cmd_build(args: argparse.Namespace) -> int:
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
+    from http.server import ThreadingHTTPServer
+
+    from core.devserver import BasePathRequestHandler, LiveReloadHub
+
     config = bootstrap(args.config)
     force = bool(getattr(args, "force", False))
     watch = bool(getattr(args, "watch", False))
@@ -207,6 +255,8 @@ def cmd_deploy(args: argparse.Namespace) -> int:
 
 
 def cmd_runtime_mock(args: argparse.Namespace) -> int:
+    from wg_runtime.mock_server import serve_mock_runtime
+
     serve_mock_runtime(
         host=args.host,
         port=args.port,
@@ -237,6 +287,9 @@ def cmd_runtime_django(args: argparse.Namespace) -> int:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
+    from core.starters import scaffold_starter
+    from utils.fs_manager import FileSystemManager
+
     target_dir = Path(args.directory).resolve()
     fs_manager = FileSystemManager()
     fs_manager.create_directory(target_dir)
@@ -256,6 +309,8 @@ def cmd_new_post(args: argparse.Namespace) -> int:
 
 
 def cmd_theme_create(args: argparse.Namespace) -> int:
+    from utils.fs_manager import FileSystemManager
+
     theme_dir = Path("themes") / args.name
     fs_manager = FileSystemManager()
     for relative_dir in [
@@ -392,6 +447,9 @@ supports:
 
 
 def cmd_theme_inspect(args: argparse.Namespace) -> int:
+    from core.theme_manager import ThemeManager
+    from utils.fs_manager import FileSystemManager
+
     config = bootstrap(args.config)
     theme_manager = ThemeManager(config, FileSystemManager())
     print(json.dumps(theme_manager.manifest, indent=2))
@@ -399,6 +457,9 @@ def cmd_theme_inspect(args: argparse.Namespace) -> int:
 
 
 def cmd_theme_eject(args: argparse.Namespace) -> int:
+    from core.theme_manager import ThemeManager
+    from utils.fs_manager import FileSystemManager
+
     config = bootstrap(args.config)
     fs_manager = FileSystemManager()
     theme_manager = ThemeManager(config, fs_manager)
@@ -420,6 +481,8 @@ def cmd_theme_eject(args: argparse.Namespace) -> int:
 def _create_content_file(
     args: argparse.Namespace, default_collection: str
 ) -> int:
+    from utils.fs_manager import FileSystemManager
+
     config = bootstrap(args.config)
     collections = config.get("content.collections", {})
     collection_name = args.collection or default_collection
@@ -485,6 +548,8 @@ def _collect_watch_paths(config, config_path: Path) -> list[Path]:
 
 
 def _write_if_missing(path: Path, content: str) -> None:
+    from utils.fs_manager import FileSystemManager
+
     fs_manager = FileSystemManager()
     if not path.exists():
         fs_manager.write_file(path, content)

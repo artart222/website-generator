@@ -1,0 +1,50 @@
+name: TestPyPI trial install
+
+# Manual check that a release already uploaded to TestPyPI installs and
+# works in a clean environment. This workflow never builds or publishes
+# anything and uses no secrets: uploading stays a manual step.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "website-generator version on TestPyPI (e.g. 0.3.0)"
+        required: true
+        default: "0.3.0"
+
+permissions:
+  contents: read
+
+jobs:
+  trial-install:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install from TestPyPI into a fresh virtual environment
+        shell: bash
+        env:
+          WG_VERSION: ${{ inputs.version }}
+        run: |
+          python -m venv "$RUNNER_TEMP/wg-venv"
+          if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wg-venv/Scripts"; else BIN="$RUNNER_TEMP/wg-venv/bin"; fi
+          # Our packages come from TestPyPI; their dependencies (Django, ...)
+          # are not mirrored there and come from PyPI. Every version is an
+          # exact pin, so pip cannot pick a different release from either.
+          "$BIN/python" -m pip install \
+            --index-url https://test.pypi.org/simple/ \
+            --extra-index-url https://pypi.org/simple/ \
+            "website-generator==$WG_VERSION" "wg-core==$WG_VERSION" \
+            "wg-contracts==$WG_VERSION" "wg-runtime==$WG_VERSION" "wg-commerce==$WG_VERSION"
+          echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
+      - name: Smoke-test the installed packages (outside the checkout)
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --themes-from "$GITHUB_WORKSPACE/themes"'

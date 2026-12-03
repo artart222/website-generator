@@ -134,6 +134,15 @@ All notable changes to this project are documented here. The format follows
   (gunicorn 27.0.1).
 - `scripts/audit_dependencies.py` also audits `docker/requirements.txt`.
 
+- CI: test coverage (`pytest-cov`, configured in `[tool.coverage.*]`,
+  fails below 80%; the report is uploaded as an artifact), a `package`
+  job that builds the wheels and installs them into a clean virtual
+  environment on Linux and Windows and runs `scripts/smoke_install.py`
+  (`wg --help`, `wg init`, `wg build`), and a manual
+  **TestPyPI trial install** workflow that installs a release from
+  TestPyPI and runs the same smoke test. No workflow publishes or uses
+  secrets.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -179,6 +188,12 @@ All notable changes to this project are documented here. The format follows
   runtime-backed checkout.", "Local mock checkout is ready." and "Why it
   belongs in the demo". Shopper-facing checkout messages no longer mention
   runtimes or `redirect_url`.
+
+- Every GitHub Actions workflow runs with `permissions: contents: read`.
+- The CLI imports the build pipeline, Django and Celery only inside the
+  command that needs them: `import cli` dropped from about 370 ms to
+  15 ms and `wg --help` no longer loads Django. Names such as
+  `cli.BasePathRequestHandler` still import (lazily).
 
 ### Fixed
 

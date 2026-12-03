@@ -100,6 +100,19 @@ All notable changes to this project are documented here. The format follows
   and a failing rebuild no longer ends the session. `wg serve --host` sets
   the bind address.
 
+- `wg deploy`: build and publish to a target from `deploy.targets` in
+  `config.yaml`, with `--dry-run`, `--list`, `--json` and `--no-build`.
+  Adapters: `same_server` (copy into a web root with a swap, then run
+  `reload_command`), `github_pages` (push the output to `gh-pages` with
+  `.nojekyll` and an optional `CNAME`; checks that `site.base_path` matches
+  the project site) and `cloudflare_pages` (`wrangler pages deploy` with
+  `CLOUDFLARE_API_TOKEN` from the environment, never `npx` downloads, or a
+  git push to a Pages-connected repository). The same Python API,
+  `core.deploy.deploy(config, target)`, returns a `DeployResult` for the
+  upcoming panel; extensions can register adapters. Secrets are only read
+  from environment variables, refused in `config.yaml`, and redacted from
+  commands, logs and results.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

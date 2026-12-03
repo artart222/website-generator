@@ -171,6 +171,41 @@ def _watch_and_rebuild(
         watcher.close()
 
 
+def cmd_deploy(args: argparse.Namespace) -> int:
+    from core.deploy import DeployError, deploy, list_targets
+
+    config = bootstrap(args.config)
+    if args.list:
+        for name, target in list_targets(config).items():
+            print(f"{name}: {target.get('adapter', '?')}")
+        return 0
+    force = bool(getattr(args, "force", False))
+
+    def build(cfg):
+        compose_project(cfg, allow_output_outside_project=force).build()
+
+    try:
+        result = deploy(
+            config,
+            args.target,
+            build=False if args.no_build else build,
+            dry_run=args.dry_run,
+        )
+    except DeployError as exc:
+        logger.error("%s", exc)
+        return 1
+    if args.json:
+        print(json.dumps(result.as_dict(), indent=2, ensure_ascii=False))
+    else:
+        if result.dry_run:
+            for command in result.commands:
+                print("$ " + " ".join(command))
+        print(result.message)
+        if result.url:
+            print(result.url)
+    return 0 if result.ok else 1
+
+
 def cmd_runtime_mock(args: argparse.Namespace) -> int:
     serve_mock_runtime(
         host=args.host,
@@ -533,6 +568,26 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     watch_parser.set_defaults(func=cmd_watch)
+
+    deploy_parser = subparsers.add_parser(
+        "deploy", help="Build and publish the site to a deploy target"
+    )
+    deploy_parser.add_argument(
+        "target", nargs="?", help="Target name from deploy.targets (default: deploy.default)"
+    )
+    deploy_parser.add_argument("--config", default="config.yaml")
+    deploy_parser.add_argument("--list", action="store_true", help="List the configured targets")
+    deploy_parser.add_argument("--no-build", action="store_true", help="Publish the existing output")
+    deploy_parser.add_argument(
+        "--dry-run", action="store_true", help="Show the commands without running them"
+    )
+    deploy_parser.add_argument("--json", action="store_true", help="Print the result as JSON")
+    deploy_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Allow build.output_directory outside the project folder.",
+    )
+    deploy_parser.set_defaults(func=cmd_deploy)
 
     init_parser = subparsers.add_parser("init", help="Scaffold a new site")
     init_parser.add_argument("directory", nargs="?", default=".")

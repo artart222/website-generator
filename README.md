@@ -398,6 +398,36 @@ any of them and `noindex: true` adds `robots` noindex (and leaves the page
 out of the sitemap). The build also writes `robots.txt` pointing at the
 sitemap. Themes print it all with `{{ seo_head|safe }}`.
 
+## Deploy
+
+`wg deploy [target]` builds the site and publishes it to a target from
+`config.yaml` (`--dry-run` prints the commands, `--list` shows the targets,
+`--json` prints the result):
+
+```yaml
+deploy:
+  default: pages
+  targets:
+    vps:                       # copy into the nginx root on this server
+      adapter: same_server
+      root: /var/www/example.com
+      reload_command: [sudo, systemctl, reload, nginx]
+    pages:                     # GitHub Pages (gh-pages branch)
+      adapter: github_pages    # repository defaults to this checkout's origin
+    cloudflare:                # Cloudflare Pages
+      adapter: cloudflare_pages
+      project: my-site
+      mode: wrangler           # CLOUDFLARE_API_TOKEN from the environment
+      # mode: git + repository: push to a Pages-connected repository
+```
+
+For a GitHub Pages project site set `site.base_url:
+https://<you>.github.io/<repo>` so pages are built under `/<repo>/`; the
+deploy checks it. Secrets are never read from `config.yaml`: tokens come
+from environment variables (`token_env: GITHUB_TOKEN` names one for HTTPS
+pushes) and are redacted from logs and results. The same API is available
+to Python code (`from core.deploy import deploy`).
+
 ## Themes and Overrides
 
 Themes live in `themes/<theme-name>/` and declare:

@@ -18,6 +18,7 @@ from wg_contracts.integrations import (
     KIND_SHIPPING_PROVIDER,
     KIND_TAX_PRICING_PROVIDER,
 )
+
 from .registry import (
     RuntimeAdapterRegistry,
     build_adapter_registry,

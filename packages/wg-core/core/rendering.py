@@ -9,7 +9,6 @@ rendered against that single context and then attached to it.
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 from .build_context import BuildContext
 from .errors import BuildError

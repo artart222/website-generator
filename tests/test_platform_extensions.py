@@ -1,18 +1,15 @@
 import json
-import os
-import sys
-from pathlib import Path
 import tempfile
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from core.config import Config
+from core.extension_manager import ExtensionManager
+from core.project import Project
+from utils.fs_manager import FileSystemManager
 
-
-from cli import cmd_init  # noqa: E402
-from core.config import Config  # noqa: E402
-from core.extension_manager import ExtensionManager  # noqa: E402
-from core.project import Project  # noqa: E402
-from utils.fs_manager import FileSystemManager  # noqa: E402
+from cli import cmd_init
 
 
 def _write_markdown(path: Path, content: str) -> None:

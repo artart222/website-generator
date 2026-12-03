@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-from typing import Any
 
 from django.conf import settings
 from django.db.models import Prefetch
@@ -14,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .auth import IsStaffUser, PUBLIC_STOREFRONT
+from .auth import PUBLIC_STOREFRONT, IsStaffUser
 from .integrations import (  # pylint: disable=no-name-in-module
     IntegrationResolutionError,
     InvalidTransitionError,
@@ -57,7 +56,7 @@ def _callback_signature_is_valid(order_id: str, status: str, reference: str, sig
     secret = getattr(settings, "WG_PAYMENT_CALLBACK_SECRET", "")
     if not secret:
         return False
-    message = f"{order_id}:{status}:{reference}".encode("utf-8")
+    message = f"{order_id}:{status}:{reference}".encode()
     expected = hmac.new(secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, str(signature or ""))
 

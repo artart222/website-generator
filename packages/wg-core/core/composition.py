@@ -9,11 +9,12 @@ wired into the build. Application code depends on ports
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from engines.base_engine import TemplateEngine
 from engines.factory import create_template_engine
 from wg_contracts.ports import FileSystemPort
+
 from .config import Config
 from .project import Project
 

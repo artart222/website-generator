@@ -1,11 +1,10 @@
 import os
-import sys
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
 import pytest
 
-from cli import build_parser, cmd_init, cmd_new_post, cmd_theme_create, cmd_theme_eject  # noqa: E402
+from cli import build_parser, cmd_init, cmd_new_post, cmd_theme_create, cmd_theme_eject
 
 
 def test_cli_parser_supports_theme_eject():

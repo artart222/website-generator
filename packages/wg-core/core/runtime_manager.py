@@ -1,15 +1,17 @@
 from __future__ import annotations
 
-from copy import deepcopy
 import json
 import logging
+from collections.abc import Callable
+from copy import deepcopy
 from pathlib import Path
-from typing import Any, Callable
-from urllib.parse import urljoin
+from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import urljoin
 
 from utils.fs_manager import FileSystemManager
 from wg_contracts.ports import CatalogSourcePort
+
 from .catalog_source import HttpCatalogSource
 from .errors import IntegrationError
 

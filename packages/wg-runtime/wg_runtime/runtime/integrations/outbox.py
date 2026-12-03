@@ -6,11 +6,11 @@ from typing import Any
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-
-from wg_runtime.runtime.models import IntegrationOutboxEvent
-from .context import IntegrationResolutionError, get_runtime_integration_context
 from wg_contracts.integrations import AdapterResult, is_error_result
 
+from wg_runtime.runtime.models import IntegrationOutboxEvent
+
+from .context import IntegrationResolutionError, get_runtime_integration_context
 
 RETRYABLE_DOMAINS = {"notifications", "shipping", "accounting"}
 

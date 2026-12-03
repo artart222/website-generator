@@ -1,5 +1,6 @@
-from .base_plugin import BasePlugin
 from core.config import Config
+
+from .base_plugin import BasePlugin
 
 
 class FrontendCustomizer(BasePlugin):

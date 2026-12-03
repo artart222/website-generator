@@ -1,18 +1,19 @@
 from __future__ import annotations
 
-from copy import deepcopy
 import importlib
 import inspect
 import logging
+from collections.abc import Callable
+from copy import deepcopy
 from importlib import metadata
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import yaml
 from slugify import slugify
-
 from utils.fs_manager import FileSystemManager
-from .content_models import ContentModelRegistry, DEFAULT_MODELS
+
+from .content_models import DEFAULT_MODELS, ContentModelRegistry
 
 
 class DefinitionRegistry:

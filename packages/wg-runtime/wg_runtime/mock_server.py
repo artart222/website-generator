@@ -1,28 +1,27 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
-from copy import deepcopy
-from decimal import Decimal, InvalidOperation
-from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
 import hmac
 import json
 import logging
-from pathlib import Path
 import secrets
+from contextlib import contextmanager
+from copy import deepcopy
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
+from html import escape
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Lock, Thread
 from typing import Any
 from urllib.parse import parse_qs, quote, urlencode, urlparse, urlunparse
 
-from html import escape
-
-from wg_runtime.runtime.redirects import is_allowed_redirect_url
 from wg_runtime.runtime.integrations.registry import (
     build_adapter_registry_for_providers,
     load_integrations_from_yaml_path,
     load_yaml_config,
 )
+from wg_runtime.runtime.redirects import is_allowed_redirect_url
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +55,7 @@ def _read_front_matter(path: Path) -> dict[str, Any]:
 
 
 def _iso_now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
 class MockOrderStore:
@@ -68,7 +67,7 @@ class MockOrderStore:
     def create(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
             self._counter += 1
-            order_id = f"ORD-{datetime.now(timezone.utc):%Y%m%d%H%M%S}-{self._counter:04d}"
+            order_id = f"ORD-{datetime.now(UTC):%Y%m%d%H%M%S}-{self._counter:04d}"
             order = {
                 "order_id": order_id,
                 "status": "payment_pending",

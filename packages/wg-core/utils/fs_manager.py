@@ -1,6 +1,5 @@
-from typing import List, Optional
-import shutil
 import logging
+import shutil
 from pathlib import Path
 
 
@@ -33,7 +32,7 @@ class FileSystemManager:
         except OSError as exc:
             msg = f"OS error occurred while reading file: {filepath}"
             self.logger.error(msg)
-            raise IOError(msg) from exc
+            raise OSError(msg) from exc
 
     def write_file(self, filepath: Path, content: str) -> None:
         """Write text content to a file, creating parent directories as needed."""
@@ -55,7 +54,7 @@ class FileSystemManager:
         except OSError as exc:
             msg = f"OS error occurred while writing file: {filepath}"
             self.logger.error(msg)
-            raise IOError(msg) from exc
+            raise OSError(msg) from exc
 
     def copy_file(self, source_path: Path, dest_path: Path) -> None:
         """Copy a single file, ensuring the destination directory exists."""
@@ -84,7 +83,7 @@ class FileSystemManager:
         except OSError as exc:
             msg = f"OS error during copy from '{source_path}' to '{dest_path}'"
             self.logger.error(msg)
-            raise IOError(msg) from exc
+            raise OSError(msg) from exc
 
     def copy_directory(
         self, source_dir: Path, dest_dir: Path, exist_ok: bool = False
@@ -118,11 +117,11 @@ class FileSystemManager:
         except shutil.Error as exc:
             msg = f"An error occurred during '{source_dir}' copy"
             self.logger.error(msg)
-            raise IOError(msg) from exc
+            raise OSError(msg) from exc
         except OSError as exc:
             msg = f"A system error occurred during '{source_dir}' copy"
             self.logger.error(msg)
-            raise IOError(msg) from exc
+            raise OSError(msg) from exc
 
     def create_directory(self, dir_path: Path, exist_ok: bool = True) -> None:
         """Create a directory (and parents)."""
@@ -137,14 +136,14 @@ class FileSystemManager:
         except OSError as exc:
             msg = f"OS error occurred while creating directory: {dir_path}"
             self.logger.error(msg)
-            raise IOError(msg) from exc
+            raise OSError(msg) from exc
 
     def list_files(
         self,
         directory: Path,
         recursive: bool = False,
-        extensions: Optional[List[str]] = None,
-    ) -> List[Path]:
+        extensions: list[str] | None = None,
+    ) -> list[Path]:
         """List files in a directory, optionally recursively and filtered by extension."""
         self.logger.debug("Listing files in '%s' (recursive=%s)", directory, recursive)
         if not directory.exists():
@@ -157,7 +156,7 @@ class FileSystemManager:
             raise NotADirectoryError(msg)
 
         normalized_exts = self._normalize_extensions(extensions)
-        found_files: List[Path] = []
+        found_files: list[Path] = []
         try:
             paths = directory.rglob("*") if recursive else directory.iterdir()
             for path in paths:
@@ -171,15 +170,15 @@ class FileSystemManager:
         except OSError as exc:
             msg = f"OS error occurred while listing files in: {directory}"
             self.logger.error(msg)
-            raise IOError(msg) from exc
+            raise OSError(msg) from exc
 
     def path_exists(self, path: Path) -> bool:
         """Return whether a path exists."""
         return path.exists()
 
     def _normalize_extensions(
-        self, extensions: Optional[List[str]]
-    ) -> Optional[List[str]]:
+        self, extensions: list[str] | None
+    ) -> list[str] | None:
         """Lower-case extensions and ensure each has a leading dot."""
         if not extensions:
             return None

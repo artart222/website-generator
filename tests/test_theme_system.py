@@ -1,15 +1,12 @@
 import os
-import sys
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
 import pytest
-
-
-from core.config import Config  # noqa: E402
-from core.theme_manager import ThemeManager  # noqa: E402
-from engines.factory import create_template_engine  # noqa: E402
-from utils.fs_manager import FileSystemManager  # noqa: E402
+from core.config import Config
+from core.theme_manager import ThemeManager
+from engines.factory import create_template_engine
+from utils.fs_manager import FileSystemManager
 
 
 def test_theme_manager_loads_manifest_and_tokens():

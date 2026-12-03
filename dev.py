@@ -1,8 +1,8 @@
-from pathlib import Path
 import logging
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
 
 from core.bootstrap import bootstrap

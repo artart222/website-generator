@@ -13,9 +13,9 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
+from processor.factory import _PROCESSOR_MAP, create_content_processor
 from slugify import slugify
 
-from processor.factory import _PROCESSOR_MAP, create_content_processor
 from .build_context import BuildContext
 from .page import Page
 

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from decimal import Decimal
 import json
 import logging
+from abc import ABC, abstractmethod
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -312,10 +312,10 @@ class SimpleVatTaxPricingAdapter:
             )
 
         if inclusive and rate_percent > 0:
-            tax_amount = (subtotal * rate_percent) / (Decimal("100") + rate_percent)
+            tax_amount = (subtotal * rate_percent) / (Decimal(100) + rate_percent)
             total_amount = subtotal
         else:
-            tax_amount = (subtotal * rate_percent) / Decimal("100")
+            tax_amount = (subtotal * rate_percent) / Decimal(100)
             total_amount = subtotal + tax_amount
 
         tax_amount = tax_amount.quantize(Decimal("0.01"))

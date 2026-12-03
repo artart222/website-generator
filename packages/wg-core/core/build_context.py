@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from wg_contracts.ports import FileSystemPort, TemplateEnginePort
+
 from .config import Config
 from .extension_manager import ExtensionManager
 from .frontend_manager import FrontendManager

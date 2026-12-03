@@ -25,7 +25,7 @@ def main() -> int:
         )
     print("Installing editable: website-generator (root)")
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "-e", f".[dev]"],
+        [sys.executable, "-m", "pip", "install", "-e", ".[dev]"],
         cwd=ROOT,
     )
     return 0

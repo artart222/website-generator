@@ -1,12 +1,13 @@
-from .config import Config
-from .errors import PluginError
-from plugins.base_plugin import BasePlugin, LifecycleEvent
-from .site import Site
-
 import importlib
 import inspect
 import logging
 from pathlib import Path
+
+from plugins.base_plugin import BasePlugin, LifecycleEvent
+
+from .config import Config
+from .errors import PluginError
+from .site import Site
 
 
 def _event_name(hook: "str | LifecycleEvent") -> str:

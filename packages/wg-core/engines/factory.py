@@ -1,6 +1,7 @@
-from .django_engine import DjangoTemplateEngine
-from .base_engine import TemplateEngine
 import logging
+
+from .base_engine import TemplateEngine
+from .django_engine import DjangoTemplateEngine
 
 logger = logging.getLogger(__name__)
 

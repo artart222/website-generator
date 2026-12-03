@@ -6,6 +6,7 @@ from typing import Any, cast
 from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
+from wg_contracts.integrations import is_error_result
 
 from wg_runtime.runtime.models import (
     Order,
@@ -14,8 +15,8 @@ from wg_runtime.runtime.models import (
     ProductVariant,
     Refund,
 )
+
 from .context import IntegrationResolutionError, get_runtime_integration_context
-from wg_contracts.integrations import is_error_result
 from .outbox import enqueue_integration_event
 from .state_machine import (
     InvalidTransitionError,
@@ -266,8 +267,7 @@ def _calculate_totals_with_adapters(
 
     # Ensure final total reflects subtotal + tax + shipping unless tax adapter already provided total.
     recomputed_total = subtotal_amount + tax_amount + shipping_amount
-    if total_amount < recomputed_total:
-        total_amount = recomputed_total
+    total_amount = max(total_amount, recomputed_total)
     return subtotal_amount, tax_amount, shipping_amount, total_amount
 
 

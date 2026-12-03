@@ -1,8 +1,7 @@
 import logging
+import shutil
 import subprocess
 from pathlib import Path
-import shutil
-
 
 from core.config import Config
 

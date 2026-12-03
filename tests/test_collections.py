@@ -1,13 +1,11 @@
 import os
-import sys
-from pathlib import Path
 import tempfile
+from pathlib import Path
+
 import pytest
-
-
-from core.config import Config  # noqa: E402
-from core.page import Page  # noqa: E402
-from core.project import Project  # noqa: E402
+from core.config import Config
+from core.page import Page
+from core.project import Project
 
 
 def _write_markdown(path: Path, title: str, page_type: str = "page") -> None:

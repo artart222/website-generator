@@ -9,7 +9,6 @@ import json
 import os
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
 
 from .build_context import BuildContext
 

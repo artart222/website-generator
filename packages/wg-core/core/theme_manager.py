@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from copy import deepcopy
 import logging
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
 import yaml
-
 from utils.fs_manager import FileSystemManager
-from .config import Config
 
+from .config import Config
 
 CORE_BLOCKS = ["hero", "rich_text", "feature_grid", "gallery", "cta", "faq"]
 

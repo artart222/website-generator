@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import os
 import sys
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
-
-from datetime import timedelta
 
 from django.core.exceptions import ImproperlyConfigured
 

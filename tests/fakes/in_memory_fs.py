@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
 
 class InMemoryFileSystem:
@@ -49,7 +48,7 @@ class InMemoryFileSystem:
         self,
         directory: Path,
         recursive: bool = False,
-        extensions: Optional[list[str]] = None,
+        extensions: list[str] | None = None,
     ) -> list[Path]:
         prefix = directory.as_posix().rstrip("/") + "/"
         results: list[Path] = []

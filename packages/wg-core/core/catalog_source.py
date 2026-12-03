@@ -22,6 +22,6 @@ class HttpCatalogSource:
 
     def fetch_snapshot(self) -> dict | None:
         request = Request(self.url, headers={"Accept": "application/json"})
-        with urlopen(request, timeout=self.timeout) as response:  # noqa: S310 - URL is config-controlled
+        with urlopen(request, timeout=self.timeout) as response:
             payload = response.read()
         return json.loads(payload.decode("utf-8"))

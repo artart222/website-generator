@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from copy import deepcopy
 import logging
-from typing import Any, Dict, Optional
+from copy import deepcopy
+from typing import Any
 
 import yaml
-
 from utils.fs_manager import FileSystemManager
+
 from .config_schema import AppConfig, build_app_config
 from .errors import ConfigError
-
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "version": 2,
@@ -102,10 +101,10 @@ class Config:
     defaults.
     """
 
-    def __init__(self, fs_manager: Optional[FileSystemManager] = None) -> None:
+    def __init__(self, fs_manager: FileSystemManager | None = None) -> None:
         self.logger = logging.getLogger(__name__)
         self.fs_manager = fs_manager or FileSystemManager()
-        self.settings: Dict[str, Any] = deepcopy(DEFAULT_SETTINGS)
+        self.settings: dict[str, Any] = deepcopy(DEFAULT_SETTINGS)
         self.warnings: list[str] = []
         self.schema: AppConfig = build_app_config(self.settings)
 
@@ -428,8 +427,8 @@ class Config:
         return model_map.get(collection_type, collection_type)
 
     def _deep_merge_dicts(
-        self, base: Dict[str, Any], updates: Dict[str, Any]
-    ) -> Dict[str, Any]:
+        self, base: dict[str, Any], updates: dict[str, Any]
+    ) -> dict[str, Any]:
         for key, value in updates.items():
             if isinstance(value, dict) and isinstance(base.get(key), dict):
                 base[key] = self._deep_merge_dicts(base[key], value)

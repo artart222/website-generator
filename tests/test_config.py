@@ -1,13 +1,11 @@
 import os
-import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-
-from core.config import Config  # noqa: E402
-from core.errors import ConfigError  # noqa: E402
+from core.config import Config
+from core.errors import ConfigError
 
 
 def test_config_initialization_uses_v2_defaults():

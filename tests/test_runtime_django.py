@@ -24,7 +24,6 @@ import sys
 
 import pytest
 from django.test import Client
-
 from wg_runtime.runtime.models import (
     IntegrationOutboxEvent,
     Order,
@@ -45,7 +44,7 @@ CALLBACK_SECRET = "test-callback-secret-0123456789abcdef"
 
 
 def _sign(order_id: str, status: str, reference: str) -> str:
-    message = f"{order_id}:{status}:{reference}".encode("utf-8")
+    message = f"{order_id}:{status}:{reference}".encode()
     return hmac.new(CALLBACK_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 

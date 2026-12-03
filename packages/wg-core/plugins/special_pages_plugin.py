@@ -1,6 +1,8 @@
 from pathlib import Path
+
 from core.page import Page
 from core.site import Site
+
 from .base_plugin import BasePlugin
 
 

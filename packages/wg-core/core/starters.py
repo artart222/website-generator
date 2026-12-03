@@ -5,7 +5,6 @@ from textwrap import dedent
 
 from utils.fs_manager import FileSystemManager
 
-
 STARTER_NAMES = [
     "blog",
     "docs",

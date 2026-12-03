@@ -11,7 +11,6 @@ from urllib import error, request
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-
 from wg_runtime.mock_server import run_mock_runtime_in_thread
 
 CONFIG = """version: 2

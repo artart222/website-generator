@@ -3,12 +3,12 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import Any, Optional, TYPE_CHECKING
-
-from slugify import slugify
+from typing import TYPE_CHECKING, Any
 
 from processor.base_processor import ContentProcessor
+from slugify import slugify
 from utils.fs_manager import FileSystemManager
+
 from .config import Config
 from .presentation import DEFAULT_SHARE_IMAGE, format_price_display, safe_image_url
 from .routing import build_output_path, to_abs_url, to_root_relative_url
@@ -24,7 +24,7 @@ class Page:
         self,
         source_filepath,
         config: Config,
-        fs_manager: Optional[FileSystemManager],
+        fs_manager: FileSystemManager | None,
     ) -> None:
         self.logger = logging.getLogger(__name__)
         self.config: Config = config
@@ -228,15 +228,15 @@ class Page:
         self,
         header: str,
         site: Site | None = None,
-        stylesheets: Optional[list[str]] = None,
-        scripts: Optional[list[str]] = None,
-        navigation_items: Optional[list[dict[str, Any]]] = None,
-        theme_context: Optional[dict[str, Any]] = None,
+        stylesheets: list[str] | None = None,
+        scripts: list[str] | None = None,
+        navigation_items: list[dict[str, Any]] | None = None,
+        theme_context: dict[str, Any] | None = None,
         rendered_blocks: str = "",
-        layout_options: Optional[dict[str, Any]] = None,
-        frontend_context: Optional[dict[str, Any]] = None,
-        runtime_context: Optional[dict[str, Any]] = None,
-        extensions_context: Optional[dict[str, Any]] = None,
+        layout_options: dict[str, Any] | None = None,
+        frontend_context: dict[str, Any] | None = None,
+        runtime_context: dict[str, Any] | None = None,
+        extensions_context: dict[str, Any] | None = None,
     ) -> dict:
         theme_context = theme_context or {}
         layout_options = layout_options or {}

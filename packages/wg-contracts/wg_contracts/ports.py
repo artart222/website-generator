@@ -13,7 +13,7 @@ incremental and low-risk.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 
 @runtime_checkable
@@ -36,7 +36,7 @@ class FileSystemPort(Protocol):
         self,
         directory: Path,
         recursive: bool = False,
-        extensions: Optional[list[str]] = None,
+        extensions: list[str] | None = None,
     ) -> list[Path]: ...
 
     def path_exists(self, path: Path) -> bool: ...

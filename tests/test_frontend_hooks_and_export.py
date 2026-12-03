@@ -1,17 +1,15 @@
 import json
 import os
-import sys
-from pathlib import Path
 import tempfile
+from pathlib import Path
 
 import pytest
+from core.config import Config
+from core.page import Page
+from core.plugin_manager import PluginManager
+from core.project import Project
 
-
-from core.config import Config  # noqa: E402
-from core.page import Page  # noqa: E402
-from core.plugin_manager import PluginManager  # noqa: E402
-from core.project import Project  # noqa: E402
-from tests.support_plugins import TestPluginA, TestPluginB  # noqa: E402
+from tests.support_plugins import TestPluginA, TestPluginB
 
 
 @pytest.fixture(autouse=True)

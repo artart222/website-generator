@@ -1,23 +1,21 @@
 from __future__ import annotations
 
 import argparse
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
-import os
 import subprocess
 import sys
-from pathlib import Path
-import shutil
 import time
-from slugify import slugify
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from core.bootstrap import bootstrap
 from core.composition import build_project as compose_project
 from core.project import Project
 from core.starters import STARTER_NAMES, scaffold_starter
 from core.theme_manager import ThemeManager
+from slugify import slugify
 from utils.fs_manager import FileSystemManager
 from wg_runtime.mock_server import serve_mock_runtime
 

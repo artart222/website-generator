@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission
 
 
 class IsStaffUser(BasePermission):

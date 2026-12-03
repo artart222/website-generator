@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from engines.base_engine import TemplateEngine
 from engines.factory import create_template_engine
 from utils.fs_manager import FileSystemManager
 from wg_contracts.ports import FileSystemPort
+
 from .build_cache import BuildCache, compute_build_signature
 from .build_context import BuildContext
 from .build_pipeline import BuildPipeline

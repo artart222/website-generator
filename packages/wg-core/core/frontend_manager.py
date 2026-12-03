@@ -5,13 +5,13 @@ import logging
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from utils.fs_manager import FileSystemManager
 
 from .output_guard import check_subdirectory
-
 
 FrontendTargetBuilder = Callable[..., dict[str, Any]]
 

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from core.config import Config
 from core.page import Page
 from core.site import Site
-from core.config import Config
 from utils.fs_manager import FileSystemManager
+
 from .base_plugin import BasePlugin
 
 

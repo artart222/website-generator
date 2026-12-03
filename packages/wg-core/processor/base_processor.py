@@ -19,11 +19,9 @@ class ContentProcessor(ABC):
         Returns:
             The processed string content.
         """
-        pass
 
     @abstractmethod
     def get_metadata(self) -> dict:
         """
         Returns metadata extracted from the last processed content, if any.
         """
-        pass

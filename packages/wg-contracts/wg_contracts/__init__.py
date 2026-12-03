@@ -32,7 +32,6 @@ from .integrations import (
 )
 
 __all__ = [
-    "BaseExtension",
     "KIND_ACCOUNTING_EXPORTER",
     "KIND_NOTIFICATION_PROVIDER",
     "KIND_PAYMENT_PROVIDER",
@@ -41,6 +40,7 @@ __all__ = [
     "AccountingExporterAdapter",
     "AdapterError",
     "AdapterResult",
+    "BaseExtension",
     "NotificationProviderAdapter",
     "PaymentProviderAdapter",
     "ShippingProviderAdapter",

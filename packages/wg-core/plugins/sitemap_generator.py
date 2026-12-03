@@ -1,11 +1,10 @@
-from pathlib import Path
-
 from datetime import date, datetime
-
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from core.config import Config
 from core.site import Site
+
 from .base_plugin import BasePlugin
 
 

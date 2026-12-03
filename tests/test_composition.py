@@ -6,6 +6,7 @@ from pathlib import Path
 
 from core.composition import build_project
 from core.config import Config
+
 from tests.fakes.in_memory_fs import InMemoryFileSystem
 
 

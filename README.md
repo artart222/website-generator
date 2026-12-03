@@ -167,6 +167,10 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   Add the shop with `pip install "website-generator[commerce]"` and the
   order runtime with `"website-generator[runtime]"` (`[all]` for both).
   `wg runtime ...` and the store starters tell you which extra is missing.
+- The `product` layout and the cart, checkout and order-status islands ship
+  in `wg-commerce` (`templates/layouts/product.html`, `islands/commerce.js`).
+  Any theme can show product pages; a theme's own `layouts/product.html`
+  overrides the default.
 
 ## Runtime Support
 

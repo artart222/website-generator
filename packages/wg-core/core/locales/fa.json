@@ -46,5 +46,7 @@
   "taxonomy.count": "{count} نوشته",
   "feed.rss": "خوراک RSS",
   "feed.atom": "خوراک Atom",
-  "a11y.skip_to_content": "رفتن به محتوای اصلی"
+  "a11y.skip_to_content": "رفتن به محتوای اصلی",
+  "product.story": "دربارهٔ این محصول",
+  "product.variant_note": "یک گزینه را انتخاب کنید."
 }

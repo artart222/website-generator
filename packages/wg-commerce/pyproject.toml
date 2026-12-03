@@ -21,4 +21,4 @@ where = ["."]
 include = ["wg_commerce*"]
 
 [tool.setuptools.package-data]
-wg_commerce = ["templates/**/*", "wg-extension.yaml"]
+wg_commerce = ["templates/**/*", "islands/*.js", "wg-extension.yaml", "py.typed"]

@@ -170,7 +170,9 @@ def test_islands_messages_come_from_catalogs():
 
 
 def test_islands_script_reads_messages_through_t():
+    # The core islands script and the shop islands of wg-commerce.
     source = (REPO_ROOT / "packages/wg-core/core/frontend_manager.py").read_text(encoding="utf-8")
+    source += (REPO_ROOT / "packages/wg-commerce/wg_commerce/islands/commerce.js").read_text(encoding="utf-8")
     for key in _keys(CORE_LOCALES_DIR, "en"):
         if key.startswith("islands.") and not key.startswith("islands.status_"):
             assert f"t('{key.removeprefix('islands.')}'" in source, key

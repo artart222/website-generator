@@ -116,6 +116,8 @@ class LoadedExtension:
         self.instance = instance
         self.template_dirs: list[str] = []
         self.asset_dirs: list[Path] = []
+        # Browser code the islands script includes (``islands/*.js``).
+        self.island_scripts: list[Path] = []
 
         if self.root_dir is not None:
             templates_dir = self.root_dir / "templates"
@@ -124,6 +126,9 @@ class LoadedExtension:
                 self.template_dirs.append(str(templates_dir.resolve()))
             if assets_dir.exists():
                 self.asset_dirs.append(assets_dir.resolve())
+            islands_dir = self.root_dir / "islands"
+            if islands_dir.is_dir():
+                self.island_scripts = sorted(p.resolve() for p in islands_dir.glob("*.js"))
 
 
 class ExtensionManager:
@@ -209,6 +214,12 @@ class ExtensionManager:
     def run_build_hook(self, hook_name: str, **kwargs) -> list[Any]:
         """Run extension build hooks only. Build code uses :class:`core.hooks.HookBus`."""
         return self.api.build_hooks.run(hook_name, **kwargs)
+
+    def get_island_scripts(self) -> list[Path]:
+        scripts: list[Path] = []
+        for loaded_extension in self.loaded_extensions:
+            scripts.extend(loaded_extension.island_scripts)
+        return scripts
 
     def get_template_dirs(self) -> list[str]:
         template_dirs: list[str] = []

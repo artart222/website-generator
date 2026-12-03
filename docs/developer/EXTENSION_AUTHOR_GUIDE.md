@@ -10,6 +10,7 @@ A local extension package should live under `extensions/<name>/` and may include
 - `extension.py` — Python entrypoint module
 - `templates/` — extension-provided templates
 - `assets/` — static assets copied into the build output
+- `islands/*.js` — browser code included in the islands script (`wg-islands.js`)
 
 ## Manifest format
 
@@ -70,6 +71,17 @@ The generator will include extension-provided `templates/` and `assets/` directo
 
 - `templates/` files are added to the active template search path
 - `assets/` are copied into `output/assets/extensions/<slugified-extension-name>/`
+- `templates/layouts/<name>.html` is a fallback layout: a page with
+  `layout: <name>` uses the active theme's `layouts/<name>.html` when the theme
+  has one, else the extension's (the `wg-commerce` product layout works this
+  way), else the theme's `document` layout
+- `islands/*.js` files are added, in name order, to the
+  `static_islands_bundle` script. Each runs as
+  `(function (wg) { ... })(window.wgIslands)`; `wg` offers `t(key, fallback)`
+  (the `islands.*` messages), `formatNumber`, `formatMoney`, `resolveUrl`,
+  `getRuntimeConfig`, `findRuntimeTarget`, `basePath`, `settings`,
+  `register(component, mount)` for elements with
+  `data-wg-island data-wg-component="<component>"`, and `onReady(fn)`
 
 ## Local path configuration
 

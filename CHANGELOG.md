@@ -261,6 +261,20 @@ All notable changes to this project are documented here. The format follows
   installs `website-generator[commerce,runtime]` and builds the store
   starter. `scripts/smoke_install.py` has `--profile core|shop`.
 
+- Commerce decoupling (4.5): the `product` layout moved from the
+  `minimal-blog` theme to `wg-commerce` (`templates/layouts/product.html`),
+  and the cart, checkout button, order status, product gallery and variant
+  panel code moved from `core/frontend_manager.py` to
+  `wg_commerce/islands/commerce.js`. The core islands script now has a small
+  registry (`window.wgIslands.register(component, mount)`, `onReady`) and
+  includes the `islands/*.js` of every enabled extension. Layouts missing
+  from `theme.yaml` resolve to `layouts/<name>.html` (theme first, then
+  extensions, then the `document` fallback), so product pages work with
+  every theme when `wg-commerce` is on. Generic `product.story` and
+  `product.variant_note` strings were added to the core catalogs; the
+  `minimal-blog` wording still overrides them. Shop pages render the same
+  HTML as before; only `wg-islands.js` changed.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

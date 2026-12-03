@@ -248,3 +248,81 @@ def test_blog_docs_portfolio_starters_build_without_commerce_or_runtime(tmp_path
         assert result.returncode == 0, result.stderr[-2000:]
         assert result.stdout.strip().endswith("OK")
         assert (site / "output" / "index.html").exists()
+
+
+# -- 4.5: product layout and shop islands live in wg-commerce ----------------
+
+COMMERCE = REPO_ROOT / "packages" / "wg-commerce" / "wg_commerce"
+THEMES = REPO_ROOT / "packages" / "wg-themes" / "wg_themes" / "themes"
+
+
+def test_product_layout_and_islands_ship_with_commerce():
+    assert (COMMERCE / "templates" / "layouts" / "product.html").is_file()
+    assert (COMMERCE / "islands" / "commerce.js").is_file()
+    assert not list(THEMES.glob("*/layouts/product.html"))
+    core_js = (CORE / "core" / "frontend_manager.py").read_text(encoding="utf-8")
+    for needle in ("commerce/", "Checkout", "wg-cart", "mountProductGallery", "order_status"):
+        assert needle not in core_js, needle
+
+
+def test_layout_resolution_uses_conventional_paths():
+    from core.config import Config
+    from core.theme_manager import ThemeManager
+    from utils.fs_manager import FileSystemManager
+
+    manager = ThemeManager(Config(), FileSystemManager())
+    assert manager.resolve_layout("document") == "layouts/document.html"
+    assert manager.resolve_layout("product") == "layouts/product.html"
+    assert manager.resolve_layout("layouts/custom.html") == "layouts/custom.html"
+
+
+def _islands_js(tmp_path, monkeypatch, enabled: list[str]) -> str:
+    config = _shop_config(enabled)
+    config["frontend"] = {"targets": [{"name": "ui", "type": "static_islands_bundle"}], "islands": []}
+    root = make_site(tmp_path / "site", config, _product_files())
+    monkeypatch.chdir(root)
+    build_site(root)
+    return read(root, "output/assets/frontend/wg-islands.js")
+
+
+def test_core_islands_script_has_no_shop_code(tmp_path, monkeypatch):
+    script = _islands_js(tmp_path, monkeypatch, [])
+    assert "commerce/" not in script and "wg-cart" not in script
+    assert "__WG_EXTENSION_ISLANDS__" not in script
+
+
+def test_commerce_islands_are_included_and_register(tmp_path, monkeypatch):
+    import shutil
+    import subprocess
+
+    script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"])
+    assert "wg.register('commerce/cart', mountCart);" in script
+    node = shutil.which("node")
+    if node is None:
+        return
+    harness = (
+        "global.window = {location: {search: ''}};"
+        "global.document = {addEventListener: function () {}, querySelectorAll: function () { return []; }};"
+        + script
+        + ";console.log(Object.keys(window.wgIslands.components).sort().join(','));"
+    )
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=True)
+    assert result.stdout.strip() == "commerce/cart,commerce/checkout_button,commerce/order_status"
+
+
+def test_product_page_without_product_layout_in_theme_uses_commerce_layout(tmp_path, monkeypatch):
+    config = _shop_config(["wg-commerce"])
+    config["theme"] = {"name": "docs-basic"}
+    root = make_site(tmp_path / "site", config, _product_files())
+    monkeypatch.chdir(root)
+    build_site(root)
+    html = read(root, "output/shop/desk-lamp/index.html")
+    assert 'data-layout="product"' in html and 'id="purchase-panel"' in html
+
+
+def test_product_page_without_commerce_falls_back_to_document(tmp_path, monkeypatch):
+    root = make_site(tmp_path / "site", _shop_config([]), _product_files())
+    monkeypatch.chdir(root)
+    build_site(root)
+    html = read(root, "output/shop/desk-lamp/index.html")
+    assert 'class="page page--document"' in html and "purchase-panel" not in html

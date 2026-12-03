@@ -46,5 +46,7 @@
   "taxonomy.count": "{count} posts",
   "feed.rss": "RSS feed",
   "feed.atom": "Atom feed",
-  "a11y.skip_to_content": "Skip to content"
+  "a11y.skip_to_content": "Skip to content",
+  "product.story": "About this product",
+  "product.variant_note": "Choose an option."
 }

@@ -38,7 +38,11 @@ the same as before. With it enabled:
   and a "Buy now" link on product cards;
 - a `runtime_catalog` collection (products from the runtime's catalog
   snapshot) is turned into product pages. Without `wg-commerce` such a
-  collection stays empty and the build logs a warning.
+  collection stays empty and the build logs a warning;
+- the `product` layout and the cart, checkout and order-status scripts come
+  with the extension, so every theme can show product pages (a theme may
+  bring its own `layouts/product.html`). Without `wg-commerce`, product pages
+  use the theme's `document` layout.
 
 Install the shop with `pip install "website-generator[commerce]"` (and the
 runtime with `[runtime]`); the plain `pip install website-generator` has

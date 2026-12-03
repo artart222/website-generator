@@ -125,9 +125,15 @@ class ThemeManager:
             requested_layout = "collection" if getattr(page, "is_collection_index", False) else "document"
 
         layouts = self.manifest.get("layouts", {})
-        if isinstance(layouts, dict):
-            return str(layouts.get(requested_layout, requested_layout))
-        return str(requested_layout)
+        if isinstance(layouts, dict) and requested_layout in layouts:
+            return str(layouts[requested_layout])
+        # Not in theme.yaml: use the conventional path, so the theme's own
+        # layouts/<name>.html wins and an extension's templates/layouts/<name>.html
+        # (for example wg-commerce's product layout) is the fallback. Without
+        # either, the renderer falls back to the document layout.
+        if "/" in requested_layout or requested_layout.endswith(".html"):
+            return requested_layout
+        return f"layouts/{requested_layout}.html"
 
     def get_selected_preset(self) -> str:
         return str(self.project_settings.get("preset", "default"))

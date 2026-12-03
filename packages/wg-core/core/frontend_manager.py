@@ -35,6 +35,13 @@ def islands_settings(config) -> dict[str, Any]:
     }
 
 
+def wrap_island_scripts(scripts: list[str]) -> str:
+    """Extension island scripts, each in its own scope with the ``wg`` API."""
+    return "".join(
+        "  (function (wg) {\n" + script.rstrip() + "\n  })(wgIslands);\n" for script in scripts
+    )
+
+
 def build_static_islands_bundle(
     *,
     target: dict[str, Any],
@@ -43,6 +50,7 @@ def build_static_islands_bundle(
     output_dir: Path,
     logger: logging.Logger,
     runtime_public_config: dict[str, Any],
+    island_scripts: list[str] | None = None,
 ) -> dict[str, Any]:
     mount_base = str(target.get("mount_base", "/assets/frontend")).rstrip("/")
     asset_dir = output_dir / mount_base.lstrip("/")
@@ -165,317 +173,29 @@ def build_static_islands_bundle(
     return targets.length ? targets[0] : null;
   }
 
-  function setCheckoutFeedback(element, text, isError) {
-    var feedback = element.querySelector('[data-checkout-feedback]');
-    if (!feedback) {
-      return;
+  // Extensions add island components with wg.register(name, mount) and
+  // page setup with wg.onReady(fn); see the islands/*.js of an extension.
+  var components = {};
+  var readyCallbacks = [];
+  var wgIslands = {
+    settings: WG_SETTINGS,
+    basePath: WG_BASE_PATH,
+    t: t,
+    toProps: toProps,
+    resolveUrl: resolveUrl,
+    formatNumber: formatNumber,
+    formatMoney: formatMoney,
+    getRuntimeConfig: getRuntimeConfig,
+    findRuntimeTarget: findRuntimeTarget,
+    register: function (name, mount) {
+      components[name] = mount;
+    },
+    onReady: function (callback) {
+      readyCallbacks.push(callback);
     }
-    feedback.textContent = text || '';
-    feedback.style.color = isError ? '#8d1f1f' : '';
-  }
-
-  function readQuantity(element) {
-    var selector = element.dataset.wgQuantitySelector;
-    var input = selector ? document.querySelector(selector) : null;
-    var value = input ? Number(input.value || 1) : 1;
-    if (!Number.isFinite(value) || value < 1) {
-      return 1;
-    }
-    return Math.round(value);
-  }
-
-  function readVariant(element) {
-    var selector = element.dataset.wgVariantSelector;
-    var input = selector ? document.querySelector(selector) : null;
-    if (!input || !input.selectedOptions || !input.selectedOptions.length) {
-      return null;
-    }
-    var option = input.selectedOptions[0];
-    return {
-      id: option.value || '',
-      label: option.dataset.label || option.textContent || '',
-      note: option.dataset.note || '',
-      sku: option.dataset.sku || '',
-      price: option.dataset.price || element.dataset.wgPrice || ''
-    };
-  }
-
-  function readCart() {
-    try {
-      var raw = window.localStorage.getItem('wg-cart');
-      if (!raw) {
-        return { items: [] };
-      }
-      var parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.items)) {
-        return { items: [] };
-      }
-      return parsed;
-    } catch (error) {
-      return { items: [] };
-    }
-  }
-
-  function writeCart(cart) {
-    try {
-      window.localStorage.setItem('wg-cart', JSON.stringify(cart));
-    } catch (error) {
-      /* ignore localStorage failures */
-    }
-  }
-
-  function renderCart(element) {
-    var list = element.querySelector('[data-cart-list]');
-    if (!list) {
-      return;
-    }
-    var cart = readCart();
-    list.innerHTML = '';
-    if (!cart.items.length) {
-      var emptyItem = document.createElement('li');
-      emptyItem.className = 'wg-commerce-cart__item';
-      emptyItem.textContent = t('cart_empty', 'Your cart is empty. Product selections will appear here.');
-      list.appendChild(emptyItem);
-      return;
-    }
-    cart.items.forEach(function (item) {
-      var row = document.createElement('li');
-      row.className = 'wg-commerce-cart__item';
-      row.textContent = item.title + ' \u00d7' + formatNumber(item.quantity) + ' - ' + formatMoney(item.price, item.currency);
-      list.appendChild(row);
-    });
-  }
-
-  function syncCartFromSelection(element) {
-    var variant = readVariant(element);
-    var quantity = readQuantity(element);
-    var cart = {
-      items: [{
-        sku: element.dataset.wgSku || '',
-        title: element.dataset.wgProductTitle || t('product', 'Product'),
-        price: variant && variant.price ? variant.price : element.dataset.wgPrice || '',
-        currency: element.dataset.wgCurrency || 'IRR',
-        quantity: quantity,
-        variantId: variant ? variant.id : '',
-        variantLabel: variant ? variant.label : ''
-      }]
-    };
-    writeCart(cart);
-    document.querySelectorAll('[data-wg-component=\"commerce/cart\"]').forEach(renderCart);
-  }
-
-  function mountProductGallery() {
-    document.querySelectorAll('[data-product-gallery]').forEach(function (gallery) {
-      if (gallery.dataset.galleryMounted === 'true') {
-        return;
-      }
-      var mainImage = gallery.querySelector('[data-product-main-image]');
-      if (!mainImage) {
-        gallery.dataset.galleryMounted = 'true';
-        return;
-      }
-      gallery.querySelectorAll('[data-product-thumb]').forEach(function (thumb) {
-        thumb.addEventListener('click', function () {
-          if (mainImage.tagName === 'IMG') {
-            mainImage.src = thumb.dataset.imageSrc || mainImage.src;
-            mainImage.alt = thumb.dataset.imageAlt || mainImage.alt;
-          }
-          gallery.querySelectorAll('[data-product-thumb]').forEach(function (item) {
-            item.classList.remove('is-active');
-          });
-          thumb.classList.add('is-active');
-        });
-      });
-      gallery.dataset.galleryMounted = 'true';
-    });
-  }
-
-  function mountProductPanel(element) {
-    if (element.dataset.panelMounted === 'true') {
-      return;
-    }
-    var selector = element.dataset.wgVariantSelector ? document.querySelector(element.dataset.wgVariantSelector) : null;
-    var priceNode = document.querySelector('[data-product-price]');
-    var noteNode = document.querySelector('[data-product-variant-note]');
-
-    function syncVariant() {
-      var variant = readVariant(element);
-      if (variant && variant.price) {
-        element.dataset.wgPrice = variant.price;
-        if (priceNode) {
-          priceNode.textContent = formatMoney(variant.price, priceNode.dataset.currency || element.dataset.wgCurrency);
-        }
-      } else if (priceNode) {
-        priceNode.textContent = formatMoney(element.dataset.wgPrice || '', priceNode.dataset.currency || element.dataset.wgCurrency);
-      }
-      if (noteNode && variant) {
-        noteNode.textContent = variant.note || '';
-      }
-    }
-
-    if (selector) {
-      selector.addEventListener('change', syncVariant);
-    }
-    syncVariant();
-    element.dataset.panelMounted = 'true';
-  }
-
-  function mountCheckoutButton(element) {
-    if (element.dataset.wgCheckoutMounted === 'true') {
-      return;
-    }
-    var button = element.querySelector('button');
-    if (!button) {
-      return;
-    }
-
-    mountProductPanel(element);
-
-    button.addEventListener('click', function () {
-      button.disabled = true;
-      setCheckoutFeedback(element, t('checkout_creating', 'Creating checkout session...'), false);
-      syncCartFromSelection(element);
-
-      var variant = readVariant(element);
-      // Only WHAT and HOW MANY are sent; the runtime prices the order from
-      // its own catalog and rejects client-supplied prices.
-      var lineItem = {
-        sku: (variant && variant.sku) || element.dataset.wgSku || '',
-        quantity: readQuantity(element)
-      };
-
-      var payload = {
-        success_url: resolveUrl(element.dataset.wgSuccessUrl || WG_BASE_PATH + '/order-confirmed/'),
-        failure_url: resolveUrl(element.dataset.wgFailureUrl || WG_BASE_PATH + '/payment-not-completed/'),
-        status_url: resolveUrl(element.dataset.wgStatusUrl || WG_BASE_PATH + '/order-status/'),
-        lines: [lineItem]
-      };
-
-      getRuntimeConfig().then(function (runtimeConfig) {
-        var target = findRuntimeTarget(runtimeConfig, element.dataset.wgRuntimeTarget || '');
-        if (!target || !target.public_base_url) {
-          throw new Error(t('runtime_not_configured', 'Runtime target is not configured'));
-        }
-        return fetch(target.public_base_url.replace(/\\/$/, '') + '/checkout/session', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload)
-        });
-      }).then(function (response) {
-        if (!response.ok) {
-          throw new Error(t('checkout_request_failed', 'Checkout request failed'));
-        }
-        return response.json();
-      }).then(function (payload) {
-        if (payload && payload.order_id) {
-          try {
-            window.localStorage.setItem('wg-last-order-id', payload.order_id);
-          } catch (error) {
-            /* ignore localStorage failures */
-          }
-        }
-        if (payload && payload.redirect_url) {
-          window.location.href = payload.redirect_url;
-          return;
-        }
-        throw new Error(t('checkout_missing_redirect', 'Checkout response missing redirect_url'));
-      }).catch(function (error) {
-        setCheckoutFeedback(element, error.message || t('checkout_failed', 'Checkout failed'), true);
-        button.disabled = false;
-      });
-    });
-
-    element.dataset.wgCheckoutMounted = 'true';
-  }
-
-  function renderOrderStatus(element, payload) {
-    var result = element.querySelector('[data-order-status-result]');
-    if (!result) {
-      return;
-    }
-    if (!payload) {
-      result.textContent = t('order_not_found', 'Order not found.');
-      return;
-    }
-    var summary = payload.order_id + ' - ' + t('status_' + payload.status, payload.status);
-    if (payload.variant_label) {
-      summary += ' - ' + payload.variant_label;
-    }
-    if (payload.reference) {
-      summary += ' - ' + t('reference', 'ref') + ' ' + payload.reference;
-    }
-    result.textContent = summary;
-  }
-
-  function mountOrderStatus(element) {
-    if (element.dataset.statusMounted === 'true') {
-      return;
-    }
-    var form = element.querySelector('[data-order-status-form]');
-    var input = element.querySelector('[data-order-status-input]');
-    if (!form || !input) {
-      return;
-    }
-
-    function lookup(orderId) {
-      if (!orderId) {
-        renderOrderStatus(element, null);
-        return Promise.resolve();
-      }
-      return getRuntimeConfig().then(function (runtimeConfig) {
-        var target = findRuntimeTarget(runtimeConfig, element.dataset.wgRuntimeTarget || '');
-        if (!target || !target.public_base_url) {
-          throw new Error(t('runtime_not_configured', 'Runtime target is not configured'));
-        }
-        return fetch(target.public_base_url.replace(/\\/$/, '') + '/orders/' + encodeURIComponent(orderId), {
-          method: 'GET'
-        });
-      }).then(function (response) {
-        if (!response.ok) {
-          throw new Error(t('order_lookup_failed', 'Order status lookup failed'));
-        }
-        return response.json();
-      }).then(function (payload) {
-        renderOrderStatus(element, payload);
-      }).catch(function (error) {
-        var result = element.querySelector('[data-order-status-result]');
-        if (result) {
-          result.textContent = error.message || t('order_lookup_failed', 'Order status lookup failed');
-        }
-      });
-    }
-
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      lookup(input.value.trim());
-    });
-
-    var params = new URLSearchParams(window.location.search);
-    var presetOrderId = params.get('order_id') || '';
-    if (!presetOrderId) {
-      try {
-        presetOrderId = window.localStorage.getItem('wg-last-order-id') || '';
-      } catch (error) {
-        presetOrderId = '';
-      }
-    }
-    if (presetOrderId) {
-      input.value = presetOrderId;
-      lookup(presetOrderId);
-    }
-
-    element.dataset.statusMounted = 'true';
-  }
-
-  function mountCart(element) {
-    if (element.dataset.cartMounted === 'true') {
-      return;
-    }
-    renderCart(element);
-    element.dataset.cartMounted = 'true';
-  }
+  };
+  wgIslands.components = components;
+  window.wgIslands = wgIslands;
 
   function mountIsland(element) {
     if (element.dataset.wgIslandMounted === 'true') {
@@ -487,12 +207,9 @@ def build_static_islands_bundle(
       props: toProps(element)
     };
     element.dataset.wgIslandMounted = 'true';
-    if (detail.component === 'commerce/checkout_button') {
-      mountCheckoutButton(element);
-    } else if (detail.component === 'commerce/order_status') {
-      mountOrderStatus(element);
-    } else if (detail.component === 'commerce/cart') {
-      mountCart(element);
+    var mount = components[detail.component];
+    if (mount) {
+      mount(element);
     }
     element.dispatchEvent(new CustomEvent('wg:island-mount', {
       bubbles: true,
@@ -500,11 +217,17 @@ def build_static_islands_bundle(
     }));
   }
 
+__WG_EXTENSION_ISLANDS__
   document.addEventListener('DOMContentLoaded', function () {
-    mountProductGallery();
+    readyCallbacks.forEach(function (callback) {
+      callback();
+    });
     document.querySelectorAll('[data-wg-island]').forEach(mountIsland);
   });
 })();"""
+    bootstrap_script = bootstrap_script.replace(
+        "__WG_EXTENSION_ISLANDS__\n", wrap_island_scripts(island_scripts or [])
+    )
     bootstrap_script = bootstrap_script.replace(
         "__WG_SETTINGS__", json.dumps(islands_settings(config), ensure_ascii=False, sort_keys=True)
     )
@@ -658,7 +381,11 @@ class FrontendManager:
                 self.logger.warning("Unknown frontend target type: %s", target_type)
                 continue
 
+            extra: dict[str, Any] = {}
+            if builder is build_static_islands_bundle:
+                extra["island_scripts"] = self.island_scripts()
             result = builder(
+                **extra,
                 target=raw_target,
                 config=self.config,
                 fs_manager=self.fs_manager,
@@ -669,6 +396,12 @@ class FrontendManager:
             self.built_targets.append(result)
 
         return self.built_targets
+
+    def island_scripts(self) -> list[str]:
+        """The ``islands/*.js`` of every enabled extension, in load order."""
+        getter = getattr(self.extension_manager, "get_island_scripts", None)
+        paths: list[Path] = list(getter()) if callable(getter) else []
+        return [Path(path).read_text(encoding="utf-8") for path in paths]
 
     def get_context(self) -> dict[str, Any]:
         frontend_cfg = self.config.get("frontend", {})

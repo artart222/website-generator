@@ -56,7 +56,7 @@ Use `base.html` or a shared wrapper template to centralize the page shell and he
 ### Theme contract and fallback
 
 - **Required:** `layouts/document.html` (and the `base.html` it extends). A theme without a `document` layout fails the build with a clear `TemplateError`.
-- **Optional:** every other layout (`collection`, `not_found`, `product`, or any custom name). When a page asks for a layout the active theme does not have, the page is rendered with `document` and the build logs one warning per missing layout. Switching a store site to a blog or docs theme therefore keeps building.
+- **Optional:** every other layout (`collection`, `not_found`, `product`, or any custom name). A layout missing from `theme.yaml` is looked up as `layouts/<name>.html`, first in the theme, then in enabled extensions (`wg-commerce` ships `layouts/product.html`, which extends your `layouts/base.html`). When nobody has it, the page is rendered with `document` and the build logs one warning per missing layout. Switching a store site to a blog or docs theme therefore keeps building. To restyle product pages, add your own `layouts/product.html`; the bundled themes no longer ship one.
 - **Blocks:** a block type with no `blocks/<type>.html` template is skipped with a warning.
 
 ## Local overrides

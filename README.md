@@ -148,6 +148,17 @@ and watching continues.
 
 If you prefer not to install the CLI entry point, the same commands can be run with `python cli.py ...`.
 
+## Commerce Is Optional
+
+`wg-core` has no shop code. Prices, product pages, carts, checkout and the
+order runtime come from the `wg-commerce` extension (enable `wg-commerce` in
+`extensions.enabled`). A blog, docs or portfolio site builds without it.
+See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
+
+- Product price, currency and stock template keys (`page_price`,
+  `page_currency`, `page_availability_label`, ...) are added by the
+  `wg-commerce` plugin, not by `wg-core`.
+
 ## Runtime Support
 
 This generator now includes an official Django runtime companion for commerce and order workflows.

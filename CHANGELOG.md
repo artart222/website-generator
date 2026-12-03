@@ -221,6 +221,14 @@ All notable changes to this project are documented here. The format follows
   `actions/upload-artifact` bumped to v7, which run on Node 24 (the
   Node 20 deprecation warning is gone).
 
+- Commerce decoupling (4.1): `wg-core` no longer puts `page_price`,
+  `page_compare_price`, `page_price_display`, `page_compare_price_display`,
+  `page_currency` or `page_availability_label` in every page context. The
+  `wg-commerce` extension now registers a `CommercePlugin` that adds them
+  (same values as before), so sites with commerce render unchanged and
+  sites without it carry no shop keys. `format_price_display` moved from
+  `core.presentation` to `wg_commerce.presentation`.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

@@ -338,6 +338,12 @@ class CommerceExtension(BaseExtension):
     def register_models(self, registry) -> None:
         registry.register_many(COMMERCE_MODELS, source=self.name)
 
+    def register_plugins(self, registry) -> None:
+        # Imported here: the plugin needs wg-core, the runtime adapters do not.
+        from .site_plugin import CommercePlugin
+
+        registry.register("CommercePlugin", CommercePlugin)
+
     def register_runtime_adapters(self, registry) -> None:
         registry.register(
             ShaparakLikePaymentAdapter.name,

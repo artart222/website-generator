@@ -105,7 +105,10 @@ from `site.*` in `config.yaml`. Themes must:
 | `{{ page_date\|jalali }}`, `{{ page_date\|jalali:"en" }}` | `۱۲ آذر ۱۴۰۵`, `12 Azar 1405` | |
 
 Product pages get the raw `page_price` and `page_compare_price` for
-`format_money`; `page_price_display` is kept for older themes.
+`format_money`; `page_price_display` is kept for older themes. These keys
+(and `page_currency`, `page_availability_label`) are added by the
+`wg-commerce` extension, not by `wg-core`: on a site without commerce they
+are not in the context, so guard them with `{% if page_price %}`.
 
 ### SEO tags
 

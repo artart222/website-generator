@@ -24,6 +24,17 @@ availability: in_stock
 
 Prices are in rial and shown with Persian digits on Persian sites.
 
+## Commerce is optional
+
+`wg-core` knows nothing about prices, carts or payments. Everything shop
+related comes from the `wg-commerce` extension, enabled with `wg-commerce`
+in `extensions.enabled`. Without it a blog, docs or portfolio site builds
+the same as before. With it enabled:
+
+- product pages get `page_price`, `page_compare_price`,
+  `page_price_display`, `page_compare_price_display`, `page_currency` and
+  `page_availability_label` (from the product's front matter or model).
+
 ## Run the runtime locally
 
 ```bash

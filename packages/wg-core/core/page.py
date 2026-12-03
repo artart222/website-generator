@@ -10,7 +10,7 @@ from utils.fs_manager import FileSystemManager
 
 from .config import Config
 from .l10n import make_slug, slug_style_from_config
-from .presentation import DEFAULT_SHARE_IMAGE, format_price_display, safe_image_url
+from .presentation import DEFAULT_SHARE_IMAGE, safe_image_url
 from .routing import build_output_path, to_abs_url, to_root_relative_url
 from .urls import base_path_from_config, with_base_path
 
@@ -286,26 +286,6 @@ class Page:
             "page_meta": self.metadata,
             "page_model_name": self.model_name,
             "page_model": self.model_data,
-            "page_price": self.model_data.get("price", self.metadata.get("price")),
-            "page_compare_price": self.model_data.get(
-                "price_compare_at", self.metadata.get("price_compare_at")
-            ),
-            "page_price_display": format_price_display(
-                self.model_data.get("price", self.metadata.get("price"))
-            ),
-            "page_compare_price_display": format_price_display(
-                self.model_data.get(
-                    "price_compare_at", self.metadata.get("price_compare_at")
-                )
-            ),
-            "page_currency": str(
-                self.model_data.get("currency", self.metadata.get("currency", ""))
-            ),
-            "page_availability_label": str(
-                self.model_data.get(
-                    "availability", self.metadata.get("availability", "")
-                )
-            ).replace("_", " "),
             "page_validation_errors": self.validation_errors,
             "page": self,
             "site": site,

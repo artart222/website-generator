@@ -24,6 +24,17 @@ availability: in_stock
 
 قیمت‌ها به ریال هستند و در سایت فارسی با ارقام فارسی نمایش داده می‌شوند.
 
+## فروشگاه اختیاری است
+
+`wg-core` چیزی از قیمت، سبد خرید یا پرداخت نمی‌داند. هر چیزی که به فروشگاه
+مربوط است از افزونهٔ `wg-commerce` می‌آید که با افزودن `wg-commerce` به
+`extensions.enabled` روشن می‌شود. بدون آن، سایت وبلاگ، مستندات یا نمونه‌کار
+مثل قبل ساخته می‌شود. وقتی روشن باشد:
+
+- صفحه‌های محصول کلیدهای `page_price`، `page_compare_price`،
+  `page_price_display`، `page_compare_price_display`، `page_currency` و
+  `page_availability_label` را می‌گیرند (از front matter یا مدل محصول).
+
 ## اجرای runtime به‌صورت محلی
 
 ```bash

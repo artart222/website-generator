@@ -104,14 +104,26 @@ def make_site(
     return root
 
 
-def build_site(root: Path, *, config_name: str = "config.yaml"):
-    """Build the site at ``root`` (the caller chooses the working directory)."""
+def build_site(root: Path, *, config_name: str = "config.yaml", caplog=None):
+    """Build the site at ``root`` (the caller chooses the working directory).
+
+    ``bootstrap`` resets the root logger's handlers, so pass pytest's
+    ``caplog`` to capture the build's log records.
+    """
+    import logging
+
     from core.bootstrap import bootstrap
     from core.project import Project
 
     config = bootstrap(str(root / config_name))
-    project = Project(config)
-    project.build()
+    if caplog is not None:
+        logging.getLogger().addHandler(caplog.handler)
+    try:
+        project = Project(config)
+        project.build()
+    finally:
+        if caplog is not None:
+            logging.getLogger().removeHandler(caplog.handler)
     return project
 
 

@@ -53,6 +53,12 @@ Common layout names:
 
 Use `base.html` or a shared wrapper template to centralize the page shell and header/footer structure.
 
+### Theme contract and fallback
+
+- **Required:** `layouts/document.html` (and the `base.html` it extends). A theme without a `document` layout fails the build with a clear `TemplateError`.
+- **Optional:** every other layout (`collection`, `not_found`, `product`, or any custom name). When a page asks for a layout the active theme does not have, the page is rendered with `document` and the build logs one warning per missing layout. Switching a store site to a blog or docs theme therefore keeps building.
+- **Blocks:** a block type with no `blocks/<type>.html` template is skipped with a warning.
+
 ## Local overrides
 
 Project-specific overrides live in `site-theme/` and take precedence over packaged theme files.

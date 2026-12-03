@@ -281,6 +281,15 @@ class ThemeManager:
                 continue
 
             template_name = self._resolve_block_template(block_type)
+            has_template = getattr(template_engine, "has_template", None)
+            if has_template is not None and not has_template(template_name):
+                self.logger.warning(
+                    "Theme '%s' has no block template '%s'; skipping the '%s' block.",
+                    self.theme_name,
+                    template_name,
+                    block_type,
+                )
+                continue
             block_context = dict(base_context)
             block_content = {
                 "title": "",

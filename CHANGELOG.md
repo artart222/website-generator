@@ -39,6 +39,11 @@ All notable changes to this project are documented here. The format follows
   itself as a failure (`distribution marked as editable`). The audit now
   exports third-party packages with `pip freeze --exclude-editable` and
   audits that file. Locally: `python scripts/audit_dependencies.py`.
+- Switching to a theme that lacks a layout (for example `docs-basic` on the
+  store demo) no longer fails with `TemplateDoesNotExist: product`. Pages
+  fall back to the theme's `document` layout with one warning per missing
+  layout; a theme without `layouts/document.html` fails with a clear
+  `TemplateError`. Unknown block types are skipped with a warning.
 
 ## [0.3.0] - 2026-12-03
 

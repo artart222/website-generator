@@ -19,3 +19,11 @@ class TemplateEngine(ABC):
     @abstractmethod
     def render_from_string(self, template_string: str, context: dict) -> str:
         """Render a template provided as a string with the given context."""
+
+    def has_template(self, template_name: str) -> bool:
+        """Return True when ``template_name`` can be loaded.
+
+        Engines that cannot tell answer True, so callers fall back to the
+        render-time error.
+        """
+        return True

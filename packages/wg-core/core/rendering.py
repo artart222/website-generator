@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 
 from .build_context import BuildContext
-from .errors import BuildError
+from .errors import BuildError, TemplateError
 from .page import Page
 from .urls import base_path_from_config, rewrite_root_relative_urls, with_base_path
 
@@ -103,11 +103,20 @@ class PageContextBuilder:
                     context.update(update)
 
 
+# Layout fallback chain. Every theme must provide ``document``; any other
+# layout a page asks for (``product``, ``collection``, ``not_found``, or a
+# custom one) falls back to ``document`` when the active theme lacks it, so
+# switching themes never breaks the build.
+FALLBACK_LAYOUT = "document"
+
+
 class TemplateResolver:
     """Resolves which theme layout a page should render with."""
 
     def __init__(self, ctx: BuildContext) -> None:
         self.ctx = ctx
+        self.logger = logging.getLogger(__name__)
+        self._warned: set[str] = set()
 
     def resolve(self, page: Page) -> str:
         requested_layout = page.layout
@@ -128,9 +137,35 @@ class TemplateResolver:
                 requested_layout = templates_by_type.get(page.page_type)
 
         if not requested_layout:
-            requested_layout = "document"
+            requested_layout = FALLBACK_LAYOUT
 
-        return self.ctx.theme_manager.resolve_layout(str(requested_layout), page)
+        return self._with_fallback(str(requested_layout), page)
+
+    def _with_fallback(self, requested_layout: str, page: Page) -> str:
+        theme_manager = self.ctx.theme_manager
+        engine = self.ctx.template_engine
+        has_template = getattr(engine, "has_template", None)
+
+        template_name = theme_manager.resolve_layout(requested_layout, page)
+        if has_template is None or has_template(template_name):
+            return template_name
+
+        fallback = theme_manager.resolve_layout(FALLBACK_LAYOUT, page)
+        if not has_template(fallback):
+            raise TemplateError(
+                f"Theme '{theme_manager.theme_name}' has no '{template_name}' "
+                f"layout and no '{FALLBACK_LAYOUT}' layout ({fallback}) to fall "
+                "back to. Every theme must provide layouts/document.html."
+            )
+        if requested_layout not in self._warned:
+            self._warned.add(requested_layout)
+            self.logger.warning(
+                "Theme '%s' has no '%s' layout; rendering those pages with '%s'.",
+                theme_manager.theme_name,
+                requested_layout,
+                FALLBACK_LAYOUT,
+            )
+        return fallback
 
 
 class PageRenderer:

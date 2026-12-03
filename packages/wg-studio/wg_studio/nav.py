@@ -24,6 +24,7 @@ class Section:
 
 SECTIONS = [
     Section("wg_studio:dashboard", _("Dashboard")),
+    Section("wg_studio:content", _("Pages and posts")),
 ]
 
 

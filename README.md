@@ -190,6 +190,10 @@ wg studio                      # http://127.0.0.1:8790/studio/
 With the order runtime installed, the runtime serves the studio at
 `/studio/` (set `WG_STUDIO_ENABLED=False` to turn it off).
 
+- **Pages and posts**: create (same file as `wg new`), edit front matter and
+  Markdown, preview in a sandboxed frame; saving never overwrites a file
+  changed on disk since it was opened, and nothing is deleted.
+
 ## Runtime Support
 
 This generator now includes an official Django runtime companion for commerce and order workflows.

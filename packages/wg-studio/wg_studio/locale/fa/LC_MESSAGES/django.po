@@ -10,14 +10,74 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+msgid "A file with this address already exists. Choose another slug."
+msgstr "فایلی با این نشانی از قبل وجود دارد. نامک دیگری انتخاب کنید."
+
+msgid "Choose a title with letters or digits."
+msgstr "عنوانی انتخاب کنید که حرف یا عدد داشته باشد."
+
+msgid "Collection"
+msgstr "مجموعه"
+
+msgid "Create"
+msgstr "ساختن"
+
+msgid "Created. Write the text, then save."
+msgstr "ساخته شد. متن را بنویسید و ذخیره کنید."
+
 msgid "Dashboard"
 msgstr "پیشخوان"
+
+msgid "Date"
+msgstr "تاریخ"
+
+msgid "Draft"
+msgstr "پیش‌نویس"
+
+msgid "Draft (not published)"
+msgstr "پیش‌نویس (منتشر نمی‌شود)"
+
+msgid "File"
+msgstr "فایل"
+
+msgid "Fill in the title and choose a collection."
+msgstr "عنوان را بنویسید و یک مجموعه انتخاب کنید."
+
+msgid "Like 2026-12-04."
+msgstr "مثل 2026-12-04 (میلادی)."
+
+msgid "New page or post"
+msgstr "صفحه یا مطلب تازه"
 
 msgid "No config.yaml was found at %(path)s. Set WG_STUDIO_SITE_DIR to your site folder."
 msgstr "فایل config.yaml در %(path)s پیدا نشد. WG_STUDIO_SITE_DIR را روی پوشهٔ سایت خود تنظیم کنید."
 
+msgid "Nothing here yet."
+msgstr "هنوز چیزی اینجا نیست."
+
+msgid "Optional. Made from the title when empty."
+msgstr "اختیاری. اگر خالی بماند از روی عنوان ساخته می‌شود."
+
+msgid "Other front matter (YAML)"
+msgstr "سایر فیلدهای سربرگ (YAML)"
+
+msgid "Pages and posts"
+msgstr "صفحه‌ها و مطالب"
+
 msgid "Password"
 msgstr "گذرواژه"
+
+msgid "Preview"
+msgstr "پیش‌نمایش"
+
+msgid "Preview (not saved)"
+msgstr "پیش‌نمایش (ذخیره نشده)"
+
+msgid "Save"
+msgstr "ذخیره"
+
+msgid "Saved. Build the site to see it on the pages."
+msgstr "ذخیره شد. برای دیدن آن در صفحه‌ها، سایت را بیلد کنید."
 
 msgid "Sections"
 msgstr "بخش‌ها"
@@ -34,17 +94,53 @@ msgstr "خروج"
 msgid "Skip to content"
 msgstr "رفتن به محتوا"
 
+msgid "Slug"
+msgstr "نامک"
+
 msgid "Studio"
 msgstr "استودیو"
+
+msgid "Summary"
+msgstr "خلاصه"
+
+msgid "Text (Markdown)"
+msgstr "متن (Markdown)"
+
+msgid "The front matter of this file is not valid YAML. Fix it in a text editor."
+msgstr "سربرگ این فایل YAML معتبر نیست. آن را در یک ویرایشگر متن درست کنید."
+
+msgid "The last part of the address. Leave empty to use the file name."
+msgstr "بخش آخر نشانی صفحه. اگر خالی بماند نام فایل استفاده می‌شود."
 
 msgid "The site's config.yaml could not be read. Fix it in a text editor, then reload this page."
 msgstr "فایل config.yaml سایت خوانده نشد. آن را در یک ویرایشگر متن درست کنید و این صفحه را دوباره باز کنید."
 
+msgid "The text only, without the theme. Build the site to see the finished page."
+msgstr "فقط متن، بدون قالب. برای دیدن صفحهٔ نهایی سایت را بیلد کنید."
+
 msgid "This account cannot use the studio."
 msgstr "این حساب اجازهٔ استفاده از استودیو را ندارد."
 
+msgid "This file was changed somewhere else after you opened it. Copy your text, reload and try again."
+msgstr "این فایل پس از باز کردن شما جای دیگری تغییر کرده است. متن خود را کپی کنید، صفحه را دوباره باز کنید و دوباره تلاش کنید."
+
+msgid "This is not valid YAML."
+msgstr "این YAML معتبر نیست."
+
+msgid "This site has no collection folders in config.yaml."
+msgstr "این سایت در config.yaml هیچ پوشهٔ مجموعه‌ای ندارد."
+
+msgid "Title"
+msgstr "عنوان"
+
+msgid "Use the fields above for: %(names)s"
+msgstr "برای این‌ها از فیلدهای بالا استفاده کنید: %(names)s"
+
 msgid "Username"
 msgstr "نام کاربری"
+
+msgid "Write key: value lines (a YAML mapping)."
+msgstr "خط‌هایی به شکل key: value بنویسید (یک نگاشت YAML)."
 
 msgid "Your site"
 msgstr "سایت شما"

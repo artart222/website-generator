@@ -261,3 +261,143 @@ def test_standalone_studio_runs_without_runtime_or_commerce(site_dir, tmp_path):
     assert result.returncode == 0, result.stderr[-3000:]
     assert "STANDALONE-OK" in result.stdout
     assert (tmp_path / "data" / "studio.sqlite3").exists()
+
+
+# -- 3.2: pages and posts ------------------------------------------------------
+
+POST_TEXT = """---
+title: Hello
+slug: hello
+tags:
+- tea
+date: 2026-11-30
+---
+
+# Hello
+
+First post.
+"""
+
+
+def _write_post(site_dir: Path) -> Path:
+    post = site_dir / "source" / "blog" / "hello.md"
+    post.write_text(POST_TEXT, encoding="utf-8")
+    return post
+
+
+def _edit_url(rel: str) -> str:
+    from urllib.parse import urlencode
+
+    return "/studio/content/edit/?" + urlencode({"file": rel})
+
+
+def _edit_form(client: Client, rel: str) -> dict[str, str]:
+    form = client.get(_edit_url(rel)).context["form"]
+    data = {name: form[name].value() for name in form.fields}
+    return {key: ("" if value is None else str(value)) for key, value in data.items() if value is not False}
+
+
+def test_front_matter_round_trip_keeps_unicode_and_plain_dates():
+    from core.content_files import compose, split_front_matter
+
+    text = compose({"title": "سلام دنیا", "date": "2026-12-04", "tags": ["چای"]}, "متن\r\n")
+    assert "title: سلام دنیا\n" in text and "date: 2026-12-04\n" in text
+    meta, body = split_front_matter(text)
+    assert meta["title"] == "سلام دنیا" and body.strip() == "متن"
+
+
+@pytest.mark.django_db
+def test_content_list_groups_files_by_their_most_specific_collection(site_dir, owner_client):
+    _write_post(site_dir)
+    html = owner_client.get("/studio/content/").content.decode()
+    assert "source/blog/hello.md" in html and "source/index.md" in html
+    groups = {
+        col.name: [entry.rel for entry in items]
+        for col, items in owner_client.get("/studio/content/").context["groups"]
+    }
+    assert groups == {"blog": ["source/blog/hello.md"], "pages": ["source/index.md"]}
+
+
+@pytest.mark.django_db
+def test_new_post_is_created_like_wg_new(site_dir, owner_client):
+    assert owner_client.get("/studio/content/new/").status_code == 405
+    response = owner_client.post("/studio/content/new/", {"collection": "blog", "title": "چای سبز"})
+    assert response.status_code == 302 and "file=source%2Fblog%2F" in response["Location"]
+    created = site_dir / "source" / "blog" / "چای-سبز.md"
+    text = created.read_text(encoding="utf-8")
+    assert text.startswith("---\ntitle: چای سبز\nslug: چای-سبز\ntype: blog\nlayout: document\n")
+    again = owner_client.post("/studio/content/new/", {"collection": "blog", "title": "چای سبز"}, follow=True)
+    assert "از قبل وجود دارد" in again.content.decode()
+
+
+@pytest.mark.django_db
+def test_editing_saves_front_matter_and_body(site_dir, owner_client):
+    post = _write_post(site_dir)
+    data = _edit_form(owner_client, "source/blog/hello.md")
+    assert data["extra"].startswith("tags:")
+    data.update(title="Hello again", body="# Hello\n\nSecond line.", draft="on", action="save")
+    response = owner_client.post(_edit_url("source/blog/hello.md"), data)
+    assert response.status_code == 302
+    text = post.read_text(encoding="utf-8")
+    assert text.startswith("---\ntitle: Hello again\nslug: hello\ntags:\n- tea\ndate: 2026-11-30\ndraft: true\n---\n")
+    assert text.endswith("Second line.\n")
+    from processor.factory import create_content_processor
+
+    processor = create_content_processor("md")
+    processor.process(text)
+    assert processor.get_metadata()["draft"] is True
+
+
+@pytest.mark.django_db
+def test_saving_refuses_to_overwrite_a_file_changed_elsewhere(site_dir, owner_client):
+    post = _write_post(site_dir)
+    data = _edit_form(owner_client, "source/blog/hello.md")
+    post.write_text(POST_TEXT.replace("First post.", "Edited in a text editor."), encoding="utf-8")
+    data.update(body="from the browser", action="save")
+    response = owner_client.post(_edit_url("source/blog/hello.md"), data)
+    assert response.status_code == 200
+    assert "Edited in a text editor." in post.read_text(encoding="utf-8")
+
+
+@pytest.mark.django_db
+def test_extra_front_matter_must_be_a_mapping_without_known_fields(site_dir, owner_client):
+    _write_post(site_dir)
+    data = _edit_form(owner_client, "source/blog/hello.md")
+    data.update(extra="title: twice", action="save")
+    response = owner_client.post(_edit_url("source/blog/hello.md"), data)
+    assert response.status_code == 200 and response.context["form"].errors["extra"]
+    data.update(extra="- a list", action="save")
+    assert owner_client.post(_edit_url("source/blog/hello.md"), data).context["form"].errors["extra"]
+
+
+@pytest.mark.django_db
+def test_preview_renders_markdown_in_a_sandbox_without_saving(site_dir, owner_client):
+    post = _write_post(site_dir)
+    data = _edit_form(owner_client, "source/blog/hello.md")
+    data.update(body="## Sub\n\n<script>alert(1)</script>", action="preview")
+    html = owner_client.post(_edit_url("source/blog/hello.md"), data).content.decode()
+    assert 'sandbox=""' in html
+    assert "&lt;h2&gt;Sub&lt;/h2&gt;" in html
+    assert "<script>alert(1)</script>" not in html
+    assert post.read_text(encoding="utf-8") == POST_TEXT
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "rel", ["../outside.md", "config.yaml", "/etc/passwd.md", "source/../../outside.md", "output/x.md", ""]
+)
+def test_editor_only_opens_markdown_inside_collections(site_dir, owner_client, rel):
+    (site_dir.parent / "outside.md").write_text("---\ntitle: no\n---\n", encoding="utf-8")
+    (site_dir / "output").mkdir(exist_ok=True)
+    (site_dir / "output" / "x.md").write_text("x", encoding="utf-8")
+    assert owner_client.get(_edit_url(rel)).status_code == 404
+
+
+@pytest.mark.django_db
+def test_content_pages_need_the_owner(site_dir):
+    _write_post(site_dir)
+    client = Client()
+    assert client.get("/studio/content/").status_code == 302
+    assert client.get(_edit_url("source/blog/hello.md")).status_code == 302
+    assert client.post("/studio/content/new/", {"collection": "blog", "title": "x"}).status_code == 302
+    assert not (site_dir / "source" / "blog" / "x.md").exists()

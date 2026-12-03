@@ -70,6 +70,31 @@ default. All panel text is translated with gettext; the Persian catalog is
 `python scripts/studio_messages.py --check` fails when a string has no
 translation.
 
+## Pages and posts
+
+**Pages and posts** lists the Markdown files of every collection in
+`config.yaml` that has a `path` (a file belongs to the most specific
+folder, so `source/blog/` posts are not listed again under `source/`).
+
+- **New page or post** writes the same starting file as `wg new` (title,
+  slug, type, layout, summary, date). The slug is made from the title
+  (Persian slugs stay readable) and an existing file is never replaced.
+- The editor has fields for the title, slug, summary, date and draft flag,
+  a box for any other front matter as YAML (`tags`, `image`, ...) and the
+  Markdown text. Saving keeps the order of the front matter keys and writes
+  UTF-8 with LF line endings.
+- **Preview** shows the text rendered with the build's Markdown settings in
+  a sandboxed frame (no scripts run), without the theme and without saving.
+- If the file changed on disk after you opened it (for example in a text
+  editor or by `git pull`), saving stops and says so instead of
+  overwriting it.
+- Only `.md` files inside collection folders can be opened; the studio
+  never deletes content. Remove files with your file manager or Git.
+
+A front matter key the editor shows in its own field (title, slug, summary,
+date, draft) cannot also be set in the YAML box. YAML comments inside the
+front matter are not kept when you save from the studio.
+
 ## Settings
 
 All settings are environment variables; secrets are never stored in files.

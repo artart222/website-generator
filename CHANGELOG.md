@@ -174,6 +174,14 @@ All notable changes to this project are documented here. The format follows
   `wg_contracts.envconfig` (the old import still works). Existing checkouts
   re-run `python scripts/install_editable.py`.
 
+- Studio pages and posts (Phase 3.2): list the Markdown files of each
+  collection, create one (the same file as `wg new`, now shared through
+  `core.content_files`), edit title/slug/summary/date/draft, other front
+  matter as YAML and the Markdown body, and preview the body with the
+  build's Markdown settings in a sandboxed frame. Only `.md` files inside a
+  collection folder can be opened; a file changed on disk since it was
+  opened is not overwritten; nothing is deleted.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

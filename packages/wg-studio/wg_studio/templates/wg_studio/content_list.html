@@ -1,0 +1,43 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Pages and posts" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Pages and posts" %}</h1>
+{% if not groups %}
+<p class="card">{% translate "This site has no collection folders in config.yaml." %}</p>
+{% else %}
+<section class="card">
+  <h2>{% translate "New page or post" %}</h2>
+  <form method="post" action="{% url "wg_studio:content_new" %}">
+    {% csrf_token %}
+    <div class="grid">
+      <div>{{ form.collection.label_tag }}{{ form.collection }}</div>
+      <div>{{ form.title.label_tag }}{{ form.title }}</div>
+      <div>{{ form.slug.label_tag }}{{ form.slug }}<p class="help">{% translate "Optional. Made from the title when empty." %}</p></div>
+    </div>
+    <div class="actions"><button type="submit">{% translate "Create" %}</button></div>
+  </form>
+</section>
+{% for collection, items in groups %}
+<section class="card">
+  <h2>{{ collection.name }} <span class="badge">{{ items|length }}</span></h2>
+  {% if items %}
+  <table>
+    <thead><tr><th scope="col">{% translate "Title" %}</th><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "File" %}</th></tr></thead>
+    <tbody>
+    {% for entry in items %}
+      <tr>
+        <td><a href="{% url "wg_studio:content_edit" %}?file={{ entry.rel|urlencode }}">{{ entry.title }}</a>{% if entry.draft %} <span class="badge run">{% translate "Draft" %}</span>{% endif %}</td>
+        <td>{{ entry.date }}</td>
+        <td dir="ltr"><code>{{ entry.rel }}</code></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="help">{% translate "Nothing here yet." %}</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

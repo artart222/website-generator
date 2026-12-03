@@ -558,6 +558,7 @@ def cmd_theme_eject(args: argparse.Namespace) -> int:
 def _create_content_file(
     args: argparse.Namespace, default_collection: str
 ) -> int:
+    from core.content_files import new_entry_text
     from utils.fs_manager import FileSystemManager
 
     config = bootstrap(args.config)
@@ -579,18 +580,7 @@ def _create_content_file(
         raise FileExistsError(
             f"Content file already exists: {file_path}. Choose a different title or pass --slug."
         )
-    template = f"""---
-title: {args.title}
-slug: {slug}
-type: {collection_cfg.get('type', collection_name)}
-layout: {collection_cfg.get('layout', 'document')}
-summary: 
-date: {time.strftime('%Y-%m-%d')}
----
-
-# {args.title}
-
-"""
+    template = new_entry_text(args.title, slug, collection_name, collection_cfg)
     fs_manager.write_file(file_path, template)
     return 0
 

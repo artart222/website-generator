@@ -1,0 +1,35 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{{ form.title.value|default:rel }}{% endblock %}
+{% block content %}
+<p><a href="{% url "wg_studio:content" %}">{% translate "Pages and posts" %}</a> / {{ collection.name }}</p>
+<h1>{{ form.title.value|default:rel }}</h1>
+<p class="help" dir="ltr"><code>{{ rel }}</code></p>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {{ form.fingerprint }}
+  {{ form.non_field_errors }}
+  {% for field in form.visible_fields %}
+  <div>
+    {% if field.name == "draft" %}
+    <label>{{ field }} {{ field.label }}</label>
+    {% else %}
+    {{ field.label_tag }}{{ field }}
+    {% endif %}
+    {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+    {{ field.errors }}
+  </div>
+  {% endfor %}
+  <div class="actions">
+    <button type="submit" name="action" value="save">{% translate "Save" %}</button>
+    <button type="submit" name="action" value="preview" class="secondary">{% translate "Preview" %}</button>
+  </div>
+</form>
+{% if preview %}
+<section class="card">
+  <h2>{% translate "Preview (not saved)" %}</h2>
+  <p class="help">{% translate "The text only, without the theme. Build the site to see the finished page." %}</p>
+  <iframe class="preview" sandbox="" title="{% translate "Preview" %}" srcdoc="<!DOCTYPE html><html dir='auto'><meta charset='utf-8'><body style='font:16px/1.7 system-ui,Tahoma,sans-serif;padding:1rem'>{{ preview }}</body></html>"></iframe>
+</section>
+{% endif %}
+{% endblock %}

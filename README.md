@@ -347,10 +347,11 @@ build:
     - ./source/assets
   template_engine: django
 
-plugins:
-  - CollectionIndexerPlugin
-  - SpecialPagesPlugin
-  - SitemapPlugin
+extensions:
+  enabled:            # extension packages and plugins, in load order
+    - CollectionIndexerPlugin
+    - SpecialPagesPlugin
+    - SitemapPlugin
 
 experimental:
   export_data:

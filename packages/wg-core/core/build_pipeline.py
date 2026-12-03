@@ -80,45 +80,20 @@ class BuildPipeline:
     # -- hook steps --------------------------------------------------------
 
     def _before_build_hooks(self) -> None:
-        ctx = self.ctx
-        ctx.extension_manager.run_build_hook(
-            "before_build", project=self.ctx.project, site=ctx.site, config=ctx.config
-        )
-        ctx.plugin_manager.run_hook(
-            "before_build", site=ctx.site, config=ctx.config, fs_manager=ctx.fs_manager
-        )
+        self.ctx.emit("before_build")
 
     def _after_pages_modeled_hook(self) -> None:
-        self.ctx.extension_manager.run_build_hook(
-            "after_pages_modeled", project=self.ctx.project, site=self.ctx.site, config=self.ctx.config
-        )
+        self.ctx.emit("after_pages_modeled")
 
     def _after_collections_loaded_hooks(self) -> None:
-        ctx = self.ctx
-        ctx.plugin_manager.run_hook(
-            "after_collections_loaded", site=ctx.site, config=ctx.config, fs_manager=ctx.fs_manager
-        )
-        ctx.plugin_manager.run_hook(
-            "after_pages_discovered", site=ctx.site, config=ctx.config, fs_manager=ctx.fs_manager
-        )
+        self.ctx.emit("after_collections_loaded")
+        self.ctx.emit("after_pages_discovered")
 
     def _after_routes_built_hooks(self) -> None:
-        ctx = self.ctx
-        ctx.plugin_manager.run_hook(
-            "after_routes_built", site=ctx.site, config=ctx.config, fs_manager=ctx.fs_manager
-        )
-        ctx.extension_manager.run_build_hook(
-            "after_routes_built", project=self.ctx.project, site=ctx.site, config=ctx.config
-        )
+        self.ctx.emit("after_routes_built")
 
     def _after_build_hooks(self) -> None:
-        ctx = self.ctx
-        ctx.plugin_manager.run_hook(
-            "after_build", site=ctx.site, config=ctx.config, fs_manager=ctx.fs_manager
-        )
-        ctx.extension_manager.run_build_hook(
-            "after_build", project=self.ctx.project, site=ctx.site, config=ctx.config
-        )
+        self.ctx.emit("after_build")
 
     # -- work steps --------------------------------------------------------
 
@@ -203,25 +178,19 @@ class BuildPipeline:
 
     def _export_json(self) -> None:
         self.exporter.export()
-        self.ctx.extension_manager.run_build_hook(
-            "after_json_export", project=self.ctx.project, site=self.ctx.site, config=self.ctx.config
-        )
+        self.ctx.emit("after_json_export")
 
     def _build_frontend_targets(self) -> None:
         ctx = self.ctx
         ctx.frontend_manager.build_targets(
             runtime_public_config=ctx.runtime_manager.build_public_config()
         )
-        ctx.extension_manager.run_build_hook(
-            "after_frontend_targets", project=self.ctx.project, site=ctx.site, config=ctx.config
-        )
+        ctx.emit("after_frontend_targets")
 
     def _emit_runtime_manifest(self) -> None:
         ctx = self.ctx
         ctx.runtime_manager.emit_manifest()
-        ctx.extension_manager.run_build_hook(
-            "after_runtime_manifest", project=self.ctx.project, site=ctx.site, config=ctx.config
-        )
+        ctx.emit("after_runtime_manifest")
 
     def _build_tailwind(self) -> None:
         build_tailwind(self.ctx.config)

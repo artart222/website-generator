@@ -64,7 +64,9 @@ def base_config() -> dict[str, Any]:
         },
         "theme": {"name": "minimal-blog"},
         "build": {"output_directory": "./output", "asset_dirs": [], "log_level": 30},
-        "plugins": ["CollectionIndexerPlugin", "SpecialPagesPlugin", "SitemapPlugin"],
+        "extensions": {
+            "enabled": ["CollectionIndexerPlugin", "SpecialPagesPlugin", "SitemapPlugin"]
+        },
     }
 
 

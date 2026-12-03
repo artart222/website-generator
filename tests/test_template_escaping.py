@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.site_factory import build_site, make_site, page, read
+from tests.site_factory import base_config, build_site, make_site, page, read
 
 EVIL = "<script>alert(1)</script>"
 
@@ -62,7 +62,7 @@ def test_blog_index_has_no_buy_now_without_commerce(tmp_path, monkeypatch):
 def test_buy_now_only_on_products_when_commerce_is_enabled(tmp_path, monkeypatch):
     site = make_site(
         tmp_path / "s",
-        {**SHOP, "extensions": {"enabled": ["wg-commerce"]}},
+        {**SHOP, "extensions": {"enabled": ["wg-commerce", *base_config()["extensions"]["enabled"]]}},
         {"source/shop/tray.md": PRODUCT},
     )
     monkeypatch.chdir(site)

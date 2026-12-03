@@ -13,6 +13,7 @@ breaks the former SSG <-> runtime cycle.
 """
 
 from .extension import BaseExtension
+from .hooks import LifecycleEvent
 from .integrations import (
     KIND_ACCOUNTING_EXPORTER,
     KIND_NOTIFICATION_PROVIDER,
@@ -41,6 +42,7 @@ __all__ = [
     "AdapterError",
     "AdapterResult",
     "BaseExtension",
+    "LifecycleEvent",
     "NotificationProviderAdapter",
     "PaymentProviderAdapter",
     "ShippingProviderAdapter",

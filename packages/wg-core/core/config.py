@@ -109,6 +109,19 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 }
 
 
+def enabled_components(config: Any) -> list[str]:
+    """Names enabled in ``extensions.enabled`` plus the deprecated ``plugins:`` list."""
+    names: list[str] = []
+    for key in ("plugins", "extensions.enabled"):
+        value = config.get(key, []) or []
+        if not isinstance(value, list):
+            continue
+        for item in value:
+            if str(item) not in names:
+                names.append(str(item))
+    return names
+
+
 class Config:
     """Loads, validates, and exposes project settings.
 
@@ -276,10 +289,13 @@ class Config:
             )
 
         template_engine = self.get("build.template_engine", "django")
-        if template_engine != "django":
+        # Built-in engines are 'django' (default) and 'jinja' (optional
+        # Jinja2); extensions can register more, so other names are checked
+        # when the engine is created.
+        if not isinstance(template_engine, str) or not template_engine.strip():
             raise ConfigError(
-                f"Unsupported template engine: '{template_engine}'. "
-                "The only supported engine is 'django'."
+                f"Unsupported template engine: {template_engine!r}. "
+                "build.template_engine must be an engine name such as 'django' or 'jinja'."
             )
 
         runtime_targets = self.get("runtime.targets", [])

@@ -3,40 +3,17 @@ import os
 import tempfile
 from pathlib import Path
 
-import pytest
 from core.config import Config
 from core.page import Page
-from core.plugin_manager import PluginManager
 from core.project import Project
 
-from tests.support_plugins import TestPluginA, TestPluginB
-
-
-@pytest.fixture(autouse=True)
-def use_test_plugins(monkeypatch):
-    discovered_plugins = {
-        "TestPluginA": TestPluginA,
-        "TestPluginB": TestPluginB,
-    }
-
-    def detect_and_load_test_plugins(self):
-        self.plugins = [
-            discovered_plugins[name]()
-            for name in self.config.get("plugins", [])
-            if name in discovered_plugins
-        ]
-        return self.plugins
-
-    monkeypatch.setattr(
-        PluginManager,
-        "detect_and_load_plugins",
-        detect_and_load_test_plugins,
-    )
+A = "tests.support_plugins:TestPluginA"
+B = "tests.support_plugins:TestPluginB"
 
 
 def test_inject_css_order_respects_config():
     config = Config()
-    config.settings["plugins"] = ["TestPluginB", "TestPluginA"]
+    config.settings["extensions"]["enabled"] = [B, A]
     config.settings["site"]["navigation"] = []
 
     project = Project(config)
@@ -55,7 +32,7 @@ def test_inject_css_order_respects_config():
 
 def test_modify_template_context_merges_in_order():
     config = Config()
-    config.settings["plugins"] = ["TestPluginA", "TestPluginB"]
+    config.settings["extensions"]["enabled"] = [A, B]
     config.settings["site"]["navigation"] = []
 
     project = Project(config)

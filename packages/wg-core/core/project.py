@@ -18,9 +18,11 @@ from .build_cache import (
 from .build_context import BuildContext
 from .build_pipeline import BuildPipeline
 from .config import Config
+from .errors import ConfigError
 from .exporting import JsonExporter
 from .extension_manager import ExtensionManager
 from .frontend_manager import FrontendManager
+from .hooks import HookBus
 from .plugin_manager import PluginManager
 from .rendering import PageContextBuilder, TemplateResolver
 from .router import Router
@@ -62,16 +64,21 @@ class Project:
             self.config, self.fs_manager, self.extension_manager, strict=self.strict
         )
         self.plugin_manager: PluginManager = PluginManager(
-            self.config, self.site, strict=self.strict
+            self.config,
+            self.site,
+            strict=self.strict,
+            extension_manager=self.extension_manager,
         )
         self.plugin_manager.detect_and_load_plugins()
+        self.hooks = HookBus(self.plugin_manager, self.extension_manager, strict=self.strict)
 
-        self.plugin_manager.run_hook(
+        self.hooks.emit(
             "after_config_loaded",
             site=self.site,
             config=self.config,
             fs_manager=self.fs_manager,
             extension_manager=self.extension_manager,
+            project=self,
         )
 
         template_dirs = (
@@ -83,10 +90,16 @@ class Project:
             if template_dir not in deduped_template_dirs:
                 deduped_template_dirs.append(template_dir)
 
-        self.template_engine: TemplateEngine = template_engine_factory(
-            self.config.get("build.template_engine"),
-            deduped_template_dirs,
-        )
+        engine_name = str(self.config.get("build.template_engine") or "django")
+        self._check_theme_engine(engine_name)
+        extension_engine = self.extension_manager.template_engine_registry.get(engine_name)
+        self.template_engine: TemplateEngine
+        if extension_engine is not None:
+            self.template_engine = extension_engine(deduped_template_dirs)
+        else:
+            self.template_engine = template_engine_factory(
+                engine_name, deduped_template_dirs
+            )
 
         self.incremental: bool = bool(config.get("build.incremental", False))
         build_cache = (
@@ -109,8 +122,20 @@ class Project:
             allow_output_outside_project=allow_output_outside_project,
             build_cache=build_cache,
             project=self,
+            hooks=self.hooks,
         )
         self.pipeline = BuildPipeline(self.context)
+
+    def _check_theme_engine(self, engine_name: str) -> None:
+        """Fail early when the theme is written for a different template engine."""
+        theme_engine = str(self.theme_manager.manifest.get("engine", "django") or "django")
+        if theme_engine != engine_name:
+            raise ConfigError(
+                f"Theme '{self.theme_manager.theme_name}' is written for the "
+                f"'{theme_engine}' template engine, but build.template_engine is "
+                f"'{engine_name}'. Use a {engine_name} theme or set "
+                f"build.template_engine: {theme_engine}."
+            )
 
     def _create_build_cache(self, template_dirs: list[str]) -> BuildCache:
         from pathlib import Path

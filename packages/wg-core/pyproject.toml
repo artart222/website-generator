@@ -21,6 +21,10 @@ dependencies = [
   "PyYAML==6.0.4",
 ]
 
+[project.optional-dependencies]
+# Optional Jinja2 template engine (build.template_engine: jinja).
+jinja = ["Jinja2==3.1.6"]
+
 [project.entry-points."wg.extensions"]
 wg-seo = "extensions.wg_seo.extension:get_extension"
 wg-sitemap = "extensions.wg_sitemap.extension:get_extension"

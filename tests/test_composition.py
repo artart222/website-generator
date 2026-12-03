@@ -14,7 +14,7 @@ def test_build_project_accepts_in_memory_filesystem():
     config = Config()
     config.settings["build"]["output_directory"] = "./output"
     config.settings["content"]["collections"] = {}
-    config.settings["plugins"] = []
+    config.settings["extensions"]["enabled"] = []
 
     fs = InMemoryFileSystem()
     fs.write_file(Path("theme.settings.yaml"), "preset: default\n")

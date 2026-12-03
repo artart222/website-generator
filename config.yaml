@@ -73,11 +73,18 @@ build:
   template_engine: django
   log_level: 20
 
+# Extensions and plugins are enabled in one list, in load order. wg-sitemap
+# brings the SitemapPlugin with it.
 extensions:
   enabled:
     - wg-commerce
     - wg-seo
     - wg-sitemap
+    - CollectionIndexerPlugin
+    - SpecialPagesPlugin
+    - PageKeyWordExtractor
+    - TaxonomyPlugin
+    - FeedPlugin
 
 frontend:
   targets:
@@ -148,14 +155,6 @@ integrations:
         adapter: commerce.tax.simple_vat
         rate_percent: "9"
         inclusive: false
-
-plugins:
-  - CollectionIndexerPlugin
-  - SpecialPagesPlugin
-  - PageKeyWordExtractor
-  - SitemapPlugin
-  - TaxonomyPlugin
-  - FeedPlugin
 
 experimental:
   export_data:

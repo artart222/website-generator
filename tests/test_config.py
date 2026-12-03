@@ -124,12 +124,12 @@ def test_validate_warns_on_v1_config():
     assert any("deprecated" in warning.lower() for warning in config.warnings)
 
 
-def test_validate_rejects_non_django_template_engine():
+def test_validate_rejects_an_empty_template_engine_name():
     mock_fs = Mock()
     mock_fs.read_file.return_value = """
     version: 2
     build:
-      template_engine: jinja
+      template_engine: ""
     """
 
     config = Config(fs_manager=mock_fs)

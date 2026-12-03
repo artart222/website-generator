@@ -39,12 +39,26 @@ class MyPlugin(BasePlugin):
 
 ## Step 2: Enable Plugin
 
-Add to `config.yaml`:
+Add the class name to `extensions.enabled` in `config.yaml`. Plugins and
+extensions share this one list, in load order:
 
 ```yaml
-plugins:
-  - MyPlugin
+extensions:
+  enabled:
+    - wg-sitemap        # an extension package
+    - MyPlugin          # a plugin class in the plugins/ package
+    - my_pkg.hooks:MyOtherPlugin   # any importable BasePlugin subclass
 ```
+
+The old top-level `plugins:` list still works but logs a deprecation
+warning. Hooks only receive the arguments they name (or everything with
+`**kwargs`), so a hook written for fewer arguments keeps working when the
+build passes more. A failing hook stops a strict build with `PluginError`;
+with `build.strict: false` it is logged and the build continues.
+
+An extension package can ship plugins too: implement
+`register_plugins(self, registry)` and call
+`registry.register("MyPlugin", MyPlugin)`.
 
 ## Step 3: Test Plugin
 
@@ -113,8 +127,9 @@ class ConfigurablePlugin(BasePlugin):
 
 Config:
 ```yaml
-plugins:
-  - ConfigurablePlugin
+extensions:
+  enabled:
+    - ConfigurablePlugin
 
 plugins.my_plugin.setting: custom_value
 ```

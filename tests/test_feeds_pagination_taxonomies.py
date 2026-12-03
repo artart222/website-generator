@@ -9,7 +9,7 @@ import pytest
 from tests.site_factory import base_config, build_site, make_site, page, read
 
 ATOM = "{http://www.w3.org/2005/Atom}"
-PLUGINS = [*base_config()["plugins"], "TaxonomyPlugin", "FeedPlugin"]
+PLUGINS = [*base_config()["extensions"]["enabled"], "TaxonomyPlugin", "FeedPlugin"]
 
 
 def _posts(count: int) -> dict[str, str]:
@@ -27,7 +27,7 @@ def _posts(count: int) -> dict[str, str]:
 
 
 def _build(tmp_path, monkeypatch, overrides=None, files=None):
-    config = {"plugins": PLUGINS}
+    config = {"extensions": {"enabled": PLUGINS}}
     for key, value in (overrides or {}).items():
         config[key] = value
     root = make_site(tmp_path / "site", config, files)
@@ -167,9 +167,9 @@ def test_feed_settings(tmp_path, monkeypatch):
     assert "<p>Body 3.</p>" in items[0].findtext("description")
 
 
-@pytest.mark.parametrize("plugins", [base_config()["plugins"]])
+@pytest.mark.parametrize("plugins", [base_config()["extensions"]["enabled"]])
 def test_no_feeds_without_the_plugin(tmp_path, monkeypatch, plugins):
-    root = make_site(tmp_path / "site", {"plugins": plugins}, _posts(1))
+    root = make_site(tmp_path / "site", {"extensions": {"enabled": plugins}}, _posts(1))
     monkeypatch.chdir(root)
     build_site(root)
     assert not (root / "output/feed.xml").exists()

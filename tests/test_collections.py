@@ -144,7 +144,7 @@ def test_collection_index_plugin_generates_collection_page():
         _write_markdown(blogs_dir / "post.md", "Blog Post", "blog")
 
         config = Config()
-        config.settings["plugins"] = ["CollectionIndexerPlugin"]
+        config.settings["extensions"]["enabled"] = ["CollectionIndexerPlugin"]
         config.settings["build"]["output_directory"] = str(temp_path / "output")
         config.settings["content"]["collections"] = {
             "blog": {
@@ -203,9 +203,8 @@ summary: Static product page.
         )
 
         config = Config()
-        config.settings["plugins"] = ["CollectionIndexerPlugin"]
         # Prices and "Buy now" on the index are commerce UI (Phase 1.3).
-        config.settings["extensions"]["enabled"] = ["wg-commerce"]
+        config.settings["extensions"]["enabled"] = ["wg-commerce", "CollectionIndexerPlugin"]
         config.settings["build"]["output_directory"] = str(temp_path / "output")
         config.settings["content"]["collections"] = {
             "shop": {
@@ -343,7 +342,7 @@ def test_build_ingests_runtime_catalog_and_keeps_editorial_pages_file_based():
         output_dir = temp_path / "output"
         config = Config()
         config.settings["site"]["navigation"] = []
-        config.settings["plugins"] = [
+        config.settings["extensions"]["enabled"] = [
             "CollectionIndexerPlugin",
             "SpecialPagesPlugin",
         ]

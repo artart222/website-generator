@@ -213,13 +213,7 @@ class ContentDiscoverer:
                 page.collection_config = cfg
                 page.set_route_prefix(cfg.get("route", {}).get("prefix", ""))
 
-                ctx.plugin_manager.run_hook(
-                    "before_page_parsed",
-                    site=ctx.site,
-                    config=ctx.config,
-                    fs_manager=ctx.fs_manager,
-                    page=page,
-                )
+                ctx.emit("before_page_parsed", page=page)
 
                 # One processor (and Markdown converter) per file type per
                 # build; MarkdownProcessor resets its state for each page.
@@ -235,20 +229,8 @@ class ContentDiscoverer:
 
                 ctx.site.add_page(page)
 
-                ctx.plugin_manager.run_hook(
-                    "after_document_loaded",
-                    site=ctx.site,
-                    config=ctx.config,
-                    fs_manager=ctx.fs_manager,
-                    page=page,
-                )
-                ctx.plugin_manager.run_hook(
-                    "after_page_parsed",
-                    site=ctx.site,
-                    config=ctx.config,
-                    fs_manager=ctx.fs_manager,
-                    page=page,
-                )
+                ctx.emit("after_document_loaded", page=page)
+                ctx.emit("after_page_parsed", page=page)
 
     def _discover_flat_source(self, output_dir: Path) -> None:
         ctx = self.ctx
@@ -265,13 +247,7 @@ class ContentDiscoverer:
                 continue
 
             page = Page(path, ctx.config, ctx.fs_manager)
-            ctx.plugin_manager.run_hook(
-                "before_page_parsed",
-                site=ctx.site,
-                config=ctx.config,
-                fs_manager=ctx.fs_manager,
-                page=page,
-            )
+            ctx.emit("before_page_parsed", page=page)
 
             processor = processors.get(ext)
             if processor is None:
@@ -284,20 +260,8 @@ class ContentDiscoverer:
                 page.calculate_output_path(output_dir)
 
             ctx.site.add_page(page)
-            ctx.plugin_manager.run_hook(
-                "after_document_loaded",
-                site=ctx.site,
-                config=ctx.config,
-                fs_manager=ctx.fs_manager,
-                page=page,
-            )
-            ctx.plugin_manager.run_hook(
-                "after_page_parsed",
-                site=ctx.site,
-                config=ctx.config,
-                fs_manager=ctx.fs_manager,
-                page=page,
-            )
+            ctx.emit("after_document_loaded", page=page)
+            ctx.emit("after_page_parsed", page=page)
 
 
 def apply_collection_defaults(page: Page, collection_cfg: dict) -> None:

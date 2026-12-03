@@ -56,6 +56,21 @@ All notable changes to this project are documented here. The format follows
   pages, so builds are reproducible. New starters and the demo enable both
   plugins.
 
+- One plugin/extension system. Plugins and extensions are enabled in one
+  list, `extensions.enabled` (built-in plugin class names, `module:Class`
+  references, or extension packages, in load order). Extensions can ship
+  plugins (`register_plugins`) and template engines
+  (`register_template_engines`); `wg-sitemap` now brings the
+  `SitemapPlugin`. Every lifecycle event goes through one dispatcher
+  (`core.hooks.HookBus`): plugins first, then extension build hooks, with the
+  same arguments (each hook gets only the ones it names) and one error policy
+  (strict builds raise `PluginError` for extension hooks too). One event list:
+  `wg_contracts.hooks.LifecycleEvent`.
+- Template engines are separate adapters: theme helpers live once in the
+  engine-neutral `engines.helpers`; `build.template_engine: jinja` selects an
+  optional Jinja2 engine (`pip install "wg-core[jinja]"`) with the same
+  helpers. A theme's `engine:` must match the configured engine.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -86,6 +101,11 @@ All notable changes to this project are documented here. The format follows
   Markdown converter is reused per build. Content files are read in sorted
   order.
 - ruff and mypy report zero findings; CI has a strict `lint` job for both.
+
+- Deprecated (still working): the top-level `plugins:` list (move the names
+  into `extensions.enabled`) and importing `BaseExtension` from
+  `extensions.base` (use `wg_contracts.extension`). The demo, starters and
+  docs use the new list.
 
 ### Fixed
 

@@ -44,6 +44,34 @@ class BuildContext:
     # The Project facade, exposed to extension build hooks for backward
     # compatibility. Steps should prefer the explicit collaborators above.
     project: Any = None
+    # One dispatcher for plugin and extension lifecycle hooks (core.hooks.HookBus).
+    hooks: Any = None
     logger: logging.Logger = field(
         default_factory=lambda: logging.getLogger("core.build")
     )
+
+    def __post_init__(self) -> None:
+        if self.hooks is None:
+            from .hooks import HookBus
+
+            self.hooks = HookBus(
+                self.plugin_manager, self.extension_manager, strict=self.strict
+            )
+
+    def emit(self, event: str, **kwargs: Any) -> None:
+        """Emit a lifecycle event with the standard build arguments."""
+        self.hooks.emit(event, **self._event_kwargs(kwargs))
+
+    def collect(self, event: str, **kwargs: Any) -> list[Any]:
+        """Run a collect event with the standard build arguments."""
+        return list(self.hooks.collect(event, **self._event_kwargs(kwargs)))
+
+    def _event_kwargs(self, extra: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "site": self.site,
+            "config": self.config,
+            "fs_manager": self.fs_manager,
+            "project": self.project,
+            "extension_manager": self.extension_manager,
+            **extra,
+        }

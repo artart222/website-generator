@@ -86,7 +86,7 @@ def test_full_build_with_many_posts_stays_fast(tmp_path: Path, monkeypatch):
     config.settings["site"]["navigation"] = []
     config.settings["content"]["source_directory"] = "./source"
     config.settings["build"]["output_directory"] = "./output"
-    config.settings["plugins"] = ["PageKeyWordExtractor"]
+    config.settings["extensions"]["enabled"] = ["PageKeyWordExtractor"]
 
     started = time.perf_counter()
     Project(config).build()

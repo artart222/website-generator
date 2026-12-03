@@ -50,6 +50,9 @@ class BuildHookRegistry:
     def register(self, hook_name: str, func: Callable[..., Any]) -> None:
         self._hooks.setdefault(str(hook_name), []).append(func)
 
+    def hooks_for(self, hook_name: str) -> list[Callable[..., Any]]:
+        return list(self._hooks.get(str(hook_name), []))
+
     def run(self, hook_name: str, **kwargs) -> list[Any]:
         results: list[Any] = []
         for func in self._hooks.get(str(hook_name), []):
@@ -79,6 +82,10 @@ class ExtensionAPI:
         self.runtime_adapters = DefinitionRegistry()
         self.build_hooks = BuildHookRegistry()
         self.commands = CommandRegistry()
+        # Unified plugin/extension system: extensions may ship plugins and
+        # template engines (name -> class / factory).
+        self.plugins = DefinitionRegistry()
+        self.template_engines = DefinitionRegistry()
 
 
 class ExtensionLoadError(RuntimeError):
@@ -121,6 +128,9 @@ class ExtensionManager:
         self.fs_manager = fs_manager
         self.api = ExtensionAPI()
         self.loaded_extensions: list[LoadedExtension] = []
+        # ``extensions.enabled`` entries that name plugins, in order; the
+        # PluginManager loads these.
+        self.plugin_names: list[str] = []
 
     @property
     def model_registry(self) -> ContentModelRegistry:
@@ -142,6 +152,14 @@ class ExtensionManager:
     def command_registry(self) -> CommandRegistry:
         return self.api.commands
 
+    @property
+    def plugin_registry(self) -> DefinitionRegistry:
+        return self.api.plugins
+
+    @property
+    def template_engine_registry(self) -> DefinitionRegistry:
+        return self.api.template_engines
+
     def detect_and_load_extensions(self) -> list[LoadedExtension]:
         self.api.models.register_many(DEFAULT_MODELS, source="core")
 
@@ -149,7 +167,12 @@ class ExtensionManager:
         if not isinstance(enabled_extensions, list):
             enabled_extensions = []
 
+        from .plugin_manager import is_plugin_reference
+
         for extension_name in enabled_extensions:
+            if is_plugin_reference(str(extension_name)):
+                self.plugin_names.append(str(extension_name))
+                continue
             try:
                 loaded_extension = self._load_extension(str(extension_name))
                 if loaded_extension is not None:
@@ -167,6 +190,7 @@ class ExtensionManager:
         return self.loaded_extensions
 
     def run_build_hook(self, hook_name: str, **kwargs) -> list[Any]:
+        """Run extension build hooks only. Build code uses :class:`core.hooks.HookBus`."""
         return self.api.build_hooks.run(hook_name, **kwargs)
 
     def get_template_dirs(self) -> list[str]:
@@ -315,6 +339,8 @@ class ExtensionManager:
             "register_runtime_adapters": self.api.runtime_adapters,
             "register_build_hooks": self.api.build_hooks,
             "register_cli_commands": self.api.commands,
+            "register_plugins": self.api.plugins,
+            "register_template_engines": self.api.template_engines,
         }
 
         for method_name, registry in method_map.items():

@@ -141,20 +141,19 @@ def _blog_files() -> dict[Path, str]:
           settings: ./theme.settings.yaml
           site_theme_dir: ./site-theme
         extensions:
-          enabled: []
+          enabled:
+            - CollectionIndexerPlugin
+            - SpecialPagesPlugin
+            - PageKeyWordExtractor
+            - SitemapPlugin
+            - TaxonomyPlugin
+            - FeedPlugin
         frontend:
           targets: []
           islands: []
         runtime:
           targets: []
         integrations: {}
-        plugins:
-          - CollectionIndexerPlugin
-          - SpecialPagesPlugin
-          - PageKeyWordExtractor
-          - SitemapPlugin
-          - TaxonomyPlugin
-          - FeedPlugin
         experimental:
           export_data:
             enabled: false
@@ -252,19 +251,18 @@ def _docs_files() -> dict[Path, str]:
           settings: ./theme.settings.yaml
           site_theme_dir: ./site-theme
         extensions:
-          enabled: []
+          enabled:
+            - CollectionIndexerPlugin
+            - SpecialPagesPlugin
+            - SitemapPlugin
+            - TaxonomyPlugin
+            - FeedPlugin
         frontend:
           targets: []
           islands: []
         runtime:
           targets: []
         integrations: {}
-        plugins:
-          - CollectionIndexerPlugin
-          - SpecialPagesPlugin
-          - SitemapPlugin
-          - TaxonomyPlugin
-          - FeedPlugin
         experimental:
           export_data:
             enabled: false
@@ -323,18 +321,17 @@ def _portfolio_files() -> dict[Path, str]:
           settings: ./theme.settings.yaml
           site_theme_dir: ./site-theme
         extensions:
-          enabled: []
+          enabled:
+            - SpecialPagesPlugin
+            - SitemapPlugin
+            - TaxonomyPlugin
+            - FeedPlugin
         frontend:
           targets: []
           islands: []
         runtime:
           targets: []
         integrations: {}
-        plugins:
-          - SpecialPagesPlugin
-          - SitemapPlugin
-          - TaxonomyPlugin
-          - FeedPlugin
         experimental:
           export_data:
             enabled: false
@@ -429,6 +426,11 @@ def _store_base_files() -> dict[Path, str]:
             - wg-commerce
             - wg-seo
             - wg-sitemap
+            - CollectionIndexerPlugin
+            - SpecialPagesPlugin
+            - PageKeyWordExtractor
+            - TaxonomyPlugin
+            - FeedPlugin
         frontend:
           targets:
             - type: static_islands_bundle
@@ -492,13 +494,6 @@ def _store_base_files() -> dict[Path, str]:
                 adapter: commerce.tax.simple_vat
                 rate_percent: "0"
                 inclusive: false
-        plugins:
-          - CollectionIndexerPlugin
-          - SpecialPagesPlugin
-          - PageKeyWordExtractor
-          - SitemapPlugin
-          - TaxonomyPlugin
-          - FeedPlugin
         experimental:
           export_data:
             enabled: true

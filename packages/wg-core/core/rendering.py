@@ -108,13 +108,7 @@ class PageContextBuilder:
 
     def _collect_injected_assets(self, page: Page, hook: str, sink: list[str]) -> None:
         ctx = self.ctx
-        for injected in ctx.plugin_manager.run_hook_collect(
-            hook,
-            site=ctx.site,
-            config=ctx.config,
-            fs_manager=ctx.fs_manager,
-            page=page,
-        ):
+        for injected in ctx.collect(hook, page=page):
             if isinstance(injected, str):
                 sink.append(injected)
             elif isinstance(injected, (list, tuple)):
@@ -123,14 +117,7 @@ class PageContextBuilder:
     def _apply_context_plugins(self, page: Page, context: dict) -> None:
         ctx = self.ctx
         for hook in ("modify_context", "modify_template_context"):
-            for update in ctx.plugin_manager.run_hook_collect(
-                hook,
-                context=context,
-                site=ctx.site,
-                config=ctx.config,
-                fs_manager=ctx.fs_manager,
-                page=page,
-            ):
+            for update in ctx.collect(hook, context=context, page=page):
                 if isinstance(update, dict):
                     context.update(update)
 
@@ -235,13 +222,7 @@ class PageRenderer:
                 self.logger.debug("Skipping unchanged page: %s", page.source_filepath)
                 continue
 
-            ctx.plugin_manager.run_hook(
-                "before_page_rendered",
-                site=ctx.site,
-                config=ctx.config,
-                fs_manager=ctx.fs_manager,
-                page=page,
-            )
+            ctx.emit("before_page_rendered", page=page)
 
             context = self.context_builder.build(page, header, navigation_items)
             template_name = self.template_resolver.resolve(page)
@@ -252,13 +233,7 @@ class PageRenderer:
                 "Rendered page: %s -> %s", page.source_filepath, output_path
             )
 
-            ctx.plugin_manager.run_hook(
-                "after_page_rendered",
-                site=ctx.site,
-                config=ctx.config,
-                fs_manager=ctx.fs_manager,
-                page=page,
-            )
+            ctx.emit("after_page_rendered", page=page)
 
     def _site_fingerprint(self, header: str, navigation_items: list[dict]) -> str:
         """Hash of what every page may show about the others (nav, listings)."""

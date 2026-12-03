@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape, quoteattr
 
-from .config import Config
+from .config import Config, enabled_components
 from .i18n import Translator
 from .l10n import parse_date, parse_datetime, to_utc
 from .listing import sort_newest_first
@@ -48,8 +48,7 @@ def feed_settings(config: Config) -> dict[str, Any]:
 
 
 def feeds_enabled(config: Config) -> bool:
-    plugins = config.get("plugins", []) or []
-    return isinstance(plugins, list) and "FeedPlugin" in plugins
+    return "FeedPlugin" in enabled_components(config)
 
 
 def feed_collections(config: Config) -> list[str]:

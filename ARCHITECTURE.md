@@ -151,6 +151,22 @@ The system will be built around the following core classes:
 
 ### 3.4. Extensibility
 
+* **Plugins and extensions (one system since 0.4)**
+    * Plugins (`BasePlugin` subclasses with hook methods) and extensions
+      (packages with a `wg-extension.yaml` or a `wg.extensions` entry point
+      that register models, frontend targets, runtime adapters, build hooks,
+      plugins and template engines) are enabled in one list,
+      `extensions.enabled`. The top-level `plugins:` list is deprecated.
+    * One event vocabulary: `wg_contracts.hooks.LifecycleEvent`.
+    * One dispatcher: `core.hooks.HookBus` calls plugin methods, then
+      extension build hooks, with the same arguments (filtered to what each
+      hook accepts) and one error policy (strict: `PluginError`; lenient: log).
+    * Template engines are adapters behind `engines.factory`
+      (`django` default, optional `jinja`, or one an extension registers).
+      Theme helpers live once in the engine-neutral `engines.helpers`; each
+      engine only registers them in its own syntax. Django is imported only by
+      `engines/django_engine.py` and `engines/wg_template_tags.py`.
+
 * **`PluginManager`**
     * **Responsibility:** Manages the lifecycle of plugins.
     * **Attributes:**

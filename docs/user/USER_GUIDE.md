@@ -303,7 +303,8 @@ build:
   template_engine: django
   log_level: 20
 
-plugins: []
+extensions:
+  enabled: []   # extension packages and plugin classes, in load order
 
 experimental:
   export_data:

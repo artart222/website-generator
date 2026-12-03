@@ -3,41 +3,22 @@
 Plugins subclass :class:`BasePlugin` and override the lifecycle hooks they care
 about. Hooks are plain methods - there is no metaclass or ``__init_subclass__``
 magic rewriting them, so behavior is explicit and debuggable. Error handling is
-owned by :class:`core.plugin_manager.PluginManager` (strict vs lenient), not by
-each plugin.
+owned by the build's hook bus (:class:`core.hooks.HookBus`, strict vs lenient),
+not by each plugin. Plugins are enabled in ``extensions.enabled`` next to
+extension packages (the old top-level ``plugins:`` list still works).
 """
 
 from __future__ import annotations
 
 import logging
 from abc import ABC
-from enum import Enum
 from typing import Any
 
+# One event vocabulary for plugins and extensions; re-exported here so
+# ``from plugins.base_plugin import LifecycleEvent`` keeps working.
+from wg_contracts.hooks import LifecycleEvent
 
-class LifecycleEvent(str, Enum):
-    """Named build lifecycle events a plugin can hook into.
-
-    Using an enum documents the available extension points in one place and
-    lets callers reference ``LifecycleEvent.AFTER_BUILD.value`` instead of bare
-    strings. ``PluginManager`` dispatches by the string value.
-    """
-
-    AFTER_CONFIG_LOADED = "after_config_loaded"
-    BEFORE_BUILD = "before_build"
-    AFTER_COLLECTIONS_LOADED = "after_collections_loaded"
-    AFTER_PAGES_DISCOVERED = "after_pages_discovered"
-    BEFORE_PAGE_PARSED = "before_page_parsed"
-    AFTER_DOCUMENT_LOADED = "after_document_loaded"
-    AFTER_PAGE_PARSED = "after_page_parsed"
-    AFTER_ROUTES_BUILT = "after_routes_built"
-    BEFORE_PAGE_RENDERED = "before_page_rendered"
-    AFTER_PAGE_RENDERED = "after_page_rendered"
-    AFTER_BUILD = "after_build"
-    MODIFY_CONTEXT = "modify_context"
-    MODIFY_TEMPLATE_CONTEXT = "modify_template_context"
-    INJECT_CSS = "inject_css"
-    INJECT_JS = "inject_js"
+__all__ = ["BasePlugin", "LifecycleEvent"]
 
 
 class BasePlugin(ABC):
@@ -79,6 +60,18 @@ class BasePlugin(ABC):
 
     def after_page_rendered(self, **kwargs: Any) -> Any:
         """Called after a Page is rendered into HTML."""
+
+    def after_pages_modeled(self, **kwargs: Any) -> Any:
+        """Called after content models are applied to discovered pages."""
+
+    def after_json_export(self, **kwargs: Any) -> Any:
+        """Called after JSON data export."""
+
+    def after_frontend_targets(self, **kwargs: Any) -> Any:
+        """Called after frontend targets (island bundles) are built."""
+
+    def after_runtime_manifest(self, **kwargs: Any) -> Any:
+        """Called after the runtime manifest is written."""
 
     def after_build(self, **kwargs: Any) -> Any:
         """Called after the whole site is built."""

@@ -10,8 +10,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from slugify import slugify
-
+from .l10n import make_slug
 from .urls import absolute_url
 
 
@@ -25,6 +24,7 @@ def build_output_path(
     slug: str = "",
     collection: str | None = None,
     index_output_path: str = "",
+    slug_style: str = "auto",
 ) -> Path:
     """Compute the output HTML path for a page."""
     if is_not_found:
@@ -40,14 +40,14 @@ def build_output_path(
                 candidate = candidate / "index.html"
             return output_dir / candidate
         if route_prefix:
-            return output_dir / slugify(route_prefix) / "index.html"
-        return output_dir / slugify(collection or "index") / "index.html"
+            return output_dir / make_slug(route_prefix, slug_style) / "index.html"
+        return output_dir / make_slug(collection or "index", slug_style) / "index.html"
 
     segments: list[str] = []
     if route_prefix:
-        segments.append(slugify(route_prefix))
+        segments.append(make_slug(route_prefix, slug_style))
     if slug:
-        segments.append(slugify(slug))
+        segments.append(make_slug(slug, slug_style))
 
     if not segments:
         return output_dir / "index.html"

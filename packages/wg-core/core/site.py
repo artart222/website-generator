@@ -5,9 +5,8 @@ from collections.abc import Iterator
 from html import escape
 from typing import Any
 
-from slugify import slugify
-
 from .config import Config
+from .l10n import make_slug
 from .page import Page
 from .urls import base_path_from_config, with_base_path
 
@@ -70,7 +69,7 @@ class Site:
                 {
                     "title": title,
                     "url": url,
-                    "key": slugify(title),
+                    "key": make_slug(title),
                     "is_external": str(url).startswith(("http://", "https://")),
                 }
             )

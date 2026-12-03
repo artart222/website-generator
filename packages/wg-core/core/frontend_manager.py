@@ -11,10 +11,26 @@ from typing import Any
 
 from utils.fs_manager import FileSystemManager
 
+from .l10n import CURRENCY_LABELS, locale_settings_from_config
 from .output_guard import check_subdirectory
 from .urls import base_path_from_config
 
 FrontendTargetBuilder = Callable[..., dict[str, Any]]
+
+
+def islands_settings(config) -> dict[str, Any]:
+    """Settings the islands script needs: base path and number/money format."""
+    settings = locale_settings_from_config(config)
+    language = "fa" if settings.language.split("-")[0].lower() == "fa" else "en"
+    nu = "arabext" if settings.digits == "persian" else "latn"
+    return {
+        "basePath": base_path_from_config(config),
+        "language": settings.language,
+        "direction": settings.direction,
+        "numberLocale": f"{settings.locale}-u-nu-{nu}",
+        "currencyDisplay": settings.currency_display,
+        "currencyLabels": {key: labels[language] for key, labels in CURRENCY_LABELS.items()},
+    }
 
 
 def build_static_islands_bundle(
@@ -50,7 +66,8 @@ def build_static_islands_bundle(
 
     bootstrap_js_path = asset_dir / "wg-islands.js"
     bootstrap_script = """(function () {
-  var WG_BASE_PATH = __WG_BASE_PATH__;
+  var WG_SETTINGS = __WG_SETTINGS__;
+  var WG_BASE_PATH = WG_SETTINGS.basePath || '';
   var runtimeConfigPromise = null;
 
   function toProps(element) {
@@ -73,14 +90,42 @@ def build_static_islands_bundle(
     return new URL(path, window.location.origin).toString();
   }
 
-  function formatPrice(value) {
+  function formatNumber(value) {
     var number = Number(value || 0);
     if (!Number.isFinite(number)) {
       return String(value || '');
     }
-    return new Intl.NumberFormat('en-US', {
-      maximumFractionDigits: 0
-    }).format(number);
+    try {
+      return new Intl.NumberFormat(WG_SETTINGS.numberLocale, {
+        maximumFractionDigits: 0
+      }).format(number);
+    } catch (error) {
+      return String(number);
+    }
+  }
+
+  // Mirrors core.l10n.format_money: IRR amounts are shown in Toman on
+  // Persian sites (currency_display: toman).
+  function formatMoney(value, currency) {
+    var number = Number(value || 0);
+    if (!Number.isFinite(number)) {
+      return String(value || '');
+    }
+    var code = String(currency || '').toUpperCase();
+    var display = WG_SETTINGS.currencyDisplay;
+    if ((code === 'IRR' || code === 'IRT') && (display === 'toman' || display === 'rial')) {
+      if (code === 'IRR' && display === 'toman') {
+        number = number / 10;
+      } else if (code === 'IRT' && display === 'rial') {
+        number = number * 10;
+      }
+      return formatNumber(number) + ' ' + (WG_SETTINGS.currencyLabels[display] || display);
+    }
+    var amount = formatNumber(number);
+    if (!code) {
+      return amount;
+    }
+    return WG_SETTINGS.direction === 'rtl' ? amount + ' ' + code : code + ' ' + amount;
   }
 
   function getRuntimeConfig() {
@@ -187,7 +232,7 @@ def build_static_islands_bundle(
     cart.items.forEach(function (item) {
       var row = document.createElement('li');
       row.className = 'wg-commerce-cart__item';
-      row.textContent = item.title + ' x' + item.quantity + ' - ' + item.currency + ' ' + formatPrice(item.price);
+      row.textContent = item.title + ' \u00d7' + formatNumber(item.quantity) + ' - ' + formatMoney(item.price, item.currency);
       list.appendChild(row);
     });
   }
@@ -249,10 +294,10 @@ def build_static_islands_bundle(
       if (variant && variant.price) {
         element.dataset.wgPrice = variant.price;
         if (priceNode) {
-          priceNode.textContent = formatPrice(variant.price);
+          priceNode.textContent = formatMoney(variant.price, priceNode.dataset.currency || element.dataset.wgCurrency);
         }
       } else if (priceNode) {
-        priceNode.textContent = formatPrice(element.dataset.wgPrice || '');
+        priceNode.textContent = formatMoney(element.dataset.wgPrice || '', priceNode.dataset.currency || element.dataset.wgCurrency);
       }
       if (noteNode && variant) {
         noteNode.textContent = variant.note || '';
@@ -452,7 +497,7 @@ def build_static_islands_bundle(
   });
 })();"""
     bootstrap_script = bootstrap_script.replace(
-        "__WG_BASE_PATH__", json.dumps(base_path_from_config(config))
+        "__WG_SETTINGS__", json.dumps(islands_settings(config), ensure_ascii=False, sort_keys=True)
     )
     fs_manager.write_file(bootstrap_js_path, bootstrap_script)
 

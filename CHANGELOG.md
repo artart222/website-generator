@@ -15,6 +15,19 @@ All notable changes to this project are documented here. The format follows
   sitemap all carry the prefix. Themes get the `{% relative_url %}` and
   `{% absolute_url %}` tags, and `wg serve` serves the site under the prefix.
 
+- Persian and right-to-left sites: `site.language: fa` (or
+  `wg init --language fa`) gives `<html lang="fa" dir="rtl">` in every theme,
+  Jalali dates with Persian digits, and IRR prices shown in Toman, in the
+  static pages and in the islands script (which no longer hard-codes
+  `en-US`). New settings `site.direction`, `site.locale`, `site.digits`,
+  `site.calendar`, `site.currency_display` (all `auto`). Themes get the
+  `format_date`, `format_money`, `format_number`, `localize_digits` tags and
+  the `persian_digits`, `latin_digits`, `jalali`, `iso_date` filters
+  (`core/l10n.py`, no new dependency).
+- Readable Unicode slugs: `سلام دنیا` -> `سلام-دنیا` (was `slm-dny`), with
+  ZWNJ removal, Arabic -> Persian ی/ک and Latin digits.
+  `content.slug_style: ascii` restores ASCII-only slugs.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -22,6 +35,10 @@ All notable changes to this project are documented here. The format follows
   any working directory.
 - Removed the unused typed `Config.schema` (`AppConfig`, `core/config_schema.py`);
   read settings with `config.get("a.b")`.
+- Theme stylesheets use CSS logical properties instead of `left`/`right`.
+- Dates in theme layouts are rendered with `format_date` inside
+  `<time datetime>` (`3 December 2026` instead of the raw `2026-12-03`), and
+  product prices with `format_money`.
 - ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ### Fixed

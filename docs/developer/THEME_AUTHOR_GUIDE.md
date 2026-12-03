@@ -81,6 +81,32 @@ Django autoescaping is on for every theme template. Keep it: use `|safe` only fo
 
 Commerce UI belongs behind the commerce extension: the collection index shows prices and a "Buy now" link only when `wg-commerce` is enabled and only for product pages.
 
+### Language, direction and localized values
+
+Every template gets `site_language`, `site_direction` (`rtl`/`ltr`),
+`site_locale`, `site_digits`, `site_calendar` and `site_currency_display`
+from `site.*` in `config.yaml`. Themes must:
+
+- write `<html lang="{{ site_language }}" dir="{{ site_direction }}">` in `layouts/base.html`;
+- use CSS logical properties (`padding-inline-start`, `border-inline-start`,
+  `inset-inline-end`, `text-align: end`, `float: inline-start`) instead of
+  `left`/`right`, so the same stylesheet works right-to-left. A test fails
+  on physical `left`/`right` properties in `themes/*/styles`;
+- format values with the built-in tags instead of printing them raw:
+
+| Tag / filter | Persian site (`language: fa`) | English site |
+| --- | --- | --- |
+| `{% format_date page_date %}` | `۱۲ آذر ۱۴۰۵` | `3 December 2026` |
+| `<time datetime="{{ page_date\|iso_date }}">` | `2026-12-03` | `2026-12-03` |
+| `{% format_money page_price page_currency %}` | `۳۲۹٬۰۰۰ تومان` (IRR shown as Toman) | `IRR 3,290,000` |
+| `{% format_number value %}` | `۱٬۲۳۴` | `1,234` |
+| `{% localize_digits value %}` | `۱۴۰۵` | `1405` |
+| `{{ value\|persian_digits }}`, `{{ value\|latin_digits }}` | always convert | |
+| `{{ page_date\|jalali }}`, `{{ page_date\|jalali:"en" }}` | `۱۲ آذر ۱۴۰۵`, `12 Azar 1405` | |
+
+Product pages get the raw `page_price` and `page_compare_price` for
+`format_money`; `page_price_display` is kept for older themes.
+
 ## Assets and static files
 
 Theme `assets/` are copied into the final build output.

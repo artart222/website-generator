@@ -4,6 +4,7 @@ from html import escape
 from pathlib import Path
 
 from core.config import Config
+from core.l10n import LocaleSettings, format_money, locale_settings_from_config
 from core.page import Page
 from core.site import Site
 from utils.fs_manager import FileSystemManager
@@ -70,8 +71,11 @@ class CollectionIndexerPlugin(BasePlugin):
             collection_pages.sort(key=lambda page: page.date or "", reverse=True)
 
             commerce_enabled = is_commerce_enabled(config)
+            locale = locale_settings_from_config(config)
             list_items = "\n".join(
-                self._render_collection_item(p, commerce_enabled=commerce_enabled)
+                self._render_collection_item(
+                    p, commerce_enabled=commerce_enabled, locale=locale
+                )
                 for p in collection_pages
             )
             html_list = f"<ul class='collection-index__list'>{list_items}</ul>"
@@ -106,11 +110,17 @@ class CollectionIndexerPlugin(BasePlugin):
 
             site.add_page(index_page)
 
-    def _render_collection_item(self, page: Page, *, commerce_enabled: bool = False) -> str:
+    def _render_collection_item(
+        self,
+        page: Page,
+        *,
+        commerce_enabled: bool = False,
+        locale: LocaleSettings | None = None,
+    ) -> str:
         # Every interpolated value is escaped: titles, summaries and metadata
         # come from content files and must not inject markup.
         summary_html = f"<p>{escape(page.summary)}</p>" if page.summary else ""
-        meta_html = self._render_collection_meta(page) if commerce_enabled else ""
+        meta_html = self._render_collection_meta(page, locale or LocaleSettings()) if commerce_enabled else ""
         details_url = escape(page.get_root_rel_url())
         buy_html = ""
         if commerce_enabled and is_product_page(page):
@@ -136,18 +146,16 @@ class CollectionIndexerPlugin(BasePlugin):
             "</li>"
         )
 
-    def _render_collection_meta(self, page: Page) -> str:
+    def _render_collection_meta(self, page: Page, locale: LocaleSettings) -> str:
         meta_parts: list[str] = []
         price = page.metadata.get("price")
         currency = str(page.metadata.get("currency", "")).strip().upper()
         availability = str(page.metadata.get("availability", "")).strip()
 
-        price_text = self._format_price(price)
+        price_text = format_money(price, currency, locale) if price not in (None, "") else ""
         if price_text:
-            currency_label = f"{currency} " if currency else ""
             meta_parts.append(
-                "<span class='collection-index__price'>"
-                f"{escape(currency_label + price_text)}</span>"
+                f"<span class='collection-index__price'>{escape(price_text)}</span>"
             )
 
         if availability:
@@ -161,12 +169,3 @@ class CollectionIndexerPlugin(BasePlugin):
             return ""
 
         return f"<div class='collection-index__meta'>{''.join(meta_parts)}</div>"
-
-    def _format_price(self, price) -> str:
-        if isinstance(price, int):
-            return f"{price:,}"
-        if isinstance(price, float):
-            return f"{price:,.0f}" if price.is_integer() else f"{price:,.2f}"
-        if isinstance(price, str) and price.strip():
-            return price.strip()
-        return ""

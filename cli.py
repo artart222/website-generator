@@ -12,11 +12,11 @@ from pathlib import Path
 
 from core.bootstrap import bootstrap
 from core.composition import build_project as compose_project
+from core.l10n import make_slug
 from core.project import Project
 from core.starters import STARTER_NAMES, scaffold_starter
 from core.theme_manager import ThemeManager
 from core.urls import base_path_from_config
-from slugify import slugify
 from utils.fs_manager import FileSystemManager
 from wg_runtime.mock_server import serve_mock_runtime
 
@@ -172,7 +172,9 @@ def cmd_init(args: argparse.Namespace) -> int:
     fs_manager = FileSystemManager()
     fs_manager.create_directory(target_dir)
     starter_name = getattr(args, "starter", "blog")
-    scaffold_starter(target_dir, starter_name, fs_manager)
+    scaffold_starter(
+        target_dir, starter_name, fs_manager, language=getattr(args, "language", "en")
+    )
     return 0
 
 
@@ -356,7 +358,7 @@ def _create_content_file(
     fs_manager = FileSystemManager()
     fs_manager.create_directory(collection_path)
 
-    slug = slugify(args.slug or args.title)
+    slug = make_slug(args.slug or args.title)
     file_path = collection_path / f"{slug}.md"
     if file_path.exists():
         raise FileExistsError(
@@ -462,6 +464,11 @@ def build_parser() -> argparse.ArgumentParser:
     init_parser = subparsers.add_parser("init", help="Scaffold a new site")
     init_parser.add_argument("directory", nargs="?", default=".")
     init_parser.add_argument("--starter", choices=STARTER_NAMES, default="blog")
+    init_parser.add_argument(
+        "--language",
+        default="en",
+        help="Site language, e.g. fa for a Persian right-to-left site (default: en)",
+    )
     init_parser.set_defaults(func=cmd_init)
 
     new_page_parser = subparsers.add_parser("new", help="Create a new page or post")

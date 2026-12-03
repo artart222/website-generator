@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from processor.factory import _PROCESSOR_MAP, create_content_processor
-from slugify import slugify
 
 from .build_context import BuildContext
+from .l10n import make_slug, slug_style_from_config
 from .page import Page
 
 supported_extensions = list(_PROCESSOR_MAP.keys())
@@ -96,7 +96,9 @@ class RuntimeCatalogIngestor:
             self.logger.warning("Skipping runtime catalog product with missing name/title.")
             return None
 
-        slug = str(product.get("slug", "")).strip() or slugify(name)
+        slug = str(product.get("slug", "")).strip() or make_slug(
+            name, slug_style_from_config(self.ctx.config)
+        )
         description = str(product.get("description", "")).strip()
         summary = str(product.get("summary", description)).strip()
 

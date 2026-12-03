@@ -269,8 +269,8 @@ img {
 }
 
 .zine-cover__cta {
-  padding-left: 1rem;
-  border-left: 1px solid var(--colors-border);
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--colors-border);
 }
 
 .block__actions {
@@ -449,8 +449,8 @@ img {
   }
 
   .zine-cover__cta {
-    padding-left: 0;
-    border-left: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
     border-top: 1px solid var(--colors-border);
     padding-top: 1rem;
   }
@@ -531,7 +531,7 @@ img {
 .zine-cover::before {
   content: "ISSUE";
   position: absolute;
-  right: 1.1rem;
+  inset-inline-end: 1.1rem;
   bottom: 0.7rem;
   font-family: var(--typography-heading-family);
   font-size: clamp(4rem, 14vw, 8rem);

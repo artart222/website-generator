@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from processor.base_processor import ContentProcessor
-from slugify import slugify
 from utils.fs_manager import FileSystemManager
 
 from .config import Config
+from .l10n import make_slug, slug_style_from_config
 from .presentation import DEFAULT_SHARE_IMAGE, format_price_display, safe_image_url
 from .routing import build_output_path, to_abs_url, to_root_relative_url
 from .urls import base_path_from_config, with_base_path
@@ -112,7 +112,10 @@ class Page:
         self.description = str(
             self._first_value("description", self._first_value("summary", ""))
         )
-        self.slug = slugify(str(self._first_value("slug", self.title or default_title)))
+        self.slug = make_slug(
+            str(self._first_value("slug", self.title or default_title)),
+            slug_style_from_config(self.config),
+        )
 
         page_type_value = self._first_value("type", None)
         self.page_type = str(page_type_value) if page_type_value else self.page_type
@@ -197,6 +200,7 @@ class Page:
             is_collection_index=False,
             route_prefix=prefix,
             slug=self.slug,
+            slug_style=slug_style_from_config(self.config),
         )
         return self.output_path
 
@@ -212,7 +216,7 @@ class Page:
 
     def set_slug(self) -> None:
         slug_source = self._first_value("slug", self.title)
-        self.slug = slugify(str(slug_source))
+        self.slug = make_slug(str(slug_source), slug_style_from_config(self.config))
 
     def set_title(self) -> None:
         default_title = (
@@ -272,6 +276,10 @@ class Page:
             "page_meta": self.metadata,
             "page_model_name": self.model_name,
             "page_model": self.model_data,
+            "page_price": self.model_data.get("price", self.metadata.get("price")),
+            "page_compare_price": self.model_data.get(
+                "price_compare_at", self.metadata.get("price_compare_at")
+            ),
             "page_price_display": format_price_display(
                 self.model_data.get("price", self.metadata.get("price"))
             ),

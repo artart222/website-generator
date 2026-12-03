@@ -41,7 +41,9 @@ THEME_SETTINGS = dedent(
 )
 
 
-def scaffold_starter(target_dir: Path, starter: str, fs_manager: FileSystemManager) -> None:
+def scaffold_starter(
+    target_dir: Path, starter: str, fs_manager: FileSystemManager, *, language: str = "en"
+) -> None:
     if starter not in STARTER_NAMES:
         raise ValueError(f"Unknown starter: {starter}")
 
@@ -55,8 +57,23 @@ def scaffold_starter(target_dir: Path, starter: str, fs_manager: FileSystemManag
         fs_manager.create_directory(target_dir / relative_dir)
 
     starter_files = _build_starter_files(starter)
+    starter_files = _with_language(starter_files, language)
     for relative_path, content in starter_files.items():
         fs_manager.write_file(target_dir / relative_path, content)
+
+
+def _with_language(files: dict[Path, str], language: str) -> dict[Path, str]:
+    """Set ``site.language`` in the starter config (``fa`` -> RTL, Jalali, Toman)."""
+    language = (language or "en").strip() or "en"
+    config_path = Path("config.yaml")
+    config = files.get(config_path)
+    if config is None or "\nsite:\n" not in f"\n{config}":
+        return files
+    updated = dict(files)
+    updated[config_path] = f"\n{config}".replace(
+        "\nsite:\n", f"\nsite:\n  language: {language}\n", 1
+    )[1:]
+    return updated
 
 
 def _build_starter_files(starter: str) -> dict[Path, str]:

@@ -262,8 +262,8 @@ img {
 
 .ledger-hero__actions {
   min-width: 14rem;
-  padding-left: 1rem;
-  border-left: 1px solid var(--colors-border);
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--colors-border);
 }
 
 .ledger-hero__actions-label {
@@ -390,7 +390,7 @@ img {
 }
 
 .ledger-article__content p:first-of-type::first-letter {
-  float: left;
+  float: inline-start;
   margin: 0.05em 0.16em 0 0;
   font-size: 3.5em;
   line-height: 0.85;
@@ -418,7 +418,7 @@ img {
 .ledger-footer__note {
   color: var(--colors-muted);
   max-width: 30rem;
-  text-align: right;
+  text-align: end;
 }
 
 .ledger-missing {
@@ -462,8 +462,8 @@ img {
 
   .ledger-hero__actions {
     margin-top: 1rem;
-    padding-left: 0;
-    border-left: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
     border-top: 1px solid var(--colors-border);
     padding-top: 1rem;
   }

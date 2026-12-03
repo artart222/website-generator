@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import Config
+from .l10n import slug_style_from_config
 from .routing import build_output_path, to_abs_url, to_root_relative_url
 from .urls import base_path_from_config, with_base_path
 
@@ -54,4 +55,5 @@ class Router:
             slug=page.slug,
             collection=page.collection,
             index_output_path=index_output_path,
+            slug_style=slug_style_from_config(self.config),
         )

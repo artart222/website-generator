@@ -14,7 +14,7 @@
       <section class="ledger-sidebar-card">
         <p class="ledger-sidebar-card__label">Filed</p>
         <div class="ledger-article__meta">
-          {% if page_date %}<span>{{ page_date }}</span>{% endif %}
+          {% if page_date %}<span><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></span>{% endif %}
           {% if collection %}<span>{{ collection }}</span>{% endif %}
           {% if page_type %}<span>{{ page_type }}</span>{% endif %}
         </div>

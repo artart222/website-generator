@@ -5,7 +5,7 @@
   <header class="zine-hero">
     <div class="zine-hero__meta">
       {% if page_type %}<span>{{ page_type }}</span>{% endif %}
-      {% if page_date %}<span>{{ page_date }}</span>{% endif %}
+      {% if page_date %}<span><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></span>{% endif %}
       {% if collection %}<span>{{ collection }}</span>{% endif %}
     </div>
     <h1 class="zine-hero__title">{{ page_title }}</h1>
@@ -33,7 +33,7 @@
         <ul class="zine-sidecard__list">
           {% if page_type %}<li>{{ page_type }}</li>{% endif %}
           {% if collection %}<li>{{ collection }}</li>{% endif %}
-          {% if page_date %}<li>{{ page_date }}</li>{% endif %}
+          {% if page_date %}<li><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></li>{% endif %}
         </ul>
       </section>
       {% if page_summary %}

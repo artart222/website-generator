@@ -210,6 +210,12 @@ site:
   description: Portfolio and blog
   base_url: https://example.com
   base_path: ""          # e.g. /repo for https://user.github.io/repo/
+  language: en           # fa for a Persian right-to-left site
+  direction: auto        # auto | rtl | ltr
+  locale: auto           # auto -> fa-IR for fa, en-US for en
+  digits: auto           # auto | persian | latin
+  calendar: auto         # auto | jalali | gregorian
+  currency_display: auto # auto | toman | rial | code
   author: Your Name
   navigation:
     - title: Home
@@ -220,6 +226,7 @@ site:
 content:
   source_directory: ./source
   data_dir: ./source/data
+  slug_style: auto       # auto | unicode | ascii
   collections: {}
 
 theme:
@@ -251,6 +258,8 @@ Recommendations:
 
 1. Set `site.base_url` to the full deployed URL so absolute URLs and sitemap output are correct
 1. To serve the site under a sub-path (a GitHub Pages project site such as `https://user.github.io/repo/`), set `site.base_path: /repo`, or put the path in `site.base_url` (`https://user.github.io/repo`) and leave `base_path` empty. Every root-relative URL the build writes (pages, navigation, styles, scripts, images, root-relative links in your Markdown, sitemap) then starts with `/repo`. In theme templates use `{% relative_url "/path/" %}` and `{% absolute_url "/path/" %}` instead of writing `/path/` by hand. `wg serve` serves the site at `http://127.0.0.1:8000/repo/`.
+1. For a Persian site set `site.language: fa` (or start one with `wg init --language fa`). Every theme then writes `<html lang="fa" dir="rtl">`, shows dates in the Jalali calendar with Persian digits (`۱۲ آذر ۱۴۰۵`), and shows `IRR` prices in Toman (`۳۲۹٬۰۰۰ تومان`; prices stay stored in rial). Each `auto` value above can be overridden, for example `calendar: gregorian` or `digits: latin`. The cart and variant prices in the browser use the same settings.
+1. Page URLs keep Persian titles readable: `سلام دنیا` becomes `/blog/سلام-دنیا/` instead of a transliteration such as `slm-dny`. Persian slugs drop the zero-width non-joiner, use Persian ی/ک, and use Latin digits. Latin titles keep their ASCII slugs (`Café` -> `cafe`). Set `content.slug_style: ascii` for ASCII-only URLs, or set `slug:` in a page's front matter.
 1. Relative paths in `config.yaml` are relative to the folder that holds `config.yaml`, so `wg build --config path/to/site/config.yaml` works from any folder.
 2. Prefer the v1 nested keys above for new projects
 3. Keep pages and posts in separate collections once the site grows

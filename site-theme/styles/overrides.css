@@ -36,7 +36,7 @@ body {
   content: "STORE / STATIC / RUNTIME";
   position: absolute;
   top: 1rem;
-  right: 1.25rem;
+  inset-inline-end: 1.25rem;
   color: rgba(35, 24, 15, 0.45);
   font-size: 0.72rem;
   letter-spacing: 0.16em;
@@ -322,13 +322,13 @@ body {
 
 .product-highlights li {
   position: relative;
-  padding-left: 1.4rem;
+  padding-inline-start: 1.4rem;
 }
 
 .product-highlights li::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0.62rem;
   width: 0.55rem;
   height: 0.55rem;

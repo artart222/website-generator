@@ -12,6 +12,7 @@ import logging
 
 from .build_context import BuildContext
 from .errors import BuildError, TemplateError
+from .l10n import locale_settings_from_config
 from .page import Page
 from .urls import base_path_from_config, rewrite_root_relative_urls, with_base_path
 
@@ -57,6 +58,7 @@ class PageContextBuilder:
         )
 
         context["site_base_path"] = base_path
+        context.update(locale_settings_from_config(ctx.config).as_context())
         context["site_base_url"] = str(ctx.config.get("site.base_url", "") or "")
         context["page_image"] = with_base_path(context.get("page_image", ""), base_path)
         if base_path and not page.is_generated:

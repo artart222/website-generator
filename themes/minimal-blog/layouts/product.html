@@ -59,17 +59,16 @@
           <span class="product-pill">{{ page_model.sku }}</span>
           {% endif %}
           {% if page_date %}
-          <span class="product-pill">{{ page_date }}</span>
+          <span class="product-pill"><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></span>
           {% endif %}
         </div>
 
         <div class="product-pricing" data-product-pricing>
           {% if page_compare_price_display %}
-          <div class="product-pricing__compare">{{ page_currency }} {{ page_compare_price_display }}</div>
+          <div class="product-pricing__compare">{% format_money page_compare_price page_currency %}</div>
           {% endif %}
           <div class="product-pricing__current">
-            <span class="product-pricing__currency">{{ page_currency }}</span>
-            <span class="product-pricing__value" data-product-price>{{ page_price_display }}</span>
+            <span class="product-pricing__value" data-product-price data-currency="{{ page_currency }}">{% format_money page_price page_currency %}</span>
           </div>
           <p class="product-pricing__note">Static presentation, runtime-backed checkout.</p>
         </div>

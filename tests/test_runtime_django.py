@@ -591,3 +591,28 @@ def test_t8_production_settings_enable_transport_security():
     assert values["WG_ALLOW_MOCK_PAYMENTS"] is False
     assert values["WG_REQUIRE_SIGNED_CALLBACKS"] is True
     assert json.loads(renderers_line) == ["rest_framework.renderers.JSONRenderer"]
+
+
+def test_manage_py_runs_directly_from_the_wg_runtime_folder():
+    """Regression: a local celery.py shadowed the real celery package when
+    manage.py was run from inside the folder (sys.path[0])."""
+    import wg_runtime
+
+    runtime_dir = os.path.dirname(wg_runtime.__file__)
+    assert not os.path.exists(os.path.join(runtime_dir, "celery.py"))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "WG_"))}
+    env.update(DJANGO_DEBUG="True")
+    result = subprocess.run(
+        [sys.executable, "manage.py", "check"],
+        cwd=runtime_dir, env=env, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "no issues" in result.stdout
+
+
+def test_celery_app_is_importable_and_discovers_tasks():
+    from wg_runtime import celery_app
+
+    assert celery_app.main == "wg_runtime"
+    celery_app.loader.import_default_modules()
+    assert "wg_runtime.runtime.integrations.tasks.dispatch_outbox_event" in celery_app.tasks

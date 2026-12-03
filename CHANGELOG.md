@@ -143,6 +143,13 @@ All notable changes to this project are documented here. The format follows
   TestPyPI and runs the same smoke test. No workflow publishes or uses
   secrets.
 
+- Bilingual user guides: `docs/en/` and `docs/fa/` with the same nine
+  chapters (overview, install and CLI, first site, configuration, SEO,
+  shop and runtime, deploy, Docker Compose, running in Iran), a language
+  index at `docs/index.md` and links from the README in both languages.
+  `tests/test_docs_parity.py` keeps the two trees in step (chapters,
+  sections, code examples, cross-links, working relative links).
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -237,6 +244,8 @@ All notable changes to this project are documented here. The format follows
   the `wg-commerce` extension is enabled, and "Buy now" only for product
   pages; blog and docs indexes no longer show it.
 - The minimal-blog footer no longer prints raw Markdown backticks.
+
+- README "Useful references" pointed at doc paths that no longer exist.
 
 ## [0.3.0] - 2026-12-03
 

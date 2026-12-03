@@ -1,0 +1,51 @@
+# اولین سایت
+
+[English](../en/quickstart.md)
+
+## ساختن پروژه
+
+```bash
+wg init my-site
+cd my-site
+```
+
+پروژهٔ آغازین شامل `config.yaml`، `theme.settings.yaml`، صفحهٔ اصلی در
+`source/index.md`، اولین نوشته در `source/blogs/` و پوشهٔ خالی
+`site-theme/` برای تغییرات خودتان است.
+
+## بیلد و پیش‌نمایش
+
+```bash
+wg build
+wg serve --watch
+```
+
+نشانی http://127.0.0.1:8000 را باز کنید. هر ذخیره فقط صفحه‌های تغییرکرده را
+دوباره می‌سازد و زبانه‌های باز مرورگر را تازه می‌کند. `--full` همه‌چیز را
+دوباره می‌سازد و `--poll` وقتی رویدادهای فایل‌سیستم در دسترس نیست، بررسی
+دوره‌ای را اجباری می‌کند.
+
+## نوشتن محتوا
+
+صفحه‌ها Markdown با front matter به زبان YAML هستند:
+
+```markdown
+---
+title: About us
+description: Who we are and how we work.
+---
+
+# About us
+
+We make handmade tea trays in Isfahan.
+```
+
+`wg new page "About"` و `wg new post "Hello World"` فایل را با front matter
+آماده می‌سازند. برای عنوان‌های فارسی، نامک (slug) لاتین خودکار ساخته می‌شود.
+
+## تغییر ظاهر
+
+قالب را در `config.yaml` (کلید `theme.name`) انتخاب کنید: `minimal-blog`،
+`editorial-ledger`، `midnight-zine`، `sunlit-notes` یا `docs-basic`. رنگ‌ها
+و فونت‌ها در `theme.settings.yaml` هستند. برای تغییر یک قالب، آن را با
+`wg theme eject partials/header.html` به `site-theme/` کپی و نسخهٔ کپی را ویرایش کنید.

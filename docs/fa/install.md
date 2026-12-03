@@ -1,0 +1,54 @@
+# نصب و خط فرمان
+
+[English](../en/install.md)
+
+## پیش‌نیازها
+
+- پایتون ۳٫۱۲ یا جدیدتر (نسخه‌های ۳٫۱۲، ۳٫۱۳ و ۳٫۱۴ روی لینوکس و ویندوز تست می‌شوند).
+- گیت، فقط برای کلون کردن مخزن و برای `wg deploy` به Pages.
+- برای ساختن سایت به Node.js، npm یا CDN نیازی نیست.
+
+## نصب از مخزن
+
+```bash
+git clone https://github.com/artart222/website-generator.git
+cd website-generator
+python -m venv .venv
+source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
+python scripts/install_editable.py
+```
+
+این دستور پنج بسته (`wg-contracts`، `wg-core`، `wg-runtime`، `wg-commerce`
+و خط فرمان `website-generator`) را به‌صورت editable نصب می‌کند. اگر PyPI
+کند یا مسدود است، اول pip را به یک آینه وصل کنید ([اجرا در ایران](iran.md) را ببینید).
+
+بسته‌های اختیاری:
+
+```bash
+pip install "wg-core[watch]"     # file-system events for live reload
+pip install "wg-core[jinja]"     # the Jinja2 template engine
+pip install "wg-runtime[postgres,server]"   # PostgreSQL driver and gunicorn
+```
+
+## دستورها
+
+```bash
+wg init my-site --starter blog   # blog, docs, portfolio, store, store-ir-payments
+wg build                         # build into output/
+wg serve --watch                 # preview with live reload
+wg new page "About"
+wg new post "Hello World"
+wg theme create my-theme
+wg deploy --list                 # publish targets from config.yaml
+wg runtime django                # the commerce runtime on :8787
+```
+
+همهٔ دستورها گزینهٔ `--config path/to/config.yaml` را می‌پذیرند.
+`wg --help` و `wg <command> --help` همهٔ گزینه‌ها را نشان می‌دهند.
+
+## بررسی نصب
+
+```bash
+wg --help
+python -m pytest
+```

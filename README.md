@@ -1,5 +1,7 @@
 # Website Generator
 
+**Docs:** [English](docs/en/README.md) · [فارسی](docs/fa/README.md) · [all languages](docs/index.md)
+
 [![Tests](https://github.com/artart222/website-generator/actions/workflows/tests.yml/badge.svg)](https://github.com/artart222/website-generator/actions/workflows/tests.yml)
 [![Code Quality](https://github.com/artart222/website-generator/actions/workflows/pylint.yml/badge.svg)](https://github.com/artart222/website-generator/actions/workflows/pylint.yml)
 
@@ -44,7 +46,17 @@ Then open `http://127.0.0.1:8000`.
 
 ## Documentation
 
-The Website Generator maintains comprehensive documentation for all audiences:
+### Guides in English and Persian
+
+The main guides exist in both languages with the same chapters: install
+and CLI, first site, configuration, SEO, shop and runtime, deploy, Docker
+Compose and running in Iran.
+
+- English: [docs/en/README.md](docs/en/README.md)
+- فارسی: [docs/fa/README.md](docs/fa/README.md)
+- Language index: [docs/index.md](docs/index.md)
+
+The reference material below is in English:
 
 ### User Documentation
 - [User Guide](docs/user/USER_GUIDE.md) — End-user workflows, CLI commands, content authoring
@@ -558,10 +570,11 @@ python scripts/audit_dependencies.py
 
 Useful references:
 
-- `docs/USER_GUIDE.md`
-- `docs/DEVELOPER_GUIDE.md`
-- `docs/LAUNCH_KIT.md`
-- `ARCHITECTURE.md`
+- [docs/en/README.md](docs/en/README.md) · [docs/fa/README.md](docs/fa/README.md)
+- [docs/user/USER_GUIDE.md](docs/user/USER_GUIDE.md)
+- [docs/developer/DEVELOPER_GUIDE.md](docs/developer/DEVELOPER_GUIDE.md)
+- [docs/examples/LAUNCH_KIT.md](docs/examples/LAUNCH_KIT.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## Tech Stack
 

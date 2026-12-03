@@ -1,0 +1,54 @@
+# Install and CLI
+
+[فارسی](../fa/install.md)
+
+## Requirements
+
+- Python 3.12 or newer (3.12, 3.13 and 3.14 are tested on Linux and Windows).
+- Git, only to clone the repository and for `wg deploy` to Pages.
+- No Node.js, npm or CDN is needed to build a site.
+
+## Install from the repository
+
+```bash
+git clone https://github.com/artart222/website-generator.git
+cd website-generator
+python -m venv .venv
+source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
+python scripts/install_editable.py
+```
+
+This installs the five packages (`wg-contracts`, `wg-core`, `wg-runtime`,
+`wg-commerce` and the `website-generator` CLI) in editable mode. If PyPI is
+slow or blocked, point pip at a mirror first (see [Running in Iran](iran.md)).
+
+Optional extras:
+
+```bash
+pip install "wg-core[watch]"     # file-system events for live reload
+pip install "wg-core[jinja]"     # the Jinja2 template engine
+pip install "wg-runtime[postgres,server]"   # PostgreSQL driver and gunicorn
+```
+
+## Commands
+
+```bash
+wg init my-site --starter blog   # blog, docs, portfolio, store, store-ir-payments
+wg build                         # build into output/
+wg serve --watch                 # preview with live reload
+wg new page "About"
+wg new post "Hello World"
+wg theme create my-theme
+wg deploy --list                 # publish targets from config.yaml
+wg runtime django                # the commerce runtime on :8787
+```
+
+Every command takes `--config path/to/config.yaml`. `wg --help` and
+`wg <command> --help` list all options.
+
+## Check the installation
+
+```bash
+wg --help
+python -m pytest
+```

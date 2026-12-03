@@ -1,0 +1,53 @@
+# Shop and runtime
+
+[فارسی](../fa/commerce.md)
+
+## How the pieces fit
+
+The shop pages are static: products are Markdown files (or a snapshot from
+the runtime) and the cart, checkout button and order status are small
+scripts on the page. Checkout talks to the runtime, a Django service with
+the order database, payment gateways and the admin panel. The static site
+and the runtime can live on different hosts.
+
+## A product page
+
+```yaml
+---
+title: Copper Tea Tray
+sku: COPPER-TRAY-01
+price: 3290000
+currency: IRR
+availability: in_stock
+---
+```
+
+Prices are in rial and shown with Persian digits on Persian sites.
+
+## Run the runtime locally
+
+```bash
+wg runtime django
+```
+
+Or with the admin set up by hand:
+
+```bash
+cd packages/wg-runtime
+python wg_runtime/manage.py migrate
+python wg_runtime/manage.py createsuperuser
+python wg_runtime/manage.py bootstrap_runtime_roles
+python wg_runtime/manage.py runserver 127.0.0.1:8787
+```
+
+The admin panel is at http://127.0.0.1:8787/admin/. For production use
+[Docker Compose](docker.md), which adds PostgreSQL, gunicorn and nginx.
+
+## Payments
+
+`integrations.payments` in `config.yaml` lists the providers. The demo
+gateway (`commerce.payment.ir.shaparak_like`) only runs in development or
+with `WG_ALLOW_MOCK_PAYMENTS=True`. Card-to-card (`commerce.payment.manual`)
+shows your instructions on the order page and the seller confirms the
+payment in the admin. Payment callbacks must be signed with
+`WG_PAYMENT_CALLBACK_SECRET`.

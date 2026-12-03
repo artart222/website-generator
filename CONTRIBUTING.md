@@ -27,6 +27,15 @@ Thank you for your interest in contributing to the Website Generator! This docum
    pytest
    ```
 
+## Documentation in two languages
+
+The user guides live in `docs/en/` and `docs/fa/` with the same file names
+and the same sections. When you change a chapter, change it in both
+languages (code examples stay identical; only the prose is translated).
+`tests/test_docs_parity.py` fails when the two trees drift apart: a
+missing chapter, a different number of `##` sections or code blocks, or a
+missing link to the other language.
+
 ## Code Style
 
 - Follow PEP 8

@@ -1,0 +1,51 @@
+# First site
+
+[فارسی](../fa/quickstart.md)
+
+## Create a project
+
+```bash
+wg init my-site
+cd my-site
+```
+
+The starter contains `config.yaml`, `theme.settings.yaml`, a home page in
+`source/index.md`, a first post in `source/blogs/` and an empty
+`site-theme/` folder for your own overrides.
+
+## Build and preview
+
+```bash
+wg build
+wg serve --watch
+```
+
+Open http://127.0.0.1:8000. Every save rebuilds only the changed pages and
+reloads the open browser tabs. `--full` rebuilds everything, `--poll`
+forces polling when file-system events are not available.
+
+## Write content
+
+Pages are Markdown with YAML front matter:
+
+```markdown
+---
+title: About us
+description: Who we are and how we work.
+---
+
+# About us
+
+We make handmade tea trays in Isfahan.
+```
+
+`wg new page "About"` and `wg new post "Hello World"` create the file with
+the front matter filled in. Persian titles get Latin slugs automatically.
+
+## Change the look
+
+Pick a theme in `config.yaml` (`theme.name`): `minimal-blog`,
+`editorial-ledger`, `midnight-zine`, `sunlit-notes` or `docs-basic`. Colours
+and fonts live in `theme.settings.yaml`. To change one template, copy it
+into `site-theme/` with `wg theme eject partials/header.html` and edit the
+copy.

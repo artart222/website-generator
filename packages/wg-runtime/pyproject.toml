@@ -21,6 +21,12 @@ dependencies = [
   "redis==8.2.0",
 ]
 
+[project.optional-dependencies]
+# PostgreSQL driver (the Docker Compose default database).
+postgres = ["psycopg[binary]==3.3.9"]
+# Production WSGI server used by the Docker image.
+server = ["gunicorn==27.0.1"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["wg_runtime*"]

@@ -113,6 +113,27 @@ All notable changes to this project are documented here. The format follows
   from environment variables, refused in `config.yaml`, and redacted from
   commands, logs and results.
 
+- Docker Compose stack: `docker compose up` builds the site into an nginx
+  image (`web`, site on :8000, runtime proxy on :8787) and runs the Django
+  runtime with gunicorn on PostgreSQL. An `init` job generates the Django
+  key, the payment-callback secret and the Postgres and first-admin
+  passwords into a volume (nothing hard-coded); a `worker` profile adds
+  Redis, a Celery worker and beat. Images install only exact-pinned wheels
+  from `docker/requirements.txt` (no npm, CDN or GitHub), from PyPI, a
+  mirror (`PIP_INDEX_URL`) or an offline `docker/wheelhouse/` filled by
+  `scripts/download_wheelhouse.py`; base images can come from a registry
+  mirror. Guide in English and Persian: `docs/en/docker.md`,
+  `docs/fa/docker.md`.
+- Runtime settings read secrets from `*_FILE` variables
+  (`DJANGO_SECRET_KEY_FILE`, `WG_PAYMENT_CALLBACK_SECRET_FILE`,
+  `RUNTIME_DATABASE_PASSWORD_FILE`), accept `RUNTIME_DATABASE_URL`
+  (`postgres://…` or `sqlite:///…`), `RUNTIME_STATIC_ROOT` and
+  `RUNTIME_DATABASE_CONN_MAX_AGE`. `python -m wg_runtime.container` is the
+  image entrypoint (`init-secrets`, `serve`, `worker`, `beat`, `manage`).
+  New `wg-runtime` extras: `postgres` (psycopg 3.3.9) and `server`
+  (gunicorn 27.0.1).
+- `scripts/audit_dependencies.py` also audits `docker/requirements.txt`.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

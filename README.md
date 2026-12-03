@@ -398,6 +398,15 @@ any of them and `noindex: true` adds `robots` noindex (and leaves the page
 out of the sitemap). The build also writes `robots.txt` pointing at the
 sitemap. Themes print it all with `{{ seo_head|safe }}`.
 
+## Docker Compose
+
+`docker compose up -d --build` starts the static site (http://localhost:8000)
+and the commerce runtime with its admin panel
+(http://localhost:8787/admin/) on PostgreSQL. Secrets are generated on the
+first start; nothing is downloaded from npm or a CDN, and the build can use
+a PyPI mirror or an offline wheelhouse. See
+[docs/en/docker.md](docs/en/docker.md) (فارسی: [docs/fa/docker.md](docs/fa/docker.md)).
+
 ## Deploy
 
 `wg deploy [target]` builds the site and publishes it to a target from

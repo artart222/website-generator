@@ -1,0 +1,175 @@
+# `docker compose up` brings up the static site (http://localhost:8000) and
+# the commerce runtime with its admin panel (http://localhost:8787/admin/).
+#
+# Postgres is the default database; secrets are generated on first start
+# into the `secrets` volume (nothing is hard-coded here). Everything can be
+# changed with variables in a `.env` file next to this one; see
+# docs/en/docker.md (فارسی: docs/fa/docker.md).
+#
+#   COMPOSE_PROFILES=worker   also start Redis + Celery (set WG_CELERY_EAGER=False)
+#   WG_DATABASE_URL=sqlite:////var/lib/wg/data/db.sqlite3   use SQLite instead
+
+name: website-generator
+
+x-build: &build
+  context: .
+  args:
+    PYTHON_IMAGE: ${WG_PYTHON_IMAGE:-docker.io/library/python:3.13-slim-bookworm}
+    NGINX_IMAGE: ${WG_NGINX_IMAGE:-docker.io/library/nginx:1.28-alpine}
+    PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    WG_SITE_CONFIG: ${WG_SITE_CONFIG:-config.yaml}
+
+x-runtime-image: &runtime-image
+  image: ${WG_RUNTIME_IMAGE_NAME:-website-generator-runtime}:${WG_IMAGE_TAG:-local}
+  build:
+    <<: *build
+    target: runtime
+
+x-runtime-env: &runtime-env
+  DJANGO_DEBUG: "False"
+  DJANGO_SECRET_KEY_FILE: /var/lib/wg-secrets/django_secret_key
+  WG_PAYMENT_CALLBACK_SECRET_FILE: /var/lib/wg-secrets/payment_callback_secret
+  RUNTIME_DATABASE_URL: ${WG_DATABASE_URL:-postgres://wg@postgres:5432/wg}
+  RUNTIME_DATABASE_PASSWORD_FILE: /var/lib/wg-secrets/postgres_password
+  RUNTIME_DATABASE_CONN_MAX_AGE: ${WG_DATABASE_CONN_MAX_AGE:-60}
+  DJANGO_ALLOWED_HOSTS: ${WG_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${WG_RUNTIME_ORIGIN:-http://localhost:8787}
+  WG_CORS_ALLOWED_ORIGINS: ${WG_SITE_ORIGIN:-http://localhost:8000}
+  # Local defaults are plain HTTP. Behind TLS set WG_HTTPS=True (and
+  # WG_BEHIND_TLS_PROXY=True when a proxy terminates TLS in front of nginx).
+  DJANGO_SECURE_SSL_REDIRECT: ${WG_HTTPS:-False}
+  DJANGO_SESSION_COOKIE_SECURE: ${WG_HTTPS:-False}
+  DJANGO_CSRF_COOKIE_SECURE: ${WG_HTTPS:-False}
+  DJANGO_SECURE_HSTS_SECONDS: ${WG_HSTS_SECONDS:-0}
+  DJANGO_SECURE_PROXY_SSL_HEADER: ${WG_BEHIND_TLS_PROXY:-False}
+  WG_NUM_PROXIES: ${WG_NUM_PROXIES:-1}
+  WG_ALLOW_MOCK_PAYMENTS: ${WG_ALLOW_MOCK_PAYMENTS:-False}
+  CELERY_TASK_ALWAYS_EAGER: ${WG_CELERY_EAGER:-True}
+  CELERY_BROKER_URL: ${WG_CELERY_BROKER_URL:-redis://redis:6379/0}
+  RUNTIME_CACHE_URL: ${WG_CACHE_URL:-}
+  RUNTIME_LANGUAGE_CODE: ${WG_RUNTIME_LANGUAGE:-fa}
+  WG_ADMIN_USERNAME: ${WG_ADMIN_USERNAME:-admin}
+  WG_ADMIN_EMAIL: ${WG_ADMIN_EMAIL:-}
+  WG_ADMIN_PASSWORD_FILE: /var/lib/wg-secrets/admin_password
+  WG_GUNICORN_WORKERS: ${WG_GUNICORN_WORKERS:-2}
+
+services:
+  # One-shot: create missing secrets in the `secrets` volume, then exit.
+  init:
+    <<: *runtime-image
+    command: ["init-secrets"]
+    volumes:
+      - secrets:/var/lib/wg-secrets
+    restart: "no"
+
+  postgres:
+    image: ${WG_POSTGRES_IMAGE:-docker.io/library/postgres:17-alpine}
+    environment:
+      POSTGRES_USER: wg
+      POSTGRES_DB: wg
+      POSTGRES_PASSWORD_FILE: /var/lib/wg-secrets/postgres_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - secrets:/var/lib/wg-secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wg -d wg"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  runtime:
+    <<: *runtime-image
+    command: ["serve"]
+    environment: *runtime-env
+    volumes:
+      - secrets:/var/lib/wg-secrets:ro
+      - runtime-static:/var/lib/wg/static
+      - runtime-media:/var/lib/wg/media
+      - runtime-data:/var/lib/wg/data
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    image: ${WG_WEB_IMAGE_NAME:-website-generator-web}:${WG_IMAGE_TAG:-local}
+    build:
+      <<: *build
+      target: web
+    ports:
+      - "${WG_WEB_PORT:-8000}:80"
+      - "${WG_RUNTIME_PORT:-8787}:8787"
+    volumes:
+      - runtime-static:/srv/runtime-static:ro
+    depends_on:
+      runtime:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # --- optional: COMPOSE_PROFILES=worker (and WG_CELERY_EAGER=False) ------
+  redis:
+    image: ${WG_REDIS_IMAGE:-docker.io/library/redis:7.4-alpine}
+    profiles: ["worker"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  worker:
+    <<: *runtime-image
+    profiles: ["worker"]
+    command: ["worker"]
+    environment: *runtime-env
+    volumes:
+      - secrets:/var/lib/wg-secrets:ro
+      - runtime-data:/var/lib/wg/data
+    depends_on:
+      runtime:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  beat:
+    <<: *runtime-image
+    profiles: ["worker"]
+    command: ["beat"]
+    environment:
+      <<: *runtime-env
+      WG_CELERY_BEAT_SCHEDULE: /var/lib/wg/data/celerybeat-schedule
+    volumes:
+      - secrets:/var/lib/wg-secrets:ro
+      - runtime-data:/var/lib/wg/data
+    depends_on:
+      runtime:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  secrets:
+  postgres-data:
+  runtime-static:
+  runtime-media:
+  runtime-data:

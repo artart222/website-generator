@@ -62,3 +62,6 @@ tmp*/
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+# Offline Docker wheelhouse (see docker/wheelhouse/README.md)
+docker/wheelhouse/*.whl

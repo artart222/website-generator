@@ -9,7 +9,8 @@ editable in-tree installs (``website-generator``, ``wg-core``,
 
 This script instead:
 
-1. Audits the pinned ``requirements.txt``.
+1. Audits the pinned ``requirements.txt`` and the Docker image's
+   ``docker/requirements.txt`` (listed pins only, nothing installed).
 2. Exports the installed environment with ``pip freeze --exclude-editable``
    (so those in-tree packages never appear) and audits that file with
    ``--strict``.
@@ -43,6 +44,21 @@ def main() -> int:
             "--strict",
             "--requirement",
             str(ROOT / "requirements.txt"),
+        ]
+    )
+
+    # The Docker image's pins (Linux wheels): audited as listed, without
+    # resolving or installing them on this machine.
+    _run(
+        [
+            sys.executable,
+            "-m",
+            "pip_audit",
+            "--strict",
+            "--no-deps",
+            "--disable-pip",
+            "--requirement",
+            str(ROOT / "docker" / "requirements.txt"),
         ]
     )
 

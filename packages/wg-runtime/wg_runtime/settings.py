@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
+from wg_runtime.envconfig import database_from_url, env_secret
+
 BASE_DIR = Path(__file__).resolve().parent
 # Repository root (config.yaml, themes/, source/) when installed from packages/wg-runtime.
 PROJECT_ROOT = BASE_DIR.parent.parent.parent
@@ -28,7 +30,9 @@ def _env_list(name: str, default: str = "") -> list[str]:
 # we default to DEBUG so a dev key/host config is used without external setup.
 DEBUG = _env_flag("DJANGO_DEBUG", "True" if _UNDER_TEST else "False")
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+# Secrets can also come from files (DJANGO_SECRET_KEY_FILE, ...), which is how
+# the Docker Compose stack passes its generated secrets.
+SECRET_KEY = env_secret("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = "dev-insecure-key-not-for-production"
@@ -66,7 +70,7 @@ if not WG_ALLOWED_REDIRECT_HOSTS:
 # verifies server-to-server with the provider). Signing may only be disabled
 # in DEBUG, and production refuses to start without a strong secret.
 WG_REQUIRE_SIGNED_CALLBACKS = _env_flag("WG_REQUIRE_SIGNED_CALLBACKS", "True")
-WG_PAYMENT_CALLBACK_SECRET = os.environ.get("WG_PAYMENT_CALLBACK_SECRET", "")
+WG_PAYMENT_CALLBACK_SECRET = env_secret("WG_PAYMENT_CALLBACK_SECRET")
 WG_MIN_CALLBACK_SECRET_LENGTH = 32
 # Mock payment adapters (e.g. the shaparak_like demo gateway) are allowed in
 # DEBUG and refused otherwise, unless explicitly enabled for a public demo.
@@ -134,11 +138,23 @@ ASGI_APPLICATION = "wg_runtime.asgi.application"
 DATABASE_ENGINE = os.environ.get("RUNTIME_DATABASE_ENGINE", "sqlite").lower()
 DATABASE_NAME = os.environ.get("RUNTIME_DATABASE_NAME", str(BASE_DIR / "db.sqlite3"))
 DATABASE_USER = os.environ.get("RUNTIME_DATABASE_USER", "")
-DATABASE_PASSWORD = os.environ.get("RUNTIME_DATABASE_PASSWORD", "")
+DATABASE_PASSWORD = env_secret("RUNTIME_DATABASE_PASSWORD")
 DATABASE_HOST = os.environ.get("RUNTIME_DATABASE_HOST", "")
 DATABASE_PORT = os.environ.get("RUNTIME_DATABASE_PORT", "")
 
-if DATABASE_ENGINE == "postgresql":
+# RUNTIME_DATABASE_URL (postgres://user@host:5432/name or
+# sqlite:////path/db.sqlite3) wins over the individual RUNTIME_DATABASE_* vars.
+DATABASE_URL = os.environ.get("RUNTIME_DATABASE_URL", "")
+if DATABASE_URL:
+    try:
+        DATABASES = {
+            "default": database_from_url(
+                DATABASE_URL, password=DATABASE_PASSWORD, base_dir=BASE_DIR
+            )
+        }
+    except ValueError as exc:
+        raise ImproperlyConfigured(f"RUNTIME_DATABASE_URL: {exc}") from exc
+elif DATABASE_ENGINE in {"postgresql", "postgres"}:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -201,9 +217,14 @@ USE_L10N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
+# collectstatic target (the admin's CSS/JS), served by nginx in Docker.
+if os.environ.get("RUNTIME_STATIC_ROOT"):
+    STATIC_ROOT = os.environ["RUNTIME_STATIC_ROOT"]
 MEDIA_URL = os.environ.get("RUNTIME_MEDIA_URL", "/media/")
 MEDIA_ROOT = os.environ.get("RUNTIME_MEDIA_ROOT", str(BASE_DIR / "media"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# Keep database connections open between requests (seconds; 0 = per request).
+DATABASES["default"]["CONN_MAX_AGE"] = int(os.environ.get("RUNTIME_DATABASE_CONN_MAX_AGE", "0"))
 
 _RENDERERS = ["rest_framework.renderers.JSONRenderer"]
 if DEBUG:

@@ -1,0 +1,25 @@
+# Keep the build context small and free of local state and secrets.
+.git
+.github
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.wg-cache
+.env
+.env.*
+*.sqlite3
+output
+build
+dist
+react-app/node_modules
+react-app/.next
+react-app/out
+node_modules
+docker/wheelhouse/*
+!docker/wheelhouse/README.md
+!docker/wheelhouse/*.whl

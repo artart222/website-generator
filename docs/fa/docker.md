@@ -1,0 +1,124 @@
+# داکر کامپوز (Docker Compose)
+
+[English](../en/docker.md)
+
+دستور `docker compose up` دو ایمیج می‌سازد و کل مجموعه را بالا می‌آورد:
+
+| سرویس      | چیست                                                     | نشانی                            |
+|------------|----------------------------------------------------------|----------------------------------|
+| `web`      | nginx که سایت استاتیک ساخته‌شده را سرو می‌کند           | http://localhost:8000            |
+| `web`      | همان nginx که درخواست‌ها را به runtime می‌فرستد (پرداخت و پنل) | http://localhost:8787/admin/     |
+| `runtime`  | runtime فروشگاه با جنگو (gunicorn)                       | (پشت nginx)                      |
+| `postgres` | PostgreSQL 17، پایگاه‌داده پیش‌فرض                        | (فقط داخلی)                      |
+| `init`     | کار یک‌باره که رازهای (secret) ناموجود را می‌سازد و تمام می‌شود |                                  |
+
+سایتی که در پوشهٔ ساخت است (به‌طور پیش‌فرض `config.yaml`) هنگام ساخت
+ایمیج با `wg build` ساخته می‌شود و فایل‌های استاتیک داخل ایمیج `web`
+قرار می‌گیرند. بعد از تغییر محتوا دوباره بسازید: `docker compose up --build`.
+
+## شروع سریع
+
+```bash
+docker compose up -d --build
+docker compose exec runtime cat /var/lib/wg-secrets/admin_password
+```
+
+سایت در http://localhost:8000 و پنل در http://localhost:8787/admin/ است
+(کاربر `admin` و رمزی که دستور بالا نشان می‌دهد).
+
+## رازها (Secrets)
+
+هیچ مقدار محرمانه‌ای در `compose.yaml` یا ایمیج‌ها نوشته نشده است. در
+اولین اجرا سرویس `init` مقدارهای تصادفی را در ولوم `secrets` می‌نویسد:
+کلید جنگو، راز امضای بازگشت پرداخت، رمز Postgres و رمز اولین مدیر. این
+مقدارها به‌صورت مسیرهای `*_FILE` به کانتینرها داده می‌شوند و با ری‌استارت
+از بین نمی‌روند. برای استفاده از مقدار خودتان، خود متغیر (مثلاً
+`DJANGO_SECRET_KEY`) را در محیط runtime تنظیم کنید؛ مقدار مستقیم بر فایل
+مقدم است.
+
+دستور `docker compose down -v` ولوم‌ها را، از جمله پایگاه‌داده و رازها، پاک می‌کند.
+
+## تنظیمات (فایل `.env` کنار `compose.yaml`)
+
+| متغیر | پیش‌فرض | معنی |
+|---|---|---|
+| `WG_WEB_PORT` / `WG_RUNTIME_PORT` | `8000` / `8787` | پورت‌های منتشرشده |
+| `WG_SITE_CONFIG` | `config.yaml` | پیکربندی سایتی که ساخته می‌شود، نسبت به مخزن |
+| `WG_SITE_ORIGIN` | `http://localhost:8000` | مبدئی که اجازهٔ فراخوانی runtime را دارد (CORS) |
+| `WG_RUNTIME_ORIGIN` | `http://localhost:8787` | مبدأ پنل مدیریت (CSRF) |
+| `WG_ALLOWED_HOSTS` | `localhost,127.0.0.1` | نام‌های میزبانی که runtime پاسخ می‌دهد |
+| `WG_DATABASE_URL` | `postgres://wg@postgres:5432/wg` | پایگاه‌داده؛ رمز از ولوم رازها می‌آید |
+| `WG_HTTPS` | `False` | پشت HTTPS مقدار `True`: کوکی امن و هدایت به HTTPS |
+| `WG_BEHIND_TLS_PROXY` | `False` | `True` وقتی پراکسی جلویی TLS را باز می‌کند |
+| `WG_ALLOW_MOCK_PAYMENTS` | `False` | اجازهٔ درگاه پرداخت نمایشی |
+| `WG_RUNTIME_LANGUAGE` | `fa` | زبان پنل (`fa` یا `en`) |
+| `COMPOSE_PROFILES` | (خالی) | با `worker`، Redis و Celery هم اجرا می‌شوند |
+
+### SQLite به‌جای Postgres
+
+```bash
+WG_DATABASE_URL=sqlite:////var/lib/wg/data/db.sqlite3
+```
+
+فایل پایگاه‌داده در ولوم `runtime-data` است. کانتینر `postgres` همچنان
+اجرا می‌شود ولی استفاده نمی‌شود.
+
+### Redis و Celery
+
+```bash
+COMPOSE_PROFILES=worker
+WG_CELERY_EAGER=False
+```
+
+بدون این پروفایل، رویدادهای یکپارچه‌سازی داخل همان درخواست وب اجرا می‌شوند
+(`CELERY_TASK_ALWAYS_EAGER`) که برای فروشگاه کوچک کافی است.
+
+## ساخت در ایران (بدون PyPI و Docker Hub)
+
+ایمیج‌ها هیچ‌وقت بستهٔ npm، فونت یا چیزی از CDN یا گیت‌هاب دانلود نمی‌کنند.
+تنها دانلودها ایمیج‌های پایه و wheelهای پایتونِ نسخه‌ثابت در
+`docker/requirements.txt` هستند. هر دو را می‌توان از آینه (mirror) یا از
+فایل‌هایی که با خود می‌آورید گرفت:
+
+1. **ایمیج‌های پایه از آینهٔ رجیستری.** متغیرهای ایمیج را به آینه‌ای که از
+   سرورتان در دسترس است بدهید، مثلاً:
+
+   ```bash
+   WG_PYTHON_IMAGE=<mirror>/library/python:3.13-slim-bookworm
+   WG_NGINX_IMAGE=<mirror>/library/nginx:1.28-alpine
+   WG_POSTGRES_IMAGE=<mirror>/library/postgres:17-alpine
+   WG_REDIS_IMAGE=<mirror>/library/redis:7.4-alpine
+   ```
+
+   یا `registry-mirrors` را در `daemon.json` داکر تنظیم کنید، یا ایمیج‌ها را
+   جای دیگری با `docker save` ذخیره و روی سرور با `docker load` بارگذاری کنید.
+
+2. **wheelهای پایتون از آینهٔ محلی PyPI.**
+
+   ```bash
+   PIP_INDEX_URL=https://pypi.mirror.example/simple
+   PIP_TRUSTED_HOST=pypi.mirror.example   # فقط برای آینهٔ HTTP ساده
+   ```
+
+3. **کاملاً آفلاین.** روی هر سیستمی که به PyPI دسترسی دارد:
+
+   ```bash
+   python scripts/download_wheelhouse.py              # سرور linux/amd64
+   python scripts/download_wheelhouse.py --arch arm64 # سرور linux/arm64
+   ```
+
+   مخزن را (همراه `docker/wheelhouse/*.whl`) به سرور منتقل کنید. وقتی
+   wheelhouse پر باشد، ساخت با `pip --no-index` انجام می‌شود و برای
+   بسته‌های پایتون به شبکه نیازی ندارد.
+
+## پرداخت روی میزبان استاتیک (GitHub یا Cloudflare Pages)
+
+سایتی که روی Pages منتشر می‌شود سرور ندارد، پس runtime (پرداخت، وضعیت
+سفارش، پنل) باید روی مبدأ جداگانه‌ای اجرا شود؛ معمولاً یک VPS داخل ایران.
+این مجموعه را روی VPS اجرا کنید، سپس:
+
+- `public_base_url` مربوط به runtime را در `config.yaml` به نشانی VPS
+  بدهید (مثلاً `https://shop-api.example.ir`) و سایت را دوباره بسازید؛
+- `WG_SITE_ORIGIN` را مبدأ Pages بگذارید (مثلاً `https://you.github.io`)
+  تا مرورگر بتواند runtime را صدا بزند؛
+- برای VPS مقدارهای `WG_RUNTIME_ORIGIN`، `WG_ALLOWED_HOSTS` و `WG_HTTPS=True` را تنظیم کنید.

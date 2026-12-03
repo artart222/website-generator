@@ -154,7 +154,34 @@ else:
         }
     }
 
-AUTH_PASSWORD_VALIDATORS = []
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# Cache backs DRF throttling. Use a shared Redis cache when running more than
+# one worker process (RUNTIME_CACHE_URL=redis://host:6379/1); otherwise each
+# process keeps its own counters.
+RUNTIME_CACHE_URL = os.environ.get("RUNTIME_CACHE_URL", "")
+if RUNTIME_CACHE_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": RUNTIME_CACHE_URL,
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "wg-runtime",
+        }
+    }
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -167,11 +194,12 @@ MEDIA_URL = os.environ.get("RUNTIME_MEDIA_URL", "/media/")
 MEDIA_ROOT = os.environ.get("RUNTIME_MEDIA_ROOT", str(BASE_DIR / "media"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+_RENDERERS = ["rest_framework.renderers.JSONRenderer"]
+if DEBUG:
+    _RENDERERS.append("rest_framework.renderers.BrowsableAPIRenderer")
+
 REST_FRAMEWORK = {
-    "DEFAULT_RENDERER_CLASSES": [
-        "rest_framework.renderers.JSONRenderer",
-        "rest_framework.renderers.BrowsableAPIRenderer",
-    ],
+    "DEFAULT_RENDERER_CLASSES": _RENDERERS,
     "DEFAULT_PARSER_CLASSES": [
         "rest_framework.parsers.JSONParser",
         "rest_framework.parsers.FormParser",
@@ -184,6 +212,18 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    # Per-endpoint rate limits (views set ``throttle_scope``). Override with
+    # e.g. WG_THROTTLE_LOGIN=5/min. Requests over the limit get HTTP 429.
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "login": os.environ.get("WG_THROTTLE_LOGIN", "10/min"),
+        "checkout": os.environ.get("WG_THROTTLE_CHECKOUT", "30/min"),
+        "payment_callback": os.environ.get("WG_THROTTLE_PAYMENT_CALLBACK", "120/min"),
+        "order_status": os.environ.get("WG_THROTTLE_ORDER_STATUS", "120/min"),
+    },
+    # Number of trusted reverse proxies in front of the runtime, so throttling
+    # keys on the real client IP from X-Forwarded-For (None = use REMOTE_ADDR).
+    "NUM_PROXIES": int(os.environ["WG_NUM_PROXIES"]) if os.environ.get("WG_NUM_PROXIES") else None,
 }
 
 # JWT: staff obtain tokens via POST /token/obtain/ (username + password).
@@ -209,3 +249,22 @@ CELERY_BEAT_SCHEDULE = {
         "args": (100,),
     }
 }
+
+# Transport security. Applied automatically whenever DEBUG is off; each switch
+# can be overridden through the environment (e.g. an Iranian VPS that
+# terminates TLS on a reverse proxy sets DJANGO_SECURE_PROXY_SSL_HEADER=True).
+CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+if not DEBUG:
+    SECURE_SSL_REDIRECT = _env_flag("DJANGO_SECURE_SSL_REDIRECT", "True")
+    SESSION_COOKIE_SECURE = _env_flag("DJANGO_SESSION_COOKIE_SECURE", "True")
+    CSRF_COOKIE_SECURE = _env_flag("DJANGO_CSRF_COOKIE_SECURE", "True")
+    SESSION_COOKIE_HTTPONLY = True
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_flag("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "False")
+    SECURE_HSTS_PRELOAD = _env_flag("DJANGO_SECURE_HSTS_PRELOAD", "False")
+    if _env_flag("DJANGO_SECURE_PROXY_SSL_HEADER", "False"):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

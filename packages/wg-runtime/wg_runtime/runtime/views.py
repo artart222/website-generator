@@ -12,6 +12,7 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .auth import IsStaffUser, PUBLIC_STOREFRONT
 from .integrations import (  # pylint: disable=no-name-in-module
@@ -33,6 +34,16 @@ from .serializers import (
 
 def _request_base_url(request: Request) -> str:
     return request.build_absolute_uri("/").rstrip("/")
+
+
+class ThrottledTokenObtainPairView(TokenObtainPairView):
+    """JWT login, rate-limited per client IP to slow down password guessing."""
+
+    throttle_scope = "login"
+
+
+class ThrottledTokenRefreshView(TokenRefreshView):
+    throttle_scope = "login"
 
 
 def _callback_signature_is_valid(order_id: str, status: str, reference: str, signature: str) -> bool:
@@ -69,6 +80,7 @@ def _callback_is_trusted(
 @method_decorator(csrf_exempt, name="dispatch")
 class CheckoutSessionAPIView(APIView):
     permission_classes = PUBLIC_STOREFRONT
+    throttle_scope = "checkout"
 
     def post(self, request: Request) -> Response:
         serializer = CheckoutSessionInputSerializer(data=request.data)
@@ -107,6 +119,7 @@ class PaymentCallbackAPIView(APIView):
     """
 
     permission_classes = PUBLIC_STOREFRONT
+    throttle_scope = "payment_callback"
 
     def get(self, request: Request) -> HttpResponseRedirect:
         order_id = str(request.query_params.get("order_id", ""))
@@ -201,6 +214,7 @@ def _browser_redirect(order: Order, *, error: str = "") -> HttpResponseRedirect:
 
 class PublicOrderStatusAPIView(APIView):
     permission_classes = PUBLIC_STOREFRONT
+    throttle_scope = "order_status"
 
     def get(self, request: Request, order_id: str) -> Response:
         order = get_object_or_404(Order, order_id=order_id)

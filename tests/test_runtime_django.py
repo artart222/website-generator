@@ -577,3 +577,91 @@ def test_callback_redirect_falls_back_when_stored_url_is_no_longer_allowed(setti
     redirect = client.get("/payments/callback", {"order_id": order_id})
     assert redirect.url.startswith(f"/orders/{order_id}?")
     assert Order.objects.get(order_id=order_id).status == "pending_payment"
+
+
+def test_login_is_rate_limited(settings, staff_user):
+    from rest_framework.settings import api_settings
+    from rest_framework.throttling import ScopedRateThrottle
+
+    rates = {**api_settings.DEFAULT_THROTTLE_RATES, "login": "3/min"}
+    original = ScopedRateThrottle.THROTTLE_RATES
+    ScopedRateThrottle.THROTTLE_RATES = rates
+    try:
+        client = Client()
+        codes = [
+            client.post(
+                "/token/obtain/",
+                data=json.dumps({"username": "staff", "password": "wrong"}),
+                content_type="application/json",
+            ).status_code
+            for _ in range(4)
+        ]
+    finally:
+        ScopedRateThrottle.THROTTLE_RATES = original
+    assert codes[:3] == [401, 401, 401]
+    assert codes[3] == 429
+
+
+@pytest.mark.parametrize(
+    "view_path, scope",
+    [
+        ("wg_runtime.runtime.views.CheckoutSessionAPIView", "checkout"),
+        ("wg_runtime.runtime.views.PaymentCallbackAPIView", "payment_callback"),
+        ("wg_runtime.runtime.views.PublicOrderStatusAPIView", "order_status"),
+        ("wg_runtime.runtime.views.ThrottledTokenObtainPairView", "login"),
+    ],
+)
+def test_public_endpoints_have_throttle_scopes(view_path, scope):
+    from django.utils.module_loading import import_string
+    from rest_framework.settings import api_settings
+
+    view = import_string(view_path)
+    assert view.throttle_scope == scope
+    assert scope in api_settings.DEFAULT_THROTTLE_RATES
+
+
+def test_password_validators_reject_weak_passwords():
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+
+    for weak in ["123456", "password", "short1"]:
+        with pytest.raises(ValidationError):
+            validate_password(weak)
+    validate_password("correct-horse-battery-staple-42")
+
+
+def test_production_settings_enable_transport_security():
+    import os
+    import subprocess
+    import sys
+
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("DJANGO_", "WG_", "PYTEST_"))
+    }
+    env.update(
+        {
+            "DJANGO_DEBUG": "False",
+            "DJANGO_SECRET_KEY": "k" * 50,
+            "WG_PAYMENT_CALLBACK_SECRET": "s" * 40,
+        }
+    )
+    code = (
+        "import json, wg_runtime.settings as s;"
+        "print(json.dumps({k: getattr(s, k) for k in ["
+        "'SECURE_SSL_REDIRECT','SESSION_COOKIE_SECURE','CSRF_COOKIE_SECURE',"
+        "'SECURE_HSTS_SECONDS','AUTH_PASSWORD_VALIDATORS']}));"
+        "print(json.dumps(s.REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES']))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True
+    )
+    values_line, renderers_line = result.stdout.strip().splitlines()
+    values = json.loads(values_line)
+    assert values["SECURE_SSL_REDIRECT"] is True
+    assert values["SESSION_COOKIE_SECURE"] is True
+    assert values["CSRF_COOKIE_SECURE"] is True
+    assert values["SECURE_HSTS_SECONDS"] >= 31536000
+    assert len(values["AUTH_PASSWORD_VALIDATORS"]) >= 4
+    assert json.loads(renderers_line) == ["rest_framework.renderers.JSONRenderer"]

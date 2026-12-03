@@ -43,7 +43,7 @@ from core.site import Site
 from utils.fs_manager import FileSystemManager
 
 from .base_plugin import BasePlugin
-from .collection_indexer import render_page_list
+from .collection_indexer import hooks_from, render_page_list
 
 TAXONOMIES = {
     "tags": {"attribute": "tags", "title_key": "taxonomy.tag_title", "index_key": "taxonomy.tags"},
@@ -129,7 +129,7 @@ class TaxonomyPlugin(BasePlugin):
                         title=title,
                         page_type=f"{name}-term",
                         layout="collection",
-                        content_html=render_page_list(pages_on_page, config, translator)
+                        content_html=render_page_list(pages_on_page, config, translator, hooks_from(kwargs))
                         + render_pagination(pagination, translator, config),
                         output_path=numbered_output_path(first_output, number),
                     )

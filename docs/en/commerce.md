@@ -33,7 +33,9 @@ the same as before. With it enabled:
 
 - product pages get `page_price`, `page_compare_price`,
   `page_price_display`, `page_compare_price_display`, `page_currency` and
-  `page_availability_label` (from the product's front matter or model).
+  `page_availability_label` (from the product's front matter or model);
+- collection, tag and category listings show the price, the stock label
+  and a "Buy now" link on product cards.
 
 ## Run the runtime locally
 

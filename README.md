@@ -158,6 +158,8 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
 - Product price, currency and stock template keys (`page_price`,
   `page_currency`, `page_availability_label`, ...) are added by the
   `wg-commerce` plugin, not by `wg-core`.
+- Prices and the "Buy now" link on listing cards come from the same plugin
+  through the `collection_card` hook.
 
 ## Runtime Support
 

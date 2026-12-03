@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from html import escape
 from pathlib import Path
+from typing import Any
 
 from core.config import Config
 from core.i18n import Translator, build_translator, translator_from_config
 from core.l10n import (
     LocaleSettings,
-    format_money,
     locale_settings_from_config,
     slug_style_from_config,
 )
@@ -25,30 +25,47 @@ from core.page import Page
 from core.routing import build_output_path
 from core.site import Site
 from utils.fs_manager import FileSystemManager
+from wg_contracts.hooks import LifecycleEvent
 
 from .base_plugin import BasePlugin
 
-COMMERCE_EXTENSION = "wg-commerce"
+
+def hooks_from(kwargs: dict[str, Any]) -> Any:
+    """The build's hook bus from a plugin hook's keyword arguments, if any."""
+    return getattr(kwargs.get("project"), "hooks", None)
 
 
-def is_commerce_enabled(config: Config) -> bool:
-    """True when the commerce extension is enabled for this site."""
-    enabled = config.get("extensions.enabled", []) or []
-    return isinstance(enabled, list) and COMMERCE_EXTENSION in enabled
+def card_extras(
+    hooks: Any, page: Page, config: Config, locale: LocaleSettings, translator: Translator
+) -> tuple[str, str]:
+    """``meta`` and ``actions`` HTML that extensions add to one listing card.
+
+    Core cards only have a title, a summary and a details link; extensions
+    (a shop extension, for example) add their own badges and buttons through
+    the ``collection_card`` collect event.
+    """
+    if hooks is None:
+        return "", ""
+    meta: list[str] = []
+    actions: list[str] = []
+    for extra in hooks.collect(
+        LifecycleEvent.COLLECTION_CARD, page=page, config=config, locale=locale, translator=translator
+    ):
+        if isinstance(extra, dict):
+            meta.append(str(extra.get("meta") or ""))
+            actions.append(str(extra.get("actions") or ""))
+    return "".join(meta), "".join(actions)
 
 
-def is_product_page(page: Page) -> bool:
-    return page.model_name == "product" or page.page_type == "product"
-
-
-def render_page_list(pages: list[Page], config: Config, translator: Translator) -> str:
+def render_page_list(
+    pages: list[Page], config: Config, translator: Translator, hooks: Any = None
+) -> str:
     """The ``<ul>`` of page cards used by collection, tag and category listings."""
     plugin = CollectionIndexerPlugin()
-    commerce_enabled = is_commerce_enabled(config)
     locale = locale_settings_from_config(config)
     items = "\n".join(
         plugin._render_collection_item(
-            p, commerce_enabled=commerce_enabled, locale=locale, translator=translator
+            p, translator=translator, extras=card_extras(hooks, p, config, locale, translator)
         )
         for p in pages
     )
@@ -112,7 +129,7 @@ class CollectionIndexerPlugin(BasePlugin):
             title = index_cfg.get("title", f"{name.title()} Index")
             for number, pages_on_page in enumerate(chunks, start=1):
                 pagination = Pagination(number=number, total=len(chunks), urls=urls)
-                html_list = render_page_list(pages_on_page, config, translator)
+                html_list = render_page_list(pages_on_page, config, translator, hooks_from(kwargs))
                 index_page = make_generated_page(
                     config=config,
                     fs_manager=fs_manager,
@@ -148,31 +165,21 @@ class CollectionIndexerPlugin(BasePlugin):
         self,
         page: Page,
         *,
-        commerce_enabled: bool = False,
-        locale: LocaleSettings | None = None,
         translator: Translator | None = None,
+        extras: tuple[str, str] = ("", ""),
     ) -> str:
         translate = translator or build_translator("en", [])
         # Every interpolated value is escaped: titles, summaries and metadata
-        # come from content files and must not inject markup.
+        # come from content files and must not inject markup. ``extras`` come
+        # from extension hooks, which escape their own values.
+        extra_meta, extra_actions = extras
         summary_html = f"<p>{escape(page.summary)}</p>" if page.summary else ""
-        meta_html = (
-            self._render_collection_meta(page, locale or LocaleSettings())
-            if commerce_enabled
-            else ""
-        )
         details_url = escape(page.get_root_rel_url())
-        buy_html = ""
-        if commerce_enabled and is_product_page(page):
-            buy_html = (
-                "<a class='collection-index__action collection-index__action--secondary' "
-                f"href='{details_url}#purchase-panel'>{escape(translate('commerce.buy_now'))}</a>"
-            )
         actions_html = (
             "<div class='collection-index__actions'>"
             f"<a class='collection-index__action' href='{details_url}'>"
             f"{escape(translate('collection.view_details'))}</a>"
-            f"{buy_html}"
+            f"{extra_actions}"
             "</div>"
         )
 
@@ -181,32 +188,8 @@ class CollectionIndexerPlugin(BasePlugin):
             "<article>"
             f"<a href='{details_url}'>{escape(page.title)}</a>"
             f"{summary_html}"
-            f"{meta_html}"
+            f"{extra_meta}"
             f"{actions_html}"
             "</article>"
             "</li>"
         )
-
-    def _render_collection_meta(self, page: Page, locale: LocaleSettings) -> str:
-        meta_parts: list[str] = []
-        price = page.metadata.get("price")
-        currency = str(page.metadata.get("currency", "")).strip().upper()
-        availability = str(page.metadata.get("availability", "")).strip()
-
-        price_text = format_money(price, currency, locale) if price not in (None, "") else ""
-        if price_text:
-            meta_parts.append(
-                f"<span class='collection-index__price'>{escape(price_text)}</span>"
-            )
-
-        if availability:
-            availability_label = availability.replace("_", " ")
-            meta_parts.append(
-                "<span class='collection-index__availability'>"
-                f"{escape(availability_label)}</span>"
-            )
-
-        if not meta_parts:
-            return ""
-
-        return f"<div class='collection-index__meta'>{''.join(meta_parts)}</div>"

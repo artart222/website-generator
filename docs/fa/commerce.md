@@ -33,7 +33,9 @@ availability: in_stock
 
 - صفحه‌های محصول کلیدهای `page_price`، `page_compare_price`،
   `page_price_display`، `page_compare_price_display`، `page_currency` و
-  `page_availability_label` را می‌گیرند (از front matter یا مدل محصول).
+  `page_availability_label` را می‌گیرند (از front matter یا مدل محصول)؛
+- فهرست‌های مجموعه، برچسب و دسته روی کارت محصول قیمت، وضعیت موجودی و پیوند
+  «خرید» را نشان می‌دهند.
 
 ## اجرای runtime به‌صورت محلی
 

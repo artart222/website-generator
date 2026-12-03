@@ -203,7 +203,8 @@ summary: Static product page.
         )
 
         config = Config()
-        # Prices and "Buy now" on the index are commerce UI (Phase 1.3).
+        # Prices and "Buy now" on the index come from the wg-commerce plugin
+        # through the collection_card hook (Phase 4a, 4.2).
         config.settings["extensions"]["enabled"] = ["wg-commerce", "CollectionIndexerPlugin"]
         config.settings["build"]["output_directory"] = str(temp_path / "output")
         config.settings["content"]["collections"] = {
@@ -231,6 +232,7 @@ summary: Static product page.
             site=project.site,
             config=project.config,
             fs_manager=project.fs_manager,
+            project=project,
         )
 
         index_page = project.site.get_collection_index_page("shop")

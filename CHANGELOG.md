@@ -229,6 +229,14 @@ All notable changes to this project are documented here. The format follows
   sites without it carry no shop keys. `format_price_display` moved from
   `core.presentation` to `wg_commerce.presentation`.
 
+- Commerce decoupling (4.2): the collection indexer in `wg-core` no longer
+  renders prices, stock or the "Buy now" link. A new `collection_card`
+  collect event lets extensions add `meta` and `actions` HTML to listing
+  cards; the `wg-commerce` plugin uses it for prices, stock and "Buy now" in
+  collection, tag and category listings (same markup as before).
+  `plugins.collection_indexer.is_commerce_enabled` and `is_product_page`
+  were removed from core.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

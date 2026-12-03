@@ -34,6 +34,10 @@ class LifecycleEvent(str, Enum):
     MODIFY_TEMPLATE_CONTEXT = "modify_template_context"
     INJECT_CSS = "inject_css"
     INJECT_JS = "inject_js"
+    # Extra HTML for one card in a collection/tag/category listing. Hooks get
+    # ``page``, ``locale`` and ``translator`` and return a dict with optional
+    # ``meta`` and ``actions`` HTML strings (already escaped).
+    COLLECTION_CARD = "collection_card"
 
 
 COLLECT_EVENTS = frozenset(
@@ -42,6 +46,7 @@ COLLECT_EVENTS = frozenset(
         LifecycleEvent.MODIFY_TEMPLATE_CONTEXT.value,
         LifecycleEvent.INJECT_CSS.value,
         LifecycleEvent.INJECT_JS.value,
+        LifecycleEvent.COLLECTION_CARD.value,
     }
 )
 

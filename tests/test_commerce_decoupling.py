@@ -106,3 +106,54 @@ def test_cli_does_not_import_commerce_or_runtime_at_module_level():
     text = Path(REPO_ROOT / "cli.py").read_text(encoding="utf-8")
     top = text.split("\ndef ", 1)[0]
     assert "wg_commerce" not in top.replace('"wg_runtime.mock_server"', "")
+
+
+# -- 4.2: "Buy now" and prices on listing cards -----------------------------
+
+
+def _shop_with_index(enabled: list[str]) -> dict:
+    config = _shop_config(enabled)
+    config["content"]["collections"]["shop"]["index"] = {
+        "enabled": True,
+        "layout": "collection",
+        "title": "Shop",
+        "output_path": "shop/index.html",
+    }
+    return config
+
+
+def test_core_indexer_has_no_commerce_code():
+    source = (CORE / "plugins" / "collection_indexer.py").read_text(encoding="utf-8")
+    for needle in ("buy_now", "price", "currency", "availability", "wg-commerce", "purchase-panel"):
+        assert needle not in source, needle
+
+
+def test_listing_without_commerce_has_no_buy_button_or_price(tmp_path, monkeypatch):
+    root = make_site(
+        tmp_path / "site",
+        _shop_with_index(["CollectionIndexerPlugin", "TaxonomyPlugin"]),
+        _product_files(),
+    )
+    monkeypatch.chdir(root)
+    build_site(root)
+    html = read(root, "output/shop/index.html")
+    assert "Desk Lamp" in html
+    assert "purchase-panel" not in html
+    assert "collection-index__price" not in html
+
+
+def test_listing_with_commerce_has_price_and_buy_button(tmp_path, monkeypatch):
+    files = _product_files()
+    files["source/shop/lamp.md"] = files["source/shop/lamp.md"].replace("title:", "tags:\n- light\ntitle:")
+    root = make_site(
+        tmp_path / "site",
+        _shop_with_index(["wg-commerce", "CollectionIndexerPlugin", "TaxonomyPlugin"]),
+        files,
+    )
+    monkeypatch.chdir(root)
+    build_site(root)
+    for listing in ("output/shop/index.html", "output/tags/light/index.html"):
+        html = read(root, listing)
+        assert "collection-index__price" in html, listing
+        assert "#purchase-panel" in html, listing
+        assert "in stock" in html, listing

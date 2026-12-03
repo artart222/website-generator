@@ -366,6 +366,9 @@ Supported hook methods:
 13. `modify_template_context`
 14. `inject_css`
 15. `inject_js`
+16. `collection_card` (collect): return `{"meta": html, "actions": html}` to add
+    badges or buttons to a page's card in collection, tag and category listings
+    (the `wg-commerce` plugin adds prices and "Buy now" this way)
 
 Behavior notes:
 

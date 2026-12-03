@@ -13,6 +13,7 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
+from processor.base_processor import ContentProcessor
 from processor.factory import _PROCESSOR_MAP, create_content_processor
 
 from .build_context import BuildContext
@@ -185,6 +186,7 @@ class ContentDiscoverer:
         )
 
         seen_paths: set[Path] = set()
+        processors: dict[str, ContentProcessor] = {}
         for name, cfg, collection_path in collection_items:
             collection_type = str(cfg.get("type", "")).strip()
             if collection_type == "runtime_catalog":
@@ -195,7 +197,8 @@ class ContentDiscoverer:
                 self.logger.warning("Collection path does not exist: %s", collection_path)
                 continue
 
-            page_filepaths = ctx.fs_manager.list_files(collection_path, recursive=True)
+            # Sorted so the page order is the same on every file system.
+            page_filepaths = sorted(ctx.fs_manager.list_files(collection_path, recursive=True))
             for path in page_filepaths:
                 if path in seen_paths:
                     continue
@@ -218,7 +221,11 @@ class ContentDiscoverer:
                     page=page,
                 )
 
-                processor = create_content_processor(ext)
+                # One processor (and Markdown converter) per file type per
+                # build; MarkdownProcessor resets its state for each page.
+                processor = processors.get(ext)
+                if processor is None:
+                    processor = processors[ext] = create_content_processor(ext)
                 page.load(processor)
                 apply_collection_defaults(page, cfg)
 
@@ -250,7 +257,8 @@ class ContentDiscoverer:
             self.logger.warning("Source directory does not exist: %s", content_path)
             return
 
-        page_filepaths = ctx.fs_manager.list_files(content_path, recursive=True)
+        page_filepaths = sorted(ctx.fs_manager.list_files(content_path, recursive=True))
+        processors: dict[str, ContentProcessor] = {}
         for path in page_filepaths:
             ext = os.path.splitext(path)[1].lstrip(".").lower()
             if ext not in supported_extensions:
@@ -265,7 +273,9 @@ class ContentDiscoverer:
                 page=page,
             )
 
-            processor = create_content_processor(ext)
+            processor = processors.get(ext)
+            if processor is None:
+                processor = processors[ext] = create_content_processor(ext)
             page.load(processor)
             if page.draft:
                 continue

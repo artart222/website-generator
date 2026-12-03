@@ -76,10 +76,17 @@ All notable changes to this project are documented here. The format follows
 - Listings with several entries on the same date are ordered by title
   (then path) instead of file-system order, which differed between
   operating systems.
+- Faster builds: `runtime/manifest.json` is written once per build instead
+  of once per page (`RuntimeManager.get_context()` no longer writes files),
+  the shared template context is built once per render pass, and one
+  Markdown converter is reused per build. Content files are read in sorted
+  order.
 - ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ### Fixed
 
+- The Markdown processor no longer carries front matter from one page into
+  the next page when it is reused.
 - `wg runtime mock` (the stdlib development server) now follows the real
   runtime's threat model: prices come from the catalog by SKU, quantities are
   bounded, redirect URLs must match the allow-list, the demo payment callback

@@ -186,24 +186,15 @@ class RuntimeManager:
         return snapshot_data, output_path
 
     def get_context(self) -> dict[str, Any]:
+        """Template context for the runtime. Pure: writes nothing.
+
+        ``runtime/manifest.json`` is written once per build by
+        :meth:`emit_manifest`, not once per rendered page.
+        """
         configured_targets = self.config.get("runtime.targets", [])
         if not isinstance(configured_targets, list):
             configured_targets = []
         public_manifest = self.build_public_config()
-        output_dir = Path(
-            self.config.get("build.output_directory", self.config.get("output_directory"))
-        )
-        runtime_output_dir = output_dir / "runtime"
-        self.fs_manager.create_directory(runtime_output_dir)
-        manifest_json = json.dumps(
-            public_manifest,
-            ensure_ascii=False,
-            indent=2,
-            sort_keys=True,
-        )
-        self.fs_manager.write_file(runtime_output_dir / "manifest.json", manifest_json)
-        self.fs_manager.write_file(runtime_output_dir / "public-config.json", manifest_json)
-
         has_targets = bool(public_manifest.get("targets")) or bool(configured_targets)
         return {
             "runtime": {
@@ -220,4 +211,19 @@ class RuntimeManager:
         }
 
     def emit_manifest(self) -> dict[str, Any]:
+        """Write ``runtime/manifest.json`` and ``public-config.json`` (once per build)."""
+        public_manifest = self.build_public_config()
+        output_dir = Path(
+            self.config.get("build.output_directory", self.config.get("output_directory"))
+        )
+        runtime_output_dir = output_dir / "runtime"
+        self.fs_manager.create_directory(runtime_output_dir)
+        manifest_json = json.dumps(
+            public_manifest,
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+        self.fs_manager.write_file(runtime_output_dir / "manifest.json", manifest_json)
+        self.fs_manager.write_file(runtime_output_dir / "public-config.json", manifest_json)
         return self.get_context()

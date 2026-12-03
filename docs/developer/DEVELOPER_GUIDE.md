@@ -243,6 +243,15 @@ Important page attributes:
 
 Templates receive context assembled by `Project._build_page_context` and `Page.get_context`.
 
+`PageContextBuilder` (`core/rendering.py`) computes the parts that are the
+same for every page (theme stylesheets and tokens, frontend, runtime and
+extension context, locale settings, translator, feed links) once per render
+pass and copies them into each page's context. `RuntimeManager.get_context()`
+is pure; `runtime/manifest.json` and `public-config.json` are written once
+per build by `RuntimeManager.emit_manifest()` (the `emit_runtime_manifest`
+step). Discovery reuses one content processor per file type per build and
+reads collection files in sorted order.
+
 Important template keys:
 
 1. `content`

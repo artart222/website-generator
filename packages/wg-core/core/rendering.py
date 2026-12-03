@@ -9,6 +9,7 @@ rendered against that single context and then attached to it.
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from .build_context import BuildContext
 from .errors import BuildError, TemplateError
@@ -23,25 +24,50 @@ class PageContextBuilder:
 
     def __init__(self, ctx: BuildContext) -> None:
         self.ctx = ctx
+        self._shared: dict[str, Any] | None = None
+
+    def reset(self) -> None:
+        """Forget the per-build shared context (called at the start of each render pass)."""
+        self._shared = None
+
+    def _shared_context(self) -> dict[str, Any]:
+        """Context parts that are the same for every page, computed once per build."""
+        if self._shared is None:
+            ctx = self.ctx
+            translator = ctx.theme_manager.get_translator()
+            self._shared = {
+                "stylesheets": ctx.theme_manager.get_stylesheets(),
+                "scripts": ctx.theme_manager.get_scripts(),
+                "theme_context": ctx.theme_manager.get_theme_context(),
+                "frontend_context": ctx.frontend_manager.get_context(),
+                "runtime_context": ctx.runtime_manager.get_context(),
+                "extensions_context": ctx.extension_manager.get_context(),
+                "base_path": base_path_from_config(ctx.config),
+                "locale": locale_settings_from_config(ctx.config).as_context(),
+                "translator": translator,
+                "feed_links": feed_links(ctx.config, translator),
+            }
+        return self._shared
 
     def build(self, page: Page, header: str, navigation_items: list[dict]) -> dict:
         ctx = self.ctx
-        stylesheets = ctx.theme_manager.get_stylesheets()
-        scripts = ctx.theme_manager.get_scripts()
+        shared = self._shared_context()
+        stylesheets = list(shared["stylesheets"])
+        scripts = list(shared["scripts"])
         layout_options = ctx.theme_manager.get_layout_options(page)
-        theme_context = ctx.theme_manager.get_theme_context()
+        theme_context = shared["theme_context"]
 
         self._collect_injected_assets(page, "inject_css", stylesheets)
         self._collect_injected_assets(page, "inject_js", scripts)
 
-        frontend_context = ctx.frontend_manager.get_context()
-        runtime_context = ctx.runtime_manager.get_context()
-        extensions_context = ctx.extension_manager.get_context()
+        frontend_context = shared["frontend_context"]
+        runtime_context = shared["runtime_context"]
+        extensions_context = shared["extensions_context"]
         bootstrap_script = frontend_context.get("frontend", {}).get("bootstrap_script", "")
         if bootstrap_script and bootstrap_script not in scripts:
             scripts.append(bootstrap_script)
 
-        base_path = base_path_from_config(ctx.config)
+        base_path = shared["base_path"]
         stylesheets = [with_base_path(url, base_path) for url in stylesheets]
         scripts = [with_base_path(url, base_path) for url in scripts]
 
@@ -59,9 +85,9 @@ class PageContextBuilder:
         )
 
         context["site_base_path"] = base_path
-        context.update(locale_settings_from_config(ctx.config).as_context())
-        context["wg_translator"] = ctx.theme_manager.get_translator()
-        context["feed_links"] = feed_links(ctx.config, context["wg_translator"])
+        context.update(shared["locale"])
+        context["wg_translator"] = shared["translator"]
+        context["feed_links"] = list(shared["feed_links"])
         context["site_base_url"] = str(ctx.config.get("site.base_url", "") or "")
         context["page_image"] = with_base_path(context.get("page_image", ""), base_path)
         if base_path and not page.is_generated:
@@ -185,6 +211,7 @@ class PageRenderer:
     def render_all(self) -> None:
         ctx = self.ctx
         self.logger.info("Rendering pages...")
+        self.context_builder.reset()
         navigation_items = ctx.site.build_navigation()
         header = ctx.site.populate_header()
 

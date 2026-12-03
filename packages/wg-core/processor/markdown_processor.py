@@ -47,6 +47,7 @@ class MarkdownProcessor(ContentProcessor):
         try:
             markdown_body = raw_content
             self.front_matter = {}
+            self.meta = {}
             markdown_body, self.front_matter = self._extract_front_matter(raw_content)
 
             # The reset() method clears metadata from the previous run

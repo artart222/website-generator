@@ -24,8 +24,12 @@ def allowed_redirect_hosts() -> set[str]:
     }
 
 
-def is_allowed_redirect_url(url: str) -> bool:
-    """True for an absolute http(s) URL whose host is allow-listed."""
+def is_allowed_redirect_url(url: str, hosts: set[str] | None = None) -> bool:
+    """True for an absolute http(s) URL whose host is allow-listed.
+
+    ``hosts`` overrides ``settings.WG_ALLOWED_REDIRECT_HOSTS`` (used by the
+    stand-alone mock runtime, which runs without Django settings).
+    """
     if not url:
         return False
     try:
@@ -37,7 +41,7 @@ def is_allowed_redirect_url(url: str) -> bool:
         return False
     if parts.username or parts.password:
         return False
-    for allowed in allowed_redirect_hosts():
+    for allowed in hosts if hosts is not None else allowed_redirect_hosts():
         if allowed.startswith("."):
             if hostname == allowed[1:] or hostname.endswith(allowed):
                 return True

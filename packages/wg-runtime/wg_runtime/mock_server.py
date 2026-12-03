@@ -2,17 +2,22 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from copy import deepcopy
+from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
+import hmac
 import json
 import logging
 from pathlib import Path
+import secrets
 from threading import Lock, Thread
 from typing import Any
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, quote, urlencode, urlparse, urlunparse
 
 from html import escape
 
+from wg_runtime.runtime.redirects import is_allowed_redirect_url
 from wg_runtime.runtime.integrations.registry import (
     build_adapter_registry_for_providers,
     load_integrations_from_yaml_path,
@@ -20,6 +25,34 @@ from wg_runtime.runtime.integrations.registry import (
 )
 
 logger = logging.getLogger(__name__)
+
+MAX_QUANTITY = 100
+MAX_LINES = 50
+CLIENT_PRICING_FIELDS = frozenset(
+    {"price", "unit_price", "amount", "subtotal", "subtotal_amount", "tax", "tax_amount",
+     "shipping", "shipping_amount", "total", "total_amount"}
+)
+
+
+class CheckoutRejected(Exception):
+    """The checkout request violates the (dev mock) threat model -> HTTP 400."""
+
+    def __init__(self, detail: dict[str, str]) -> None:
+        super().__init__(str(detail))
+        self.detail = detail
+
+
+def _read_front_matter(path: Path) -> dict[str, Any]:
+    import yaml
+
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---"):
+        return {}
+    try:
+        meta = yaml.safe_load(text.split("---", 2)[1]) or {}
+    except (yaml.YAMLError, IndexError):
+        return {}
+    return meta if isinstance(meta, dict) else {}
 
 
 def _iso_now() -> str:
@@ -83,6 +116,9 @@ class RuntimeContext:
         self.adapter_name = str(self.provider_config.get("adapter", ""))
         adapter_cls = self.adapter_registry.get(self.adapter_name)
         self.adapter = adapter_cls() if adapter_cls is not None else None
+        # Per-process secret: only the mock gateway page can sign callbacks.
+        self.callback_secret = secrets.token_bytes(32)
+        self.catalog = self._load_catalog()
 
     def _resolve_runtime_target(self) -> dict[str, Any]:
         runtime_cfg = self.raw_config.get("runtime", {})
@@ -112,36 +148,150 @@ class RuntimeContext:
         store_config["gateway_url"] = f"{self.public_base_url}/gateway/mock"
         return store_config
 
-    def create_checkout_session(self, order_input: dict[str, Any], order_store: MockOrderStore) -> dict[str, Any]:
-        try:
-            quantity = int(order_input.get("quantity", 1) or 1)
-        except (TypeError, ValueError):
-            quantity = 1
+    # -- catalog / policy ---------------------------------------------------
 
+    def _load_catalog(self) -> dict[str, dict[str, Any]]:
+        """SKU -> {title, price, currency} from the dev mock's OWN product data.
+
+        Sources: ``runtime.mock_catalog`` (inline list) and the Markdown
+        front matter of product collections in the config (variants may carry
+        their own ``sku``/``price``). Client-sent prices are never used.
+        """
+        catalog: dict[str, dict[str, Any]] = {}
+
+        def add(sku: Any, title: Any, price: Any, currency: Any, label: Any = "") -> None:
+            sku = str(sku or "").strip()
+            try:
+                amount = Decimal(str(price))
+            except (InvalidOperation, ValueError):
+                return
+            if sku and amount >= 0:
+                name = f"{title} - {label}" if label else str(title)
+                catalog[sku] = {
+                    "title": name,
+                    "price": amount,
+                    "currency": str(currency or "IRR"),
+                }
+
+        runtime_cfg = self.raw_config.get("runtime", {})
+        inline = runtime_cfg.get("mock_catalog", []) if isinstance(runtime_cfg, dict) else []
+        for item in inline if isinstance(inline, list) else []:
+            if isinstance(item, dict):
+                add(item.get("sku"), item.get("title", item.get("sku")), item.get("price"), item.get("currency"))
+
+        base_dir = Path(self.config_path).resolve().parent
+        content = self.raw_config.get("content", {})
+        collections = content.get("collections", {}) if isinstance(content, dict) else {}
+        for cfg in collections.values() if isinstance(collections, dict) else []:
+            if not isinstance(cfg, dict) or cfg.get("type") != "product" or not cfg.get("path"):
+                continue
+            for md_file in sorted((base_dir / str(cfg["path"])).glob("*.md")):
+                meta = _read_front_matter(md_file)
+                title = meta.get("title", md_file.stem)
+                currency = meta.get("currency", "IRR")
+                variants = meta.get("variants") or []
+                for variant in variants if isinstance(variants, list) else []:
+                    if isinstance(variant, dict):
+                        add(
+                            variant.get("sku"), title,
+                            variant.get("price", meta.get("price")), currency, variant.get("label", ""),
+                        )
+                add(meta.get("sku"), title, meta.get("price"), currency)
+        return catalog
+
+    def _allowed_redirect_hosts(self) -> set[str]:
+        hosts = {"localhost", "127.0.0.1"}
+        for url in (self.site_base_url, self.public_base_url):
+            host = urlparse(url).hostname
+            if host:
+                hosts.add(host.lower())
+        runtime_cfg = self.raw_config.get("runtime", {})
+        extra = runtime_cfg.get("mock_allowed_redirect_hosts", []) if isinstance(runtime_cfg, dict) else []
+        hosts.update(str(h).strip().lower() for h in extra if str(h).strip()) if isinstance(extra, list) else None
+        return hosts
+
+    def sign(self, order_id: str, status: str, reference: str) -> str:
+        message = f"{order_id}:{status}:{reference}".encode()
+        return hmac.new(self.callback_secret, message, hashlib.sha256).hexdigest()
+
+    def signature_is_valid(self, order_id: str, status: str, reference: str, signature: str) -> bool:
+        return hmac.compare_digest(self.sign(order_id, status, reference), str(signature or ""))
+
+    def create_checkout_session(
+        self, order_input: dict[str, Any], order_store: MockOrderStore
+    ) -> dict[str, Any]:
+        """Create an order from ``lines: [{sku, quantity}]`` (or flat sku/quantity).
+
+        Raises :class:`CheckoutRejected` for forged prices, bad quantities,
+        unknown SKUs and redirect URLs outside the allow-list.
+        """
+        forbidden = sorted(CLIENT_PRICING_FIELDS.intersection(order_input))
+        if forbidden:
+            raise CheckoutRejected({f: "Prices are computed by the server." for f in forbidden})
+
+        raw_lines = order_input.get("lines")
+        if raw_lines is None:
+            raw_lines = [{"sku": order_input.get("sku"), "quantity": order_input.get("quantity", 1)}]
+        if not isinstance(raw_lines, list) or not raw_lines or len(raw_lines) > MAX_LINES:
+            raise CheckoutRejected({"lines": f"Provide 1 to {MAX_LINES} lines."})
+
+        quantities: dict[str, int] = {}
+        for raw in raw_lines:
+            if not isinstance(raw, dict):
+                raise CheckoutRejected({"lines": "Each line must be an object."})
+            bad = sorted((CLIENT_PRICING_FIELDS & set(raw)) | (set(raw) - {"sku", "quantity"}))
+            if bad:
+                raise CheckoutRejected({f: "Not accepted; send only sku and quantity." for f in bad})
+            sku = str(raw.get("sku") or "").strip()
+            quantity = raw.get("quantity", 1)
+            if not sku:
+                raise CheckoutRejected({"sku": "Required."})
+            if isinstance(quantity, bool) or not isinstance(quantity, int) or not 1 <= quantity <= MAX_QUANTITY:
+                raise CheckoutRejected({"quantity": f"Must be an integer from 1 to {MAX_QUANTITY}."})
+            quantities[sku] = quantities.get(sku, 0) + quantity
+            if quantities[sku] > MAX_QUANTITY:
+                raise CheckoutRejected({"quantity": f"Total per SKU is limited to {MAX_QUANTITY}."})
+
+        unknown = sorted(sku for sku in quantities if sku not in self.catalog)
+        if unknown:
+            raise CheckoutRejected({"sku": "Unknown SKU(s): " + ", ".join(unknown)})
+        currencies = {self.catalog[sku]["currency"] for sku in quantities}
+        if len(currencies) != 1:
+            raise CheckoutRejected({"lines": "All lines must share one currency."})
+
+        urls: dict[str, str] = {}
+        hosts = self._allowed_redirect_hosts()
+        for key, default in (
+            ("success_url", f"{self.site_base_url}/order-confirmed/"),
+            ("failure_url", f"{self.site_base_url}/payment-not-completed/"),
+            ("status_url", f"{self.site_base_url}/order-status/"),
+        ):
+            value = str(order_input.get(key) or default)
+            if not is_allowed_redirect_url(value, hosts):
+                raise CheckoutRejected({key: "Host is not allowed (mock allow-list)."})
+            urls[key] = value
+
+        lines = [
+            {
+                "sku": sku,
+                "title": self.catalog[sku]["title"],
+                "quantity": qty,
+                "price": str(self.catalog[sku]["price"]),
+                "currency": self.catalog[sku]["currency"],
+            }
+            for sku, qty in quantities.items()
+        ]
+        total = sum((self.catalog[sku]["price"] * qty for sku, qty in quantities.items()), Decimal(0))
         order = order_store.create(
             {
-                "sku": str(order_input.get("sku", "")),
-                "title": str(order_input.get("title", "Product")),
-                "price": str(order_input.get("price", "")),
-                "currency": str(order_input.get("currency", "IRR")),
-                "quantity": quantity,
-                "variant_id": str(order_input.get("variant_id", "")),
-                "variant_label": str(order_input.get("variant_label", "")),
-                "success_url": str(
-                    order_input.get(
-                        "success_url", f"{self.site_base_url}/order-confirmed/"
-                    )
-                ),
-                "failure_url": str(
-                    order_input.get(
-                        "failure_url", f"{self.site_base_url}/payment-not-completed/"
-                    )
-                ),
-                "status_url": str(
-                    order_input.get(
-                        "status_url", f"{self.site_base_url}/order-status/"
-                    )
-                ),
+                "lines": lines,
+                "title": ", ".join(line["title"] for line in lines),
+                "sku": lines[0]["sku"],
+                "quantity": sum(line["quantity"] for line in lines),
+                "price": str(total),
+                "total_amount": str(total),
+                "currency": next(iter(currencies)),
+                **urls,
                 "provider": self.default_provider_name,
             }
         )
@@ -177,32 +327,25 @@ class RuntimeContext:
 
         callback_status = str(callback_input.get("status", "")).strip().lower()
         reference = str(callback_input.get("reference", "")).strip()
-        authority = reference if callback_status == "paid" else ""
+        signed = self.signature_is_valid(
+            order_id, callback_status, reference, str(callback_input.get("signature", ""))
+        )
+        # An unsigned/forged callback changes nothing (same as the real runtime).
+        if not signed:
+            return {**order, "ignored": True}
+        # Only pending orders move; a repeated or conflicting result is ignored.
+        if order.get("status") != "payment_pending":
+            return {**order, "ignored": True}
 
-        if self.adapter is not None:
-            verification = self.adapter.verify_callback(
-                {"authority": authority, **callback_input},
+        verified = callback_status == "paid"
+        verification: dict[str, Any] = {"verified": verified, "reference": reference}
+        if self.adapter is not None and callback_status == "paid":
+            result = self.adapter.verify_callback(
+                {"authority": reference, "reference": reference, "order_id": order_id},
                 self.get_store_config(),
             )
-            verification_meta = verification.get("metadata", {}) if isinstance(verification, dict) else {}
-            verified = bool(
-                verification.get("verified")
-                if isinstance(verification, dict)
-                else False
-            ) or bool(
-                verification_meta.get("verified")
-                if isinstance(verification_meta, dict)
-                else False
-            )
-            reference = str(
-                verification.get("reference", reference)
-                if isinstance(verification, dict)
-                else reference
-            )
-            if isinstance(verification, dict) and str(verification.get("status", "")).lower() == "error":
-                verified = False
-        else:
-            verified = callback_status == "paid"
+            meta = result.get("metadata", {}) if isinstance(result, dict) else {}
+            verified = bool(meta.get("verified")) and str(result.get("status", "")).lower() != "error"
             verification = {"verified": verified, "reference": reference}
 
         if callback_status == "paid" and verified:
@@ -213,10 +356,7 @@ class RuntimeContext:
             final_status = "failed"
 
         return order_store.update(
-            order_id,
-            status=final_status,
-            reference=reference,
-            verification=verification,
+            order_id, status=final_status, reference=reference, verification=verification
         )
 
     def get_public_order_status(
@@ -232,10 +372,10 @@ class RuntimeContext:
             "title": order.get("title", ""),
             "sku": order.get("sku", ""),
             "price": order.get("price", ""),
+            "total_amount": order.get("total_amount", ""),
+            "lines": order.get("lines", []),
             "currency": order.get("currency", ""),
             "quantity": order.get("quantity", 1),
-            "variant_id": order.get("variant_id", ""),
-            "variant_label": order.get("variant_label", ""),
             "provider": order.get("provider", self.default_provider_name),
             "updated_at": order.get("updated_at", ""),
         }
@@ -294,12 +434,13 @@ class MockRuntimeRequestHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/checkout/session":
             payload = self._read_json_body()
-            if not payload.get("sku"):
-                self._send_json(400, {"error": "missing_sku"})
+            try:
+                session = self.server.runtime_context.create_checkout_session(
+                    payload, self.server.order_store
+                )
+            except CheckoutRejected as exc:
+                self._send_json(400, {"error": "invalid_checkout", "detail": exc.detail})
                 return
-            session = self.server.runtime_context.create_checkout_session(
-                payload, self.server.order_store
-            )
             self._send_json(200, session)
             return
         self._send_json(404, {"error": "not_found"})
@@ -317,7 +458,17 @@ class MockRuntimeRequestHandler(BaseHTTPRequestHandler):
         safe_quantity = escape(str(order["quantity"]))
         safe_currency = escape(str(order["currency"]))
         safe_price = escape(str(order["price"]))
-        safe_variant = escape(str(order.get("variant_label") or "Default option"))
+        ctx = self.server.runtime_context
+        oid = str(order["order_id"])
+        paid_ref = f"MOCK-{oid}"
+        paid_url = (
+            f"/payments/callback?order_id={quote(oid)}&status=paid&reference={quote(paid_ref)}"
+            f"&signature={ctx.sign(oid, 'paid', paid_ref)}"
+        )
+        cancel_url = (
+            f"/payments/callback?order_id={quote(oid)}&status=cancelled"
+            f"&signature={ctx.sign(oid, 'cancelled', '')}"
+        )
 
         html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -347,11 +498,10 @@ class MockRuntimeRequestHandler(BaseHTTPRequestHandler):
       <div><strong>Product</strong> {safe_title}</div>
       <div><strong>Quantity</strong> {safe_quantity}</div>
       <div><strong>Total</strong> {safe_currency} {safe_price}</div>
-      <div><strong>Variant</strong> {safe_variant}</div>
     </div>
     <div class="actions">
-      <a class="button button--primary" href="/payments/callback?order_id={quote(order['order_id'])}&status=paid&reference=MOCK-{quote(order['order_id'])}">Approve payment</a>
-      <a class="button button--secondary" href="/payments/callback?order_id={quote(order['order_id'])}&status=cancelled">Cancel payment</a>
+      <a class="button button--primary" href="{escape(paid_url)}">Approve payment</a>
+      <a class="button button--secondary" href="{escape(cancel_url)}">Cancel payment</a>
     </div>
   </main>
 </body>
@@ -361,29 +511,34 @@ class MockRuntimeRequestHandler(BaseHTTPRequestHandler):
     def _handle_callback(self, parsed) -> None:
         params = parse_qs(parsed.query)
         order_id = str(params.get("order_id", [""])[0])
-        status = str(params.get("status", ["failed"])[0])
+        status = str(params.get("status", [""])[0])
         reference = str(params.get("reference", [""])[0])
+        signature = str(params.get("signature", [""])[0])
         updated_order = self.server.runtime_context.verify_callback(
             order_id,
-            {"status": status, "reference": reference},
+            {"status": status, "reference": reference, "signature": signature},
             self.server.order_store,
         )
         if updated_order is None:
             self._send_json(404, {"error": "order_not_found"})
             return
 
+        # Destination was allow-listed at checkout; the status shown is the
+        # order's real server-side status, never the query string's.
         if updated_order["status"] == "paid":
             destination = updated_order.get("success_url", "")
+        elif updated_order["status"] == "payment_pending":
+            destination = updated_order.get("status_url", "")
         else:
             destination = updated_order.get("failure_url", "")
 
-        separator = "&" if "?" in destination else "?"
-        location = (
-            f"{destination}{separator}order_id={quote(updated_order['order_id'])}"
-            f"&status={quote(updated_order['status'])}"
+        query = {"order_id": updated_order["order_id"], "status": updated_order["status"]}
+        if updated_order.get("reference") and updated_order["status"] == "paid":
+            query["reference"] = updated_order["reference"]
+        parts = urlparse(destination)
+        location = urlunparse(
+            parts._replace(query="&".join(filter(None, [parts.query, urlencode(query)])))
         )
-        if updated_order.get("reference"):
-            location += f"&reference={quote(updated_order['reference'])}"
         self.send_response(302)
         self.send_header("Location", location)
         self._send_cors_headers()

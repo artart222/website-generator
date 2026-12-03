@@ -20,6 +20,8 @@ from .integrations import (  # pylint: disable=no-name-in-module
     InvalidTransitionError,
     adapter_verifies_with_provider,
     apply_payment_callback,
+    cancel_unpaid_order,
+    confirm_manual_payment,
     create_checkout_order,
     resolve_payment_adapter,
 )
@@ -304,3 +306,53 @@ class OrderListAPIView(APIView):
                 }
             )
         return Response({"orders": orders})
+
+
+class _StaffOrderActionView(APIView):
+    permission_classes = [IsStaffUser]
+
+    @staticmethod
+    def _actor(request: Request) -> str:
+        user = request.user
+        return f"staff:{getattr(user, 'username', '') or getattr(user, 'pk', '')}"
+
+
+class StaffConfirmManualPaymentAPIView(_StaffOrderActionView):
+    """Seller confirms a card-to-card / offline payment (staff JWT)."""
+
+    def post(self, request: Request, order_id: str) -> Response:
+        order = get_object_or_404(Order, order_id=order_id)
+        try:
+            order, attempt = confirm_manual_payment(
+                order=order,
+                actor=self._actor(request),
+                reference=str(request.data.get("reference", "")),
+                note=str(request.data.get("note", "")),
+            )
+        except InvalidTransitionError as exc:
+            return Response({"detail": str(exc), "status": order.status}, status=409)
+        except IntegrationResolutionError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(
+            {
+                "order_id": order.order_id,
+                "status": order.status,
+                "payment_attempt_id": attempt.attempt_id,
+            }
+        )
+
+
+class StaffCancelOrderAPIView(_StaffOrderActionView):
+    """Seller cancels an unpaid order. Orders are never auto-cancelled."""
+
+    def post(self, request: Request, order_id: str) -> Response:
+        order = get_object_or_404(Order, order_id=order_id)
+        try:
+            order = cancel_unpaid_order(
+                order=order,
+                actor=self._actor(request),
+                reason=str(request.data.get("reason", "")) or "cancelled_by_staff",
+            )
+        except InvalidTransitionError as exc:
+            return Response({"detail": str(exc), "status": order.status}, status=409)
+        return Response({"order_id": order.order_id, "status": order.status})

@@ -6,6 +6,7 @@ import json
 import logging
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from wg_contracts.extension import BaseExtension
 from wg_contracts.integrations import (
@@ -71,7 +72,20 @@ class CommercePaymentAdapter(ABC):
 
 
 class ShaparakLikePaymentAdapter(CommercePaymentAdapter):
+    """MOCK gateway for local development and demos. NOT a real payment.
+
+    It does not talk to any bank or PSP: ``verify_callback`` "verifies" any
+    non-empty reference. The runtime refuses mock adapters when DEBUG is off
+    (unless ``WG_ALLOW_MOCK_PAYMENTS`` is set) and still requires signed
+    callbacks. A real Shaparak/PSP integration must be a new adapter with
+    ``verifies_with_provider = True`` that calls the provider's verify API.
+    """
+
     name = "commerce.payment.ir.shaparak_like"
+    is_mock = True
+    dev_only = True
+    verifies_with_provider = False
+    requires_manual_confirmation = False
 
     def create_checkout_session(
         self, payload: dict[str, Any], provider_config: dict[str, Any]
@@ -85,6 +99,7 @@ class ShaparakLikePaymentAdapter(CommercePaymentAdapter):
             result_id=order_id,
             metadata={
                 "method": "redirect",
+                "mock": True,
                 "gateway_url": gateway_url,
                 "callback_url": callback_url,
                 "redirect_url": redirect_url,
@@ -106,7 +121,7 @@ class ShaparakLikePaymentAdapter(CommercePaymentAdapter):
         return ok_result(
             provider=self.name,
             reference=authority,
-            metadata={"verified": True, "authority": authority},
+            metadata={"verified": True, "authority": authority, "mock": True},
         )
 
     def get_public_order_status(
@@ -120,6 +135,82 @@ class ShaparakLikePaymentAdapter(CommercePaymentAdapter):
 
     def supports_currency(self, currency_code: str) -> bool:
         return str(currency_code).upper() in {"IRR", "IRT"}
+
+
+class ManualPaymentAdapter(CommercePaymentAdapter):
+    """Offline payment (card-to-card / bank transfer) confirmed by the seller.
+
+    Checkout creates the order as ``pending_payment`` and sends the shopper to
+    the storefront's status page, where the configured instructions (card
+    number, account holder, ...) are shown. The shopper enters nothing. Only
+    staff can mark the order paid (admin action or staff API); callbacks can
+    never do it, and unpaid orders are never cancelled automatically.
+
+    ``provider_config`` keys: ``instructions``, ``card_number``,
+    ``account_holder``, ``bank_name`` (all optional, shown to the shopper).
+    """
+
+    name = "commerce.payment.manual"
+    is_mock = False
+    verifies_with_provider = False
+    requires_manual_confirmation = True
+
+    PUBLIC_INSTRUCTION_KEYS = ("instructions", "card_number", "account_holder", "bank_name")
+
+    def create_checkout_session(
+        self, payload: dict[str, Any], provider_config: dict[str, Any]
+    ) -> AdapterResult:
+        order_id = str(payload.get("order_id", ""))
+        destination = str(payload.get("status_url") or payload.get("success_url") or "")
+        redirect_url = (
+            _with_query(destination, {"order_id": order_id, "status": "pending_payment"})
+            if destination
+            else ""
+        )
+        instructions = {
+            key: str(provider_config[key])
+            for key in self.PUBLIC_INSTRUCTION_KEYS
+            if provider_config.get(key)
+        }
+        metadata: dict[str, Any] = {
+            "method": "manual",
+            "requires_manual_confirmation": True,
+            "payment_instructions": instructions,
+            "amount": str(payload.get("amount", "")),
+            "currency": str(payload.get("currency", "")),
+        }
+        if redirect_url:
+            metadata["redirect_url"] = redirect_url
+        return ok_result(provider=self.name, result_id=order_id, metadata=metadata)
+
+    def verify_callback(
+        self, payload: dict[str, Any], provider_config: dict[str, Any]
+    ) -> AdapterResult:
+        return error_result(
+            provider=self.name,
+            code="manual_confirmation_required",
+            message="Manual payments are confirmed by the seller, not by a callback.",
+            retryable=False,
+        )
+
+    def get_public_order_status(
+        self, order_id: str, provider_config: dict[str, Any]
+    ) -> AdapterResult:
+        return ok_result(
+            provider=self.name,
+            result_id=order_id,
+            metadata={"order_id": order_id, "status": "pending_payment"},
+        )
+
+    def supports_currency(self, currency_code: str) -> bool:
+        return True
+
+
+def _with_query(url: str, params: dict[str, str]) -> str:
+    parts = urlsplit(url)
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    query.extend((key, value) for key, value in params.items() if value)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
 
 
 class LocalConsoleNotificationAdapter:
@@ -255,6 +346,17 @@ class CommerceExtension(BaseExtension):
                 "kind": "payment_provider",
                 "currencies": ["IRR", "IRT"],
                 "checkout_flow": "redirect_with_callback",
+                "mock": True,
+                "dev_only": True,
+            },
+        )
+        registry.register(
+            ManualPaymentAdapter.name,
+            ManualPaymentAdapter,
+            metadata={
+                "kind": "payment_provider",
+                "currencies": [],
+                "checkout_flow": "manual_confirmation",
             },
         )
         registry.register(

@@ -3,6 +3,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
 
@@ -295,6 +296,12 @@ def create_checkout_order(
         adapter, binding = context.resolve_adapter(domain="payments", provider_name="")
     provider_name = binding.name if binding is not None else provider_override
     adapter_name = binding.adapter_name if binding is not None else ""
+    if adapter is not None and getattr(adapter, "is_mock", False) and not _mock_payments_allowed():
+        raise IntegrationResolutionError(
+            f"Payment adapter '{adapter_name}' is a development mock and is disabled when "
+            "DEBUG is off. Configure a real or manual payment provider "
+            "(or set WG_ALLOW_MOCK_PAYMENTS=True for a demo)."
+        )
 
     order_kwargs = {
         "subtotal_amount": subtotal_amount,
@@ -367,6 +374,15 @@ def create_checkout_order(
                 "adapter_session": session_meta,
             }
             payment_attempt.save(update_fields=["metadata"])
+            if adapter_requires_manual_confirmation(adapter):
+                order.metadata = {
+                    **order.metadata,
+                    "payment_method": "manual",
+                    "payment_instructions": dict(
+                        session_meta.get("payment_instructions", {}) or {}
+                    ),
+                }
+                order.save(update_fields=["metadata", "updated_at"])
 
     _enqueue_order_created_events(order)
     return order, payment_attempt, redirect_url
@@ -388,6 +404,15 @@ def adapter_verifies_with_provider(adapter: Any) -> bool:
     HMAC on the browser return; mocks and manual adapters do.
     """
     return bool(getattr(adapter, "verifies_with_provider", False))
+
+
+def adapter_requires_manual_confirmation(adapter: Any) -> bool:
+    """True for offline methods (card-to-card) that only staff can confirm."""
+    return bool(getattr(adapter, "requires_manual_confirmation", False))
+
+
+def _mock_payments_allowed() -> bool:
+    return bool(getattr(settings, "WG_ALLOW_MOCK_PAYMENTS", False))
 
 
 def _target_order_status(payment_status: str) -> str:
@@ -427,6 +452,10 @@ def apply_payment_callback(
             return order, existing, True
 
         adapter, binding = resolve_payment_adapter(order)
+        if adapter_requires_manual_confirmation(adapter):
+            raise IntegrationResolutionError(
+                "This order uses a manual payment method; only the seller can confirm it."
+            )
         verified = False
         provider_name = order.provider
         provider_cfg = dict(binding.provider_config) if binding is not None else {}
@@ -491,3 +520,78 @@ def apply_payment_callback(
 
     order.refresh_from_db()
     return order, payment_attempt, False
+
+
+def _locked_order(order: Order) -> Order:
+    return Order.objects.select_for_update().get(pk=order.pk)
+
+
+def confirm_manual_payment(
+    *,
+    order: Order,
+    actor: str,
+    reference: str = "",
+    note: str = "",
+) -> tuple[Order, PaymentAttempt]:
+    """Seller confirms an offline (card-to-card) payment: pending -> paid.
+
+    Only for orders whose payment adapter declares
+    ``requires_manual_confirmation``. Runs atomically with the order locked,
+    records who confirmed it, and emits the usual payment events.
+    """
+    with transaction.atomic():
+        order = _locked_order(order)
+        adapter, _ = resolve_payment_adapter(order)
+        if not adapter_requires_manual_confirmation(adapter):
+            raise IntegrationResolutionError(
+                f"Order {order.order_id} does not use a manual payment method."
+            )
+        if order.status == Order.STATUS_PAID:
+            raise InvalidTransitionError(order.status, Order.STATUS_PAID)
+        if not can_transition(order.status, Order.STATUS_PAID):
+            raise InvalidTransitionError(order.status, Order.STATUS_PAID)
+
+        payment_attempt = order.payment_attempts.create(
+            provider=order.provider,
+            reference=str(reference or "")[:128],
+            event_idempotency_key=f"manual_confirmation:{order.order_id}",
+            amount=order.total_amount,
+            currency=order.currency,
+            status=PaymentAttempt.STATUS_PAID,
+            metadata={
+                "method": "manual",
+                "confirmed_by": actor,
+                "note": str(note or "")[:500],
+                "verified": True,
+            },
+        )
+        transition_order_status(
+            order=order,
+            next_status=Order.STATUS_PAID,
+            actor=actor,
+            reason="manual_payment_confirmed",
+            metadata={"payment_attempt_id": payment_attempt.attempt_id, "note": note},
+        )
+        _enqueue_payment_events(order, payment_attempt)
+    order.refresh_from_db()
+    return order, payment_attempt
+
+
+def cancel_unpaid_order(*, order: Order, actor: str, reason: str = "") -> Order:
+    """Cancel an order that has not been paid. Never runs automatically."""
+    with transaction.atomic():
+        order = _locked_order(order)
+        if order.status not in {
+            Order.STATUS_DRAFT,
+            Order.STATUS_PENDING_PAYMENT,
+            Order.STATUS_FAILED,
+        }:
+            raise InvalidTransitionError(order.status, Order.STATUS_CANCELLED)
+        transition_order_status(
+            order=order,
+            next_status=Order.STATUS_CANCELLED,
+            actor=actor,
+            reason=reason or "cancelled_by_staff",
+        )
+    order.refresh_from_db()
+    return order

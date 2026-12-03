@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from .audit import get_actor_label, log_audit_event, log_model_audit_event
+from .integrations.context import IntegrationResolutionError
 from .integrations.outbox import requeue_dead_letter_event
+from .integrations.services import cancel_unpaid_order, confirm_manual_payment
+from .integrations.state_machine import InvalidTransitionError
 from .models import (
     AuditEvent,
     IntegrationOutboxEvent,
@@ -234,10 +237,58 @@ class PaymentAttemptInline(ReadOnlyInlineMixin, admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    """Orders are read-only; status changes go through the state machine.
+
+    Sellers confirm offline (card-to-card) payments and cancel unpaid orders
+    with the actions below. Unpaid orders are never cancelled automatically.
+    """
+
     list_display = ["order_id", "status", "total_amount", "currency", "provider", "created_at"]
     search_fields = ["order_id", "provider", "status"]
     list_filter = ["status", "currency", "provider", "created_at"]
     inlines = [OrderLineInline, PaymentAttemptInline]
+    actions = ["confirm_manual_payments", "cancel_unpaid_orders"]
+
+    def has_manage_payments_permission(self, request):
+        return request.user.has_perm("runtime.change_order")
+
+    @admin.action(
+        description="Confirm manual (card-to-card) payment for selected orders",
+        permissions=["manage_payments"],
+    )
+    def confirm_manual_payments(self, request, queryset):
+        actor = get_actor_label(request.user)
+        confirmed, skipped = 0, []
+        for order in queryset:
+            try:
+                confirm_manual_payment(order=order, actor=actor)
+                confirmed += 1
+            except (IntegrationResolutionError, InvalidTransitionError) as exc:
+                skipped.append(f"{order.order_id}: {exc}")
+        self.message_user(request, f"Confirmed payment for {confirmed} order(s).")
+        if skipped:
+            self.message_user(
+                request, "Skipped: " + "; ".join(skipped), level=messages.WARNING
+            )
+
+    @admin.action(
+        description="Cancel selected unpaid orders",
+        permissions=["manage_payments"],
+    )
+    def cancel_unpaid_orders(self, request, queryset):
+        actor = get_actor_label(request.user)
+        cancelled, skipped = 0, []
+        for order in queryset:
+            try:
+                cancel_unpaid_order(order=order, actor=actor, reason="cancelled_in_admin")
+                cancelled += 1
+            except InvalidTransitionError as exc:
+                skipped.append(f"{order.order_id}: {exc}")
+        self.message_user(request, f"Cancelled {cancelled} order(s).")
+        if skipped:
+            self.message_user(
+                request, "Skipped: " + "; ".join(skipped), level=messages.WARNING
+            )
 
 
 @admin.register(PaymentAttempt)

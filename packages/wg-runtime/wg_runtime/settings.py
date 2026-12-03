@@ -69,6 +69,9 @@ if not WG_ALLOWED_REDIRECT_HOSTS:
 WG_REQUIRE_SIGNED_CALLBACKS = _env_flag("WG_REQUIRE_SIGNED_CALLBACKS", "True")
 WG_PAYMENT_CALLBACK_SECRET = os.environ.get("WG_PAYMENT_CALLBACK_SECRET", "")
 WG_MIN_CALLBACK_SECRET_LENGTH = 32
+# Mock payment adapters (e.g. the shaparak_like demo gateway) are allowed in
+# DEBUG and refused otherwise, unless explicitly enabled for a public demo.
+WG_ALLOW_MOCK_PAYMENTS = _env_flag("WG_ALLOW_MOCK_PAYMENTS", "True" if DEBUG else "False")
 if not DEBUG:
     if not WG_REQUIRE_SIGNED_CALLBACKS:
         raise ImproperlyConfigured(

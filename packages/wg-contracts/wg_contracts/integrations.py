@@ -74,6 +74,36 @@ def is_error_result(result: AdapterResult) -> bool:
 
 
 class PaymentProviderAdapter(Protocol):
+    """Stable payment contract. A new gateway is just a new class.
+
+    ``create_checkout_session(payload, provider_config)``
+        ``payload``: ``order_id``, ``amount`` (decimal string, server-computed),
+        ``currency``, ``lines`` (``sku``/``title``/``quantity``/``price``),
+        ``success_url``, ``failure_url``, ``status_url``. Return ``ok_result``
+        with ``metadata.redirect_url`` (where to send the shopper) and any
+        provider data to keep on the payment attempt.
+
+    ``verify_callback(payload, provider_config)``
+        ``payload``: ``order_id``, ``status``, ``reference``/``authority``,
+        ``amount`` and ``currency`` of the order. Return ``ok_result`` with
+        ``metadata.verified = True`` only after confirming the payment AND the
+        amount with the provider; optionally echo ``metadata.amount`` (a
+        mismatch with the order total is treated as unverified).
+
+    ``get_public_order_status(order_id, provider_config)`` and
+    ``supports_currency(code)`` are informational.
+
+    Optional class attributes the runtime understands (all default False):
+
+    * ``verifies_with_provider``: ``verify_callback`` performs a real
+      server-to-server verification, so the browser return does not need the
+      shared-secret HMAC signature.
+    * ``requires_manual_confirmation``: payment happens offline (e.g.
+      card-to-card); only staff can mark the order paid, never a callback.
+    * ``is_mock``: a development stand-in; refused when DEBUG is off unless
+      explicitly allowed.
+    """
+
     def create_checkout_session(
         self, payload: dict[str, Any], provider_config: dict[str, Any]
     ) -> AdapterResult: ...

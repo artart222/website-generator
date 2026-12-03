@@ -113,6 +113,15 @@ integrations:
         runtime_target: commerce-api
         currency: IRR
         callback_url: http://localhost:8787/payments/callback
+      card_to_card:
+        # Offline card-to-card payment: the shopper sees these instructions on
+        # the order status page and the seller confirms payment in the admin.
+        adapter: commerce.payment.manual
+        runtime_target: commerce-api
+        currency: IRR
+        instructions: Transfer the order total by card-to-card and keep the receipt. We confirm your order as soon as the payment arrives.
+        card_number: "0000-0000-0000-0000"
+        account_holder: Bazaar Atelier (demo)
   notifications:
     default: local_console
     providers:

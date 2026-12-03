@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [Unreleased]
+
+### Fixed
+
+- `wg runtime mock` (the stdlib development server) now follows the real
+  runtime's threat model: prices come from the catalog by SKU, quantities are
+  bounded, redirect URLs must match the allow-list, the demo payment callback
+  is signed and cannot be replayed, and catalog text is HTML-escaped.
+- `manage.py` can be run from inside `wg_runtime/`: the local `celery.py` was
+  renamed `celery_worker.py` (it shadowed the real `celery` package). The
+  Celery app is still exported as `wg_runtime.celery_app`, and the outbox
+  tasks are now actually discovered by workers.
+
+### Changed
+
+- ruff and mypy report zero findings; CI has a strict `lint` job for both.
+
 ## [0.3.0] - 2026-12-03
 
 Phase 0 of the roadmap: security and stability fixes for the commerce

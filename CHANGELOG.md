@@ -217,6 +217,10 @@ All notable changes to this project are documented here. The format follows
   `scripts/install_editable.py`, the Dockerfile and CI install `wg-themes`,
   and the smoke test no longer copies themes by hand.
 
+- GitHub Actions: `actions/checkout`, `actions/setup-python` and
+  `actions/upload-artifact` bumped to v7, which run on Node 24 (the
+  Node 20 deprecation warning is gone).
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

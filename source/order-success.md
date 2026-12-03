@@ -5,6 +5,7 @@ description: Example success page for a checkout flow.
 date: 2026-04-04
 type: page
 layout: document
+sitemap: false
 blocks:
   - type: cta
     content:

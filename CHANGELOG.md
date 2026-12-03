@@ -44,6 +44,10 @@ All notable changes to this project are documented here. The format follows
 - `experimental.tailwind.binary` (standalone Tailwind CLI) and
   `experimental.tailwind.allow_npx`.
 
+- Pages can leave the sitemap with `sitemap: false` (or `noindex: true`)
+  in their front matter; the demo's order-confirmed and payment-failed
+  pages do.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -59,6 +63,9 @@ All notable changes to this project are documented here. The format follows
   binary or `tailwindcss` on PATH, otherwise keeps a prebuilt output file
   with a warning; `npx` only with `allow_npx: true`.
 - `styles/styles.css` no longer imports Google Fonts.
+- `sitemap.xml` is sorted by URL, has no duplicate entries, leaves out
+  drafts and the 404 page, writes `<lastmod>` only from valid page dates,
+  percent-encodes non-ASCII (Persian) paths, and ends with a newline.
 - ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ### Fixed

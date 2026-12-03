@@ -207,3 +207,44 @@ def test_runtime_catalog_without_commerce_warns_and_adds_nothing(tmp_path, monke
     loader.load_collection("shop", config["content"]["collections"]["shop"], None)
     assert len(project.site.get_pages()) == before
     assert "need the wg-commerce extension" in caplog.text
+
+
+# -- 4.4: the blog starter builds with the shop packages missing ------------
+
+_BLOCKED_BUILD = r"""
+import importlib.abc, sys
+
+class Block(importlib.abc.MetaPathFinder):
+    def find_spec(self, name, path=None, target=None):
+        if name.split(".")[0] in {"wg_commerce", "wg_runtime"}:
+            raise ModuleNotFoundError(f"No module named {name!r}")
+        return None
+
+sys.meta_path.insert(0, Block())
+import cli
+site = sys.argv[1]
+assert cli.main(["init", site, "--starter", sys.argv[2]]) == 0
+assert cli.main(["build", "--config", site + "/config.yaml"]) == 0
+loaded = sorted(m for m in sys.modules if m.split(".")[0] in {"wg_commerce", "wg_runtime"})
+assert not loaded, loaded
+print("OK")
+"""
+
+
+def test_blog_docs_portfolio_starters_build_without_commerce_or_runtime(tmp_path):
+    import subprocess
+    import sys
+
+    for starter in ("blog", "docs", "portfolio"):
+        site = tmp_path / starter
+        result = subprocess.run(
+            [sys.executable, "-c", _BLOCKED_BUILD, str(site), starter],
+            cwd=site.parent,
+            capture_output=True,
+            text=True,
+            env={**os.environ, "PYTHONPATH": os.fspath(REPO_ROOT)},
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr[-2000:]
+        assert result.stdout.strip().endswith("OK")
+        assert (site / "output" / "index.html").exists()

@@ -11,6 +11,8 @@ license = { text = "MIT" }
 authors = [{ name = "Artin Mobasher" }]
 dependencies = [
   "wg-contracts==0.3.0",
+  # Its default payment, shipping and tax adapters come from wg-commerce.
+  "wg-commerce==0.3.0",
   "PyYAML==6.0.4",
   "asgiref==3.13.0",
   "celery==5.7.0",

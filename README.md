@@ -163,6 +163,10 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
 - `runtime_catalog` collections get their product pages from the
   `wg-commerce` plugin through the `load_collection_entries` hook; core only
   fetches the catalog snapshot.
+- `pip install website-generator` installs the generator and CLI only.
+  Add the shop with `pip install "website-generator[commerce]"` and the
+  order runtime with `"website-generator[runtime]"` (`[all]` for both).
+  `wg runtime ...` and the store starters tell you which extra is missing.
 
 ## Runtime Support
 
@@ -570,13 +574,16 @@ pytest
 python -m pytest --cov
 ```
 
-Check that the built wheels install and work outside the checkout (CI does
-this on Linux and Windows in the `package` job):
+Check that the built wheels install and work outside the checkout. CI does
+this on Linux and Windows in two jobs: `package-core` installs the default
+`website-generator` (no shop), checks that `import wg_commerce` fails and
+builds the blog starter; `package-shop` installs
+`website-generator[commerce,runtime]` and builds the store starter:
 
 ```bash
 python -m pip wheel --no-deps --wheel-dir dist ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime ./packages/wg-commerce .
 python -m venv /tmp/wg-try && /tmp/wg-try/bin/pip install --find-links dist website-generator==0.3.0
-cd /tmp && /tmp/wg-try/bin/python <repo>/scripts/smoke_install.py
+cd /tmp && /tmp/wg-try/bin/python <repo>/scripts/smoke_install.py --profile core
 ```
 
 After uploading a release to TestPyPI by hand, the **TestPyPI trial

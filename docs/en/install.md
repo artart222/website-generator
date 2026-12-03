@@ -22,9 +22,15 @@ This installs the six packages (`wg-contracts`, `wg-themes`, `wg-core`,
 `wg-runtime`, `wg-commerce` and the `website-generator` CLI) in editable mode. If PyPI is
 slow or blocked, point pip at a mirror first (see [Running in Iran](iran.md)).
 
+Outside the repository the default install is the static generator only;
+the shop (`wg-commerce`) and the order runtime (`wg-runtime`) are extras.
 Optional extras:
 
 ```bash
+pip install website-generator                 # generator + CLI only (blog, docs, portfolio)
+pip install "website-generator[commerce]"     # + shop pages, prices, cart and checkout
+pip install "website-generator[runtime]"      # + the order runtime (Django service)
+pip install "website-generator[all]"          # everything
 pip install "wg-core[watch]"     # file-system events for live reload
 pip install "wg-core[jinja]"     # the Jinja2 template engine
 pip install "wg-runtime[postgres,server]"   # PostgreSQL driver and gunicorn

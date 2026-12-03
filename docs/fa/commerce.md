@@ -40,6 +40,9 @@ availability: in_stock
   محصول تبدیل می‌شود. بدون `wg-commerce` این مجموعه خالی می‌ماند و بیلد یک
   هشدار ثبت می‌کند.
 
+فروشگاه را با `pip install "website-generator[commerce]"` نصب کنید (و runtime
+را با `[runtime]`)؛ `pip install website-generator` ساده هیچ‌کدام را ندارد.
+
 ## اجرای runtime به‌صورت محلی
 
 ```bash

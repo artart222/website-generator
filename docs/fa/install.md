@@ -22,9 +22,15 @@ python scripts/install_editable.py
 `wg-commerce` و خط فرمان `website-generator`) را به‌صورت editable نصب می‌کند. اگر PyPI
 کند یا مسدود است، اول pip را به یک آینه وصل کنید ([اجرا در ایران](iran.md) را ببینید).
 
+بیرون از مخزن، نصب پیش‌فرض فقط سازندهٔ سایت استاتیک است؛ فروشگاه
+(`wg-commerce`) و runtime سفارش‌ها (`wg-runtime`) بسته‌های اختیاری‌اند.
 بسته‌های اختیاری:
 
 ```bash
+pip install website-generator                 # generator + CLI only (blog, docs, portfolio)
+pip install "website-generator[commerce]"     # + shop pages, prices, cart and checkout
+pip install "website-generator[runtime]"      # + the order runtime (Django service)
+pip install "website-generator[all]"          # everything
 pip install "wg-core[watch]"     # file-system events for live reload
 pip install "wg-core[jinja]"     # the Jinja2 template engine
 pip install "wg-runtime[postgres,server]"   # PostgreSQL driver and gunicorn

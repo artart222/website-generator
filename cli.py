@@ -254,7 +254,37 @@ def cmd_deploy(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+# Optional packages: the default install is the static generator only.
+OPTIONAL_PACKAGES = {
+    "wg_commerce": "commerce",
+    "wg_runtime": "runtime",
+}
+
+
+def optional_package_missing(module: str) -> str | None:
+    """An install hint when the optional ``module`` is not installed, else None."""
+    import importlib.util
+
+    if importlib.util.find_spec(module) is not None:
+        return None
+    extra = OPTIONAL_PACKAGES.get(module, module)
+    return (
+        f"This needs the optional '{module}' package. Install it with:\n"
+        f'  pip install "website-generator[{extra}]"'
+    )
+
+
+def _require_optional(module: str) -> bool:
+    hint = optional_package_missing(module)
+    if hint is not None:
+        print(hint, file=sys.stderr)
+        return False
+    return True
+
+
 def cmd_runtime_mock(args: argparse.Namespace) -> int:
+    if not _require_optional("wg_runtime"):
+        return 2
     from wg_runtime.mock_server import serve_mock_runtime
 
     serve_mock_runtime(
@@ -266,12 +296,16 @@ def cmd_runtime_mock(args: argparse.Namespace) -> int:
 
 
 def cmd_runtime_django(args: argparse.Namespace) -> int:
+    if not _require_optional("wg_runtime"):
+        return 2
+    import importlib.util
+
+    spec = importlib.util.find_spec("wg_runtime")
+    origin = spec.origin if spec is not None else None
     manage_py = (
-        Path(__file__).resolve().parent
-        / "packages"
-        / "wg-runtime"
-        / "wg_runtime"
-        / "manage.py"
+        Path(origin).resolve().parent / "manage.py"
+        if origin
+        else Path(__file__).resolve().parent / "packages" / "wg-runtime" / "wg_runtime" / "manage.py"
     )
     if not manage_py.exists():
         raise FileNotFoundError(f"Unable to find Django runtime entrypoint: {manage_py}")
@@ -297,6 +331,10 @@ def cmd_init(args: argparse.Namespace) -> int:
     scaffold_starter(
         target_dir, starter_name, fs_manager, language=getattr(args, "language", "en")
     )
+    if starter_name.startswith("store"):
+        hint = optional_package_missing("wg_commerce")
+        if hint is not None:
+            print(f"The '{starter_name}' starter uses the shop extension. {hint}", file=sys.stderr)
     return 0
 
 

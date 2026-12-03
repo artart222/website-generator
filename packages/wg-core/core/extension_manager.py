@@ -92,6 +92,13 @@ class ExtensionLoadError(RuntimeError):
     """Raised when an extension cannot be loaded."""
 
 
+# Official extensions that are optional installs (the default
+# ``pip install website-generator`` is the static generator only).
+OPTIONAL_EXTENSION_HINTS = {
+    "wg-commerce": 'Install it with: pip install "website-generator[commerce]"',
+}
+
+
 class LoadedExtension:
     """Metadata for a loaded extension package."""
 
@@ -177,6 +184,16 @@ class ExtensionManager:
                 loaded_extension = self._load_extension(str(extension_name))
                 if loaded_extension is not None:
                     self.loaded_extensions.append(loaded_extension)
+            except ModuleNotFoundError:
+                hint = OPTIONAL_EXTENSION_HINTS.get(str(extension_name))
+                if hint is None:
+                    self.logger.exception("Failed to load extension '%s'", extension_name)
+                else:
+                    self.logger.error(
+                        "Extension '%s' is enabled in config.yaml but not installed. %s",
+                        extension_name,
+                        hint,
+                    )
             except Exception:
                 self.logger.exception(
                     "Failed to load extension '%s'",

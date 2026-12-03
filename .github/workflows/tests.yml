@@ -76,8 +76,10 @@ jobs:
       - name: Audit pinned requirements and the installed environment
         run: python scripts/audit_dependencies.py
 
-  package:
-    name: Build wheels and install them in a clean venv
+  # Phase 4a: two install profiles from the same wheels. The default
+  # install is the static generator only and must not bring the shop.
+  package-core:
+    name: Core install (website-generator) + blog starter, no commerce
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -94,17 +96,55 @@ jobs:
           python -m pip wheel --no-deps --wheel-dir dist
           ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime
           ./packages/wg-commerce .
-      - name: Install into a fresh virtual environment
+      - name: Install the default (core) profile into a fresh virtual environment
         shell: bash
         run: |
           python -m venv "$RUNNER_TEMP/wg-venv"
           if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wg-venv/Scripts"; else BIN="$RUNNER_TEMP/wg-venv/bin"; fi
           "$BIN/python" -m pip install --find-links dist "website-generator==0.3.0"
           echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
-      - name: Smoke-test the installed packages (outside the checkout)
+      - name: import wg_commerce must fail in the core install
         shell: bash
         working-directory: ${{ runner.temp }}
-        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py"'
+        run: |
+          if "$WG_VENV_BIN/python" -c "import wg_commerce"; then
+            echo "wg_commerce is importable in the core install" >&2
+            exit 1
+          fi
+      - name: Smoke-test the blog starter (outside the checkout)
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --profile core'
+
+  package-shop:
+    name: Core + commerce install + store starter
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build the wheels
+        run: >-
+          python -m pip wheel --no-deps --wheel-dir dist
+          ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime
+          ./packages/wg-commerce .
+      - name: Install the shop profile into a fresh virtual environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/wg-venv"
+          if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wg-venv/Scripts"; else BIN="$RUNNER_TEMP/wg-venv/bin"; fi
+          "$BIN/python" -m pip install --find-links dist "website-generator[commerce,runtime]==0.3.0"
+          echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
+      - name: Smoke-test the store starter (outside the checkout)
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --profile shop'
       - name: Keep the wheels for a TestPyPI trial
         if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7

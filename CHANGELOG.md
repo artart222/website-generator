@@ -246,6 +246,21 @@ All notable changes to this project are documented here. The format follows
   now needs `wg-commerce` in `extensions.enabled`; without it the build logs
   a warning and the collection stays empty.
 
+- Commerce decoupling (4.4): **`pip install website-generator` now installs
+  the static generator and CLI only** (`wg-core`, `wg-themes`,
+  `wg-contracts`). New extras: `[commerce]` (wg-commerce), `[runtime]`
+  (wg-runtime + wg-commerce) and `[all]`. `wg-runtime` now declares its
+  `wg-commerce` dependency (its default adapters come from it). `wg runtime
+  mock|django` and `wg init --starter store*` print the extra to install when
+  the package is missing, and an enabled but missing `wg-commerce`
+  extension logs the same hint. `wg runtime django` finds `manage.py` in the
+  installed `wg_runtime` package, not only in a source checkout.
+- CI: the `package` job is now two jobs. `package-core` installs the
+  default `website-generator` from the built wheels, fails if
+  `import wg_commerce` works and builds the blog starter; `package-shop`
+  installs `website-generator[commerce,runtime]` and builds the store
+  starter. `scripts/smoke_install.py` has `--profile core|shop`.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

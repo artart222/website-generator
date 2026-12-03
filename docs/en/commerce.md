@@ -40,6 +40,10 @@ the same as before. With it enabled:
   snapshot) is turned into product pages. Without `wg-commerce` such a
   collection stays empty and the build logs a warning.
 
+Install the shop with `pip install "website-generator[commerce]"` (and the
+runtime with `[runtime]`); the plain `pip install website-generator` has
+neither.
+
 ## Run the runtime locally
 
 ```bash

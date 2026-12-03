@@ -53,10 +53,36 @@ def test_tests_workflow_measures_coverage_and_installs_built_wheels():
     jobs = _workflow("tests.yml")["jobs"]
     test_steps = " ".join(str(step.get("run", "")) for step in jobs["test"]["steps"])
     assert "--cov" in test_steps
-    package_steps = " ".join(str(step.get("run", "")) for step in jobs["package"]["steps"])
-    assert "pip wheel --no-deps" in package_steps
-    assert "smoke_install.py" in package_steps
-    assert set(jobs["package"]["strategy"]["matrix"]["os"]) == {"ubuntu-latest", "windows-latest"}
+    for job in ("package-core", "package-shop"):
+        package_steps = " ".join(str(step.get("run", "")) for step in jobs[job]["steps"])
+        assert "pip wheel --no-deps" in package_steps
+        assert "smoke_install.py" in package_steps
+        assert set(jobs[job]["strategy"]["matrix"]["os"]) == {"ubuntu-latest", "windows-latest"}
+
+
+def test_core_job_installs_without_commerce_and_proves_it():
+    jobs = _workflow("tests.yml")["jobs"]
+    core = " ".join(str(step.get("run", "")) for step in jobs["package-core"]["steps"])
+    assert '"website-generator==0.3.0"' in core
+    assert "[commerce" not in core
+    assert 'python" -c "import wg_commerce"' in core
+    assert "--profile core" in core
+    shop = " ".join(str(step.get("run", "")) for step in jobs["package-shop"]["steps"])
+    assert "website-generator[commerce,runtime]==0.3.0" in shop
+    assert "--profile shop" in shop
+
+
+def test_default_install_is_core_only_with_optional_extras():
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    deps = pyproject["project"]["dependencies"]
+    assert not any(dep.startswith(("wg-commerce", "wg-runtime")) for dep in deps)
+    extras = pyproject["project"]["optional-dependencies"]
+    assert extras["commerce"] == ["wg-commerce==0.3.0"]
+    assert "wg-runtime==0.3.0" in extras["runtime"] and "wg-commerce==0.3.0" in extras["runtime"]
+    runtime = tomllib.loads(
+        (REPO_ROOT / "packages" / "wg-runtime" / "pyproject.toml").read_text(encoding="utf-8")
+    )
+    assert "wg-commerce==0.3.0" in runtime["project"]["dependencies"]
 
 
 def test_testpypi_trial_is_manual_and_install_only():
@@ -148,9 +174,57 @@ def test_smoke_install_runs_help_init_and_build(tmp_path):
 
     work = tmp_path / "work"
     work.mkdir()
-    found = smoke.smoke(work, fake_run, versions=lambda name: "0.3.0")
+    found = smoke.smoke(
+        work, fake_run, versions=lambda name: "0.3.0", profile="core", find_spec=lambda name: None
+    )
     assert set(found.values()) == {"0.3.0"}
-    assert "wg-themes" in found
+    assert "wg-themes" in found and "wg-commerce" not in found
+    assert ["blog"] == [call[call.index("--starter") + 1] for call in calls if "init" in call]
     assert calls[0][-1] == "--help"
     assert any("init" in call for call in calls)
     assert any("build" in call for call in calls)
+
+
+def test_smoke_core_profile_fails_when_commerce_is_importable(tmp_path):
+    smoke = _load_smoke()
+    try:
+        smoke.smoke(
+            tmp_path,
+            lambda argv, cwd: None,
+            versions=lambda name: "0.3.0",
+            profile="core",
+            find_spec=lambda name: object() if name == "wg_commerce" else None,
+        )
+    except SystemExit as exc:
+        assert "wg_commerce" in str(exc)
+    else:
+        raise AssertionError("the core profile accepted an installed wg_commerce")
+
+
+def test_smoke_shop_profile_needs_a_product_page(tmp_path):
+    smoke = _load_smoke()
+    calls: list[list[str]] = []
+
+    def fake_run(argv, cwd: Path) -> None:
+        calls.append(list(argv))
+        if "build" in argv:
+            out = Path(cwd) / "output"
+            (out / "shop" / "tray").mkdir(parents=True)
+            (out / "index.html").write_text("ok", encoding="utf-8")
+            (out / "shop" / "tray" / "index.html").write_text("<div id=\"purchase-panel\">", encoding="utf-8")
+
+    found = smoke.smoke(tmp_path, fake_run, versions=lambda name: "0.3.0", profile="shop")
+    assert "wg-commerce" in found and "wg-runtime" in found
+    assert ["store"] == [call[call.index("--starter") + 1] for call in calls if "init" in call]
+
+
+def test_cli_explains_missing_optional_packages(monkeypatch, capsys):
+    from importlib import util
+
+    import cli
+
+    real = util.find_spec
+    monkeypatch.setattr(util, "find_spec", lambda name, *a: None if name == "wg_runtime" else real(name, *a))
+    assert cli.optional_package_missing("wg_runtime") is not None
+    assert cli.main(["runtime", "django"]) == 2
+    assert 'pip install "website-generator[runtime]"' in capsys.readouterr().err

@@ -48,4 +48,4 @@ jobs:
       - name: Smoke-test the installed packages (outside the checkout)
         shell: bash
         working-directory: ${{ runner.temp }}
-        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py"'
+        run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --profile shop'

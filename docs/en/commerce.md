@@ -35,7 +35,10 @@ the same as before. With it enabled:
   `page_price_display`, `page_compare_price_display`, `page_currency` and
   `page_availability_label` (from the product's front matter or model);
 - collection, tag and category listings show the price, the stock label
-  and a "Buy now" link on product cards.
+  and a "Buy now" link on product cards;
+- a `runtime_catalog` collection (products from the runtime's catalog
+  snapshot) is turned into product pages. Without `wg-commerce` such a
+  collection stays empty and the build logs a warning.
 
 ## Run the runtime locally
 

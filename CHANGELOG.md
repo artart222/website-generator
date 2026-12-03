@@ -237,6 +237,15 @@ All notable changes to this project are documented here. The format follows
   `plugins.collection_indexer.is_commerce_enabled` and `is_product_page`
   were removed from core.
 
+- Commerce decoupling (4.3): `core.discovery.RuntimeCatalogIngestor` is
+  gone. Core keeps fetching the catalog snapshot through `CatalogSourcePort`
+  and now asks extensions for the entries of a file-less collection with the
+  new `load_collection_entries` collect event (`ExternalCollectionLoader`
+  makes the pages). Product normalisation (sku, price, variants, ...) moved to
+  `wg_commerce.catalog`. **Breaking:** a `type: runtime_catalog` collection
+  now needs `wg-commerce` in `extensions.enabled`; without it the build logs
+  a warning and the collection stays empty.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

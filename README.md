@@ -160,6 +160,9 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   `wg-commerce` plugin, not by `wg-core`.
 - Prices and the "Buy now" link on listing cards come from the same plugin
   through the `collection_card` hook.
+- `runtime_catalog` collections get their product pages from the
+  `wg-commerce` plugin through the `load_collection_entries` hook; core only
+  fetches the catalog snapshot.
 
 ## Runtime Support
 
@@ -195,7 +198,7 @@ runtime:
     output_dir: ./output/data/runtime
 ```
 
-When enabled, the build fetches published products from runtime, writes `catalog.json`, and generates static catalog/product pages from that snapshot.
+When enabled, the build fetches published products from runtime, writes `catalog.json`, and generates static catalog/product pages from that snapshot. `wg-core` only fetches the snapshot (through its `CatalogSourcePort`); turning products into pages is done by the `wg-commerce` extension, so a `runtime_catalog` collection needs `wg-commerce` in `extensions.enabled`.
 
 ### Runtime admin quickstart
 

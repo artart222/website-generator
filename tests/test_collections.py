@@ -344,7 +344,9 @@ def test_build_ingests_runtime_catalog_and_keeps_editorial_pages_file_based():
         output_dir = temp_path / "output"
         config = Config()
         config.settings["site"]["navigation"] = []
+        # runtime_catalog entries come from the wg-commerce plugin (4.3).
         config.settings["extensions"]["enabled"] = [
+            "wg-commerce",
             "CollectionIndexerPlugin",
             "SpecialPagesPlugin",
         ]

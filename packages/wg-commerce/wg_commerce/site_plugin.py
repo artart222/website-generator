@@ -10,9 +10,10 @@ from __future__ import annotations
 from html import escape
 from typing import Any
 
-from core.l10n import LocaleSettings, format_money
+from core.l10n import LocaleSettings, format_money, make_slug, slug_style_from_config
 from plugins.base_plugin import BasePlugin
 
+from .catalog import catalog_entries
 from .presentation import product_context
 
 
@@ -51,7 +52,22 @@ def card_buy_action(page: Any, translator: Any) -> str:
 
 
 class CommercePlugin(BasePlugin):
-    """Adds product prices to pages and listing cards."""
+    """Adds product prices to pages and listing cards, and runtime catalog products."""
+
+    def load_collection_entries(
+        self,
+        collection_name: str = "",
+        collection_config: dict | None = None,
+        snapshot: dict[str, Any] | None = None,
+        config: Any = None,
+        **kwargs: Any,
+    ) -> list[dict[str, Any]] | None:
+        style = slug_style_from_config(config) if config is not None else "auto"
+
+        def slugify(text: str) -> str:
+            return make_slug(text, style)
+
+        return catalog_entries(collection_name, collection_config or {}, snapshot, slugify)
 
     def collection_card(
         self, page: Any = None, locale: LocaleSettings | None = None, translator: Any = None, **kwargs: Any

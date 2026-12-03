@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from site_factory import REPO_ROOT, build_site, make_site, page, read
+from wg_commerce.catalog import catalog_entries, normalize_product
 from wg_commerce.presentation import (
     PRODUCT_CONTEXT_KEYS,
     format_price_display,
@@ -157,3 +158,52 @@ def test_listing_with_commerce_has_price_and_buy_button(tmp_path, monkeypatch):
         assert "collection-index__price" in html, listing
         assert "#purchase-panel" in html, listing
         assert "in stock" in html, listing
+
+
+# -- 4.3: runtime catalog products behind the CatalogSourcePort -------------
+
+
+def test_core_discovery_does_not_interpret_products():
+    source = (CORE / "core" / "discovery.py").read_text(encoding="utf-8")
+    for needle in ("sku", "price", "currency", "availability", "variant", "RuntimeCatalogIngestor"):
+        assert needle not in source, needle
+
+
+def test_normalize_product_takes_variant_fallbacks():
+    entry = normalize_product(
+        {"name": "Tray", "variants": [{"sku": "T-1", "price": 900, "currency": "IRR"}]},
+        {"model": "product", "layout": "product"},
+        lambda text: text.lower(),
+    )
+    assert entry is not None
+    assert entry["slug"] == "tray" and entry["sku"] == "T-1" and entry["price"] == 900
+    assert entry["currency"] == "IRR" and entry["availability"] == "in_stock"
+    assert entry["layout"] == "product" and entry["type"] == "product"
+    assert normalize_product({"name": " "}, {}, str) is None
+
+
+def test_catalog_entries_only_answers_for_runtime_catalog_collections():
+    snapshot = {"products": [{"name": "A"}, "junk", {"title": ""}]}
+    assert catalog_entries("blog", {"type": "blog"}, snapshot, str) is None
+    assert catalog_entries("shop", {"type": "runtime_catalog"}, None, str) == []
+    assert catalog_entries("shop", {"type": "runtime_catalog"}, {"products": {}}, str) == []
+    entries = catalog_entries("shop", {"type": "runtime_catalog"}, snapshot, str)
+    assert [e["title"] for e in entries] == ["A"]
+
+
+def test_runtime_catalog_without_commerce_warns_and_adds_nothing(tmp_path, monkeypatch, caplog):
+    config = {
+        "content": {"collections": {"shop": {"type": "runtime_catalog", "model": "page", "route": {"prefix": "shop"}}}},
+        "extensions": {"enabled": []},
+    }
+    root = make_site(tmp_path / "site", config)
+    monkeypatch.chdir(root)
+    project = build_site(root, caplog=caplog)
+    project.runtime_catalog_snapshot = {"products": [{"name": "Ghost"}]}
+    from core.discovery import ExternalCollectionLoader
+
+    loader = ExternalCollectionLoader(project.context)
+    before = len(project.site.get_pages())
+    loader.load_collection("shop", config["content"]["collections"]["shop"], None)
+    assert len(project.site.get_pages()) == before
+    assert "need the wg-commerce extension" in caplog.text

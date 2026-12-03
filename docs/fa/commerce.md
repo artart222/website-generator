@@ -35,7 +35,10 @@ availability: in_stock
   `page_price_display`، `page_compare_price_display`، `page_currency` و
   `page_availability_label` را می‌گیرند (از front matter یا مدل محصول)؛
 - فهرست‌های مجموعه، برچسب و دسته روی کارت محصول قیمت، وضعیت موجودی و پیوند
-  «خرید» را نشان می‌دهند.
+  «خرید» را نشان می‌دهند؛
+- مجموعهٔ `runtime_catalog` (محصولات از تصویر کاتالوگ runtime) به صفحه‌های
+  محصول تبدیل می‌شود. بدون `wg-commerce` این مجموعه خالی می‌ماند و بیلد یک
+  هشدار ثبت می‌کند.
 
 ## اجرای runtime به‌صورت محلی
 

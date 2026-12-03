@@ -38,6 +38,12 @@ class LifecycleEvent(str, Enum):
     # ``page``, ``locale`` and ``translator`` and return a dict with optional
     # ``meta`` and ``actions`` HTML strings (already escaped).
     COLLECTION_CARD = "collection_card"
+    # Entries for a collection that is not a folder of files (for example a
+    # ``runtime_catalog`` collection filled from a catalog snapshot). Hooks
+    # get ``collection_name``, ``collection_config`` and ``snapshot`` (the
+    # data a CatalogSourcePort returned, or None) and return a list of page
+    # metadata dicts, or None when the collection is not theirs.
+    LOAD_COLLECTION_ENTRIES = "load_collection_entries"
 
 
 COLLECT_EVENTS = frozenset(
@@ -47,6 +53,7 @@ COLLECT_EVENTS = frozenset(
         LifecycleEvent.INJECT_CSS.value,
         LifecycleEvent.INJECT_JS.value,
         LifecycleEvent.COLLECTION_CARD.value,
+        LifecycleEvent.LOAD_COLLECTION_ENTRIES.value,
     }
 )
 

@@ -369,6 +369,10 @@ Supported hook methods:
 16. `collection_card` (collect): return `{"meta": html, "actions": html}` to add
     badges or buttons to a page's card in collection, tag and category listings
     (the `wg-commerce` plugin adds prices and "Buy now" this way)
+17. `load_collection_entries` (collect): for a collection without files (such as
+    `type: runtime_catalog`), return a list of page metadata dicts built from
+    `snapshot` (what the `CatalogSourcePort` fetched), or `None` when the
+    collection is not yours
 
 Behavior notes:
 

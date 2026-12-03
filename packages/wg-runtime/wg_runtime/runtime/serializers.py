@@ -1,6 +1,8 @@
 from django.conf import settings
 from rest_framework import serializers
 
+from .redirects import is_allowed_redirect_url
+
 # Monetary fields a storefront might be tempted to send. Prices, taxes and
 # totals are ALWAYS computed on the server from the catalog, so a request that
 # carries any of them is rejected outright instead of being silently ignored.
@@ -74,6 +76,23 @@ class CheckoutSessionInputSerializer(serializers.Serializer):
     failure_url = serializers.URLField(required=False, allow_blank=True, default="")
     status_url = serializers.URLField(required=False, allow_blank=True, default="")
     lines = CheckoutLineInputSerializer(many=True, allow_empty=False)
+
+    @staticmethod
+    def _validate_redirect(value: str) -> str:
+        if value and not is_allowed_redirect_url(value):
+            raise serializers.ValidationError(
+                "Host is not in WG_ALLOWED_REDIRECT_HOSTS."
+            )
+        return value
+
+    def validate_success_url(self, value: str) -> str:
+        return self._validate_redirect(value)
+
+    def validate_failure_url(self, value: str) -> str:
+        return self._validate_redirect(value)
+
+    def validate_status_url(self, value: str) -> str:
+        return self._validate_redirect(value)
 
     def validate(self, attrs):
         forbidden = sorted(CLIENT_PRICING_FIELDS.intersection(self.initial_data or {}))

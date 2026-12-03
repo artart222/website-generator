@@ -23,6 +23,7 @@ def _sign(order_id: str, status: str, reference: str) -> str:
 def _signed_callbacks(settings):
     settings.WG_REQUIRE_SIGNED_CALLBACKS = True
     settings.WG_PAYMENT_CALLBACK_SECRET = CALLBACK_SECRET
+    settings.WG_ALLOWED_REDIRECT_HOSTS = ["example.com", ".shop.example"]
 
 
 @pytest.fixture(autouse=True)
@@ -511,3 +512,68 @@ def test_production_settings_start_with_secret():
         }
     )
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    "field, url",
+    [
+        ("success_url", "https://evil.example/ok"),
+        ("failure_url", "https://example.com.evil.example/x"),
+        ("status_url", "https://user@evil.example/"),
+        ("success_url", "javascript:alert(1)"),
+    ],
+)
+def test_checkout_rejects_redirects_to_foreign_hosts(field, url):
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    response = _checkout(client, [{"sku": "SKU-001", "quantity": 1}], **{field: url})
+    assert response.status_code == 400
+    assert field in response.json()
+    assert Order.objects.count() == 0
+
+
+def test_checkout_accepts_allowlisted_subdomain():
+    client = Client()
+    response = _checkout(
+        client,
+        [{"sku": "SKU-001", "quantity": 1}],
+        success_url="https://store.shop.example/thanks?ref=a",
+    )
+    assert response.status_code == 200, response.content
+
+
+def test_callback_redirect_is_urlencoded_and_keeps_existing_query():
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    response = _checkout(
+        client,
+        [{"sku": "SKU-001", "quantity": 1}],
+        success_url="http://example.com/thanks?lang=fa",
+    )
+    order_id = response.json()["order_id"]
+    reference = "a&b=c d"
+    redirect = client.get(
+        "/payments/callback",
+        {
+            "order_id": order_id,
+            "status": "paid",
+            "reference": reference,
+            "signature": _sign(order_id, "paid", reference),
+        },
+    )
+    assert Order.objects.get(order_id=order_id).status == "paid"
+    assert redirect.url.startswith("http://example.com/thanks?lang=fa&order_id=")
+    assert "b=c" not in redirect.url
+
+
+def test_callback_redirect_falls_back_when_stored_url_is_no_longer_allowed(settings):
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    order_id = _new_order(client)
+    settings.WG_ALLOWED_REDIRECT_HOSTS = []
+    redirect = client.get("/payments/callback", {"order_id": order_id})
+    assert redirect.url.startswith(f"/orders/{order_id}?")
+    assert Order.objects.get(order_id=order_id).status == "pending_payment"

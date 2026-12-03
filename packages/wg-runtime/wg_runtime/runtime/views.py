@@ -6,6 +6,7 @@ from django.conf import settings
 from django.db.models import Prefetch
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.request import Request
@@ -22,6 +23,7 @@ from .integrations import (  # pylint: disable=no-name-in-module
     resolve_payment_adapter,
 )
 from .models import Order, Product, ProductVariant
+from .redirects import is_allowed_redirect_url, with_query
 from .serializers import (
     CatalogSnapshotSerializer,
     CheckoutSessionInputSerializer,
@@ -172,7 +174,12 @@ class PaymentCallbackAPIView(APIView):
 
 
 def _browser_redirect(order: Order, *, error: str = "") -> HttpResponseRedirect:
-    """Send the shopper back to the storefront based on server-side status."""
+    """Send the shopper back to the storefront based on server-side status.
+
+    The destination is re-checked against ``WG_ALLOWED_REDIRECT_HOSTS`` (the
+    allow-list may have changed since checkout); anything else falls back to
+    the runtime's own order-status endpoint. Query values are URL-encoded.
+    """
     if error:
         destination = order.failure_url
         status = "error"
@@ -185,10 +192,11 @@ def _browser_redirect(order: Order, *, error: str = "") -> HttpResponseRedirect:
     else:
         destination = order.failure_url
         status = order.status
-    query = f"order_id={order.order_id}&status={status}"
-    if error:
-        query += f"&error={error}"
-    return HttpResponseRedirect(f"{destination}?{query}")
+    if not is_allowed_redirect_url(destination):
+        destination = reverse("public-order-status", kwargs={"order_id": order.order_id})
+    return HttpResponseRedirect(
+        with_query(destination, {"order_id": order.order_id, "status": status, "error": error})
+    )
 
 
 class PublicOrderStatusAPIView(APIView):

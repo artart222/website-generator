@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from datetime import timedelta
 
@@ -47,6 +48,19 @@ WG_CONFIG_PATH = os.environ.get("WG_CONFIG_PATH", str(PROJECT_ROOT / "config.yam
 
 # CORS: explicit allow-list (only used when DEBUG is False; DEBUG allows all).
 WG_CORS_ALLOWED_ORIGINS = _env_list("WG_CORS_ALLOWED_ORIGINS")
+
+# Hosts that checkout success/failure/status URLs may redirect to (prevents
+# open redirects). Defaults to the CORS origins' hosts, plus localhost in DEBUG.
+# A leading dot (".example.com") also allows subdomains.
+WG_ALLOWED_REDIRECT_HOSTS = _env_list("WG_ALLOWED_REDIRECT_HOSTS")
+if not WG_ALLOWED_REDIRECT_HOSTS:
+    WG_ALLOWED_REDIRECT_HOSTS = [
+        host
+        for host in (urlsplit(origin).hostname for origin in WG_CORS_ALLOWED_ORIGINS)
+        if host
+    ]
+    if DEBUG:
+        WG_ALLOWED_REDIRECT_HOSTS += ["localhost", "127.0.0.1"]
 
 # Payment callback signing: ON by default. A callback can only change an
 # order's state with a valid HMAC-SHA256 signature (or when the payment adapter

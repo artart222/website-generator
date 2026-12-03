@@ -3,6 +3,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from django.db import transaction
 from django.urls import reverse
 
 from wg_runtime.runtime.models import (
@@ -15,7 +16,11 @@ from wg_runtime.runtime.models import (
 from .context import IntegrationResolutionError, get_runtime_integration_context
 from wg_contracts.integrations import is_error_result
 from .outbox import enqueue_integration_event
-from .state_machine import transition_order_status
+from .state_machine import (
+    InvalidTransitionError,
+    can_transition,
+    transition_order_status,
+)
 
 
 def normalize_amount(value: Any) -> Decimal:
@@ -367,91 +372,122 @@ def create_checkout_order(
     return order, payment_attempt, redirect_url
 
 
+def resolve_payment_adapter(order: Order) -> tuple[Any, Any]:
+    """Return ``(adapter, binding)`` for the provider an order was created with."""
+    context = get_runtime_integration_context()
+    try:
+        return context.resolve_adapter(domain="payments", provider_name=order.provider)
+    except IntegrationResolutionError:
+        return context.resolve_adapter(domain="payments", provider_name="")
+
+
+def adapter_verifies_with_provider(adapter: Any) -> bool:
+    """True when the adapter confirms payments server-to-server with the PSP.
+
+    Such adapters (a real gateway's ``verify`` API) do not need the shared-secret
+    HMAC on the browser return; mocks and manual adapters do.
+    """
+    return bool(getattr(adapter, "verifies_with_provider", False))
+
+
+def _target_order_status(payment_status: str) -> str:
+    if payment_status == PaymentAttempt.STATUS_PAID:
+        return Order.STATUS_PAID
+    if payment_status == PaymentAttempt.STATUS_CANCELLED:
+        return Order.STATUS_CANCELLED
+    return Order.STATUS_FAILED
+
+
 def apply_payment_callback(
     *,
     order: Order,
     requested_status: str,
     reference: str,
     idempotency_key: str = "",
-) -> tuple[Order, PaymentAttempt, bool]:
+) -> tuple[Order, PaymentAttempt | None, bool]:
+    """Apply a (already authenticated) payment result to an order.
+
+    Runs in one transaction with the order row locked (``select_for_update``)
+    so two concurrent callbacks cannot both transition the same order. Raises
+    :class:`InvalidTransitionError` (-> HTTP 409) when the result does not fit
+    the order's current status, e.g. ``paid -> failed``; nothing is written in
+    that case. Returns ``(order, payment_attempt, duplicate)``.
+    """
     normalized_status = str(requested_status).strip().lower()
-    payment_idempotency_key = (
-        idempotency_key.strip()
-        or f"{order.order_id}:{normalized_status}:{reference.strip()}"
-    )
-    existing = order.payment_attempts.filter(
-        event_idempotency_key=payment_idempotency_key
-    ).first()
-    if existing is not None:
-        return order, existing, True
-
-    context = get_runtime_integration_context()
-    verified = normalized_status in {"paid", "success", "completed"}
-    provider_name = order.provider
-    try:
-        adapter, binding = context.resolve_adapter(domain="payments", provider_name=provider_name)
-    except IntegrationResolutionError:
-        adapter, binding = context.resolve_adapter(domain="payments", provider_name="")
-    provider_cfg = dict(binding.provider_config) if binding is not None else {}
-    if adapter is not None:
-        verify_result = adapter.verify_callback(
-            {
-                "order_id": order.order_id,
-                "status": requested_status,
-                "reference": reference,
-                "authority": reference,
-            },
-            provider_cfg,
+    reference = str(reference or "").strip()
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        payment_idempotency_key = (
+            idempotency_key.strip() or f"{order.order_id}:{normalized_status}:{reference}"
         )
-        if isinstance(verify_result, dict):
-            if is_error_result(verify_result):
-                verified = False
-            else:
+        existing = order.payment_attempts.filter(
+            event_idempotency_key=payment_idempotency_key
+        ).first()
+        if existing is not None:
+            return order, existing, True
+
+        adapter, binding = resolve_payment_adapter(order)
+        verified = False
+        provider_name = order.provider
+        provider_cfg = dict(binding.provider_config) if binding is not None else {}
+        if adapter is not None:
+            verify_result = adapter.verify_callback(
+                {
+                    "order_id": order.order_id,
+                    "status": requested_status,
+                    "reference": reference,
+                    "authority": reference,
+                    "amount": str(order.total_amount),
+                    "currency": order.currency,
+                },
+                provider_cfg,
+            )
+            if isinstance(verify_result, dict) and not is_error_result(verify_result):
                 verify_meta = dict(verify_result.get("metadata", {}) or {})
-                verified = bool(verify_meta.get("verified", verified))
-                reference = str(verify_result.get("reference", reference))
+                verified = bool(verify_meta.get("verified", False))
+                verified_amount = verify_meta.get("amount")
+                if verified_amount not in (None, "") and normalize_amount(
+                    verified_amount
+                ) != normalize_amount(order.total_amount):
+                    verified = False
+                reference = str(verify_result.get("reference") or reference)
 
-    payment_status = _normalize_payment_status(requested_status, verified=verified)
-    payment_attempt = order.payment_attempts.create(
-        provider=provider_name,
-        reference=reference,
-        event_idempotency_key=payment_idempotency_key,
-        amount=order.total_amount,
-        currency=order.currency,
-        status=payment_status,
-        metadata={
-            "requested_status": requested_status,
-            "reference": reference,
-            "idempotency_key": payment_idempotency_key,
-            "verified": verified,
-        },
-    )
+        payment_status = _normalize_payment_status(normalized_status, verified=verified)
+        target_status = _target_order_status(payment_status)
 
-    if payment_status == PaymentAttempt.STATUS_PAID:
+        if order.status == target_status:
+            # Same outcome delivered twice under a different key: no new attempt,
+            # no duplicate payment_succeeded events.
+            latest = order.payment_attempts.filter(status=payment_status).first()
+            return order, latest, True
+        if not can_transition(order.status, target_status):
+            raise InvalidTransitionError(order.status, target_status)
+
+        payment_attempt = order.payment_attempts.create(
+            provider=provider_name,
+            reference=reference[:128],
+            event_idempotency_key=payment_idempotency_key[:160],
+            amount=order.total_amount,
+            currency=order.currency,
+            status=payment_status,
+            metadata={
+                "requested_status": normalized_status,
+                "reference": reference,
+                "idempotency_key": payment_idempotency_key,
+                "verified": verified,
+            },
+        )
         transition_order_status(
             order=order,
-            next_status=Order.STATUS_PAID,
+            next_status=target_status,
             actor="runtime",
-            reason="payment_succeeded",
+            reason={
+                Order.STATUS_PAID: "payment_succeeded",
+                Order.STATUS_CANCELLED: "payment_cancelled",
+            }.get(target_status, "payment_failed"),
             metadata={"payment_attempt_id": payment_attempt.attempt_id},
         )
-    elif payment_status == PaymentAttempt.STATUS_CANCELLED:
-        transition_order_status(
-            order=order,
-            next_status=Order.STATUS_CANCELLED,
-            actor="runtime",
-            reason="payment_cancelled",
-            metadata={"payment_attempt_id": payment_attempt.attempt_id},
-        )
-    else:
-        transition_order_status(
-            order=order,
-            next_status=Order.STATUS_FAILED,
-            actor="runtime",
-            reason="payment_failed",
-            metadata={"payment_attempt_id": payment_attempt.attempt_id},
-        )
+        _enqueue_payment_events(order, payment_attempt)
 
-    _enqueue_payment_events(order, payment_attempt)
     order.refresh_from_db()
     return order, payment_attempt, False

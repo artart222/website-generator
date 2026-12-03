@@ -48,9 +48,23 @@ WG_CONFIG_PATH = os.environ.get("WG_CONFIG_PATH", str(PROJECT_ROOT / "config.yam
 # CORS: explicit allow-list (only used when DEBUG is False; DEBUG allows all).
 WG_CORS_ALLOWED_ORIGINS = _env_list("WG_CORS_ALLOWED_ORIGINS")
 
-# Payment callback signing (opt-in; strongly recommended in production).
-WG_REQUIRE_SIGNED_CALLBACKS = _env_flag("WG_REQUIRE_SIGNED_CALLBACKS", "False")
+# Payment callback signing: ON by default. A callback can only change an
+# order's state with a valid HMAC-SHA256 signature (or when the payment adapter
+# verifies server-to-server with the provider). Signing may only be disabled
+# in DEBUG, and production refuses to start without a strong secret.
+WG_REQUIRE_SIGNED_CALLBACKS = _env_flag("WG_REQUIRE_SIGNED_CALLBACKS", "True")
 WG_PAYMENT_CALLBACK_SECRET = os.environ.get("WG_PAYMENT_CALLBACK_SECRET", "")
+WG_MIN_CALLBACK_SECRET_LENGTH = 32
+if not DEBUG:
+    if not WG_REQUIRE_SIGNED_CALLBACKS:
+        raise ImproperlyConfigured(
+            "WG_REQUIRE_SIGNED_CALLBACKS cannot be disabled when DJANGO_DEBUG is off."
+        )
+    if len(WG_PAYMENT_CALLBACK_SECRET) < WG_MIN_CALLBACK_SECRET_LENGTH:
+        raise ImproperlyConfigured(
+            "WG_PAYMENT_CALLBACK_SECRET must be set (at least "
+            f"{WG_MIN_CALLBACK_SECRET_LENGTH} characters) when DJANGO_DEBUG is off."
+        )
 
 # Checkout limits. Prices always come from the catalog (ProductVariant); the
 # storefront only sends SKU + quantity, and quantity must be within 1..N.

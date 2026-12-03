@@ -49,15 +49,21 @@ def enqueue_integration_event(
         next_attempt_at=timezone.now(),
     )
 
+    # Dispatch only after the surrounding transaction commits, so a worker
+    # never picks up an event whose row (or order state) was rolled back.
+    transaction.on_commit(lambda: _dispatch_best_effort(event.id), robust=True)
+    return event
+
+
+def _dispatch_best_effort(event_id: int) -> None:
     # Import lazily to avoid Celery import cycles during Django startup.
     try:
         from .tasks import dispatch_outbox_event
 
-        dispatch_outbox_event.delay(event.id)
-    except Exception:
+        dispatch_outbox_event.delay(event_id)
+    except Exception:  # pylint: disable=broad-exception-caught
         # Best effort enqueue: processing is retried by scanner task.
         pass
-    return event
 
 
 def _dispatch_with_adapter(

@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 
 import pytest
@@ -7,6 +9,20 @@ from wg_runtime.runtime.models import IntegrationOutboxEvent, Product, ProductVa
 
 # Every test in this module gets a clean, isolated database (rolled back after).
 pytestmark = pytest.mark.django_db
+
+
+CALLBACK_SECRET = "test-callback-secret-0123456789abcdef"
+
+
+def _sign(order_id: str, status: str, reference: str) -> str:
+    message = f"{order_id}:{status}:{reference}".encode("utf-8")
+    return hmac.new(CALLBACK_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
+
+
+@pytest.fixture(autouse=True)
+def _signed_callbacks(settings):
+    settings.WG_REQUIRE_SIGNED_CALLBACKS = True
+    settings.WG_PAYMENT_CALLBACK_SECRET = CALLBACK_SECRET
 
 
 @pytest.fixture(autouse=True)
@@ -53,6 +69,7 @@ def test_django_runtime_checkout_flow():
             "order_id": order_id,
             "status": "paid",
             "reference": "TEST-REF",
+            "signature": _sign(order_id, "paid", "TEST-REF"),
         },
     )
     assert callback.status_code == 302
@@ -193,6 +210,7 @@ def test_django_runtime_callback_is_idempotent_for_duplicate_event_key():
         "status": "paid",
         "reference": "TEST-IDEMP",
         "idempotency_key": "evt-001",
+        "signature": _sign(order_id, "paid", "TEST-IDEMP"),
     }
     first = client.post("/payments/callback", data=json.dumps(callback_payload), content_type="application/json")
     second = client.post("/payments/callback", data=json.dumps(callback_payload), content_type="application/json")
@@ -335,3 +353,161 @@ def test_checkout_rejects_unknown_or_unpublished_sku(catalog):
     variant.is_published = False
     variant.save()
     assert _checkout(client, [{"sku": "SKU-001", "quantity": 1}]).status_code == 400
+
+
+def _new_order(client) -> str:
+    response = _checkout(client, [{"sku": "SKU-001", "quantity": 1}])
+    assert response.status_code == 200, response.content
+    return response.json()["order_id"]
+
+
+def test_unsigned_get_callback_never_marks_order_paid():
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    order_id = _new_order(client)
+    response = client.get(
+        "/payments/callback", {"order_id": order_id, "status": "paid", "reference": "x"}
+    )
+    assert response.status_code == 302
+    assert Order.objects.get(order_id=order_id).status == "pending_payment"
+    assert "status=paid" not in response.url
+
+
+def test_get_callback_with_bad_signature_is_ignored():
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    order_id = _new_order(client)
+    client.get(
+        "/payments/callback",
+        {"order_id": order_id, "status": "paid", "reference": "x", "signature": "0" * 64},
+    )
+    assert Order.objects.get(order_id=order_id).status == "pending_payment"
+
+
+def test_unsigned_post_callback_is_rejected():
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    order_id = _new_order(client)
+    response = client.post(
+        "/payments/callback",
+        data=json.dumps({"order_id": order_id, "status": "paid", "reference": "x"}),
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+    assert Order.objects.get(order_id=order_id).status == "pending_payment"
+
+
+def test_invalid_transition_returns_409_not_500():
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    order_id = _new_order(client)
+
+    def post(status, reference):
+        return client.post(
+            "/payments/callback",
+            data=json.dumps(
+                {
+                    "order_id": order_id,
+                    "status": status,
+                    "reference": reference,
+                    "signature": _sign(order_id, status, reference),
+                }
+            ),
+            content_type="application/json",
+        )
+
+    assert post("paid", "R1").status_code == 200
+    conflict = post("failed", "R2")
+    assert conflict.status_code == 409
+    assert Order.objects.get(order_id=order_id).status == "paid"
+
+    # The browser return path redirects to the failure page instead of a 500.
+    redirect = client.get(
+        "/payments/callback",
+        {
+            "order_id": order_id,
+            "status": "failed",
+            "reference": "R3",
+            "signature": _sign(order_id, "failed", "R3"),
+        },
+    )
+    assert redirect.status_code == 302
+    assert "error=invalid_transition" in redirect.url
+    assert Order.objects.get(order_id=order_id).status == "paid"
+
+
+def test_repeated_paid_callback_with_new_key_does_not_duplicate_attempts():
+    from wg_runtime.runtime.models import PaymentAttempt
+
+    client = Client()
+    order_id = _new_order(client)
+    for key in ("evt-a", "evt-b"):
+        response = client.post(
+            "/payments/callback",
+            data=json.dumps(
+                {
+                    "order_id": order_id,
+                    "status": "paid",
+                    "reference": "R",
+                    "idempotency_key": key,
+                    "signature": _sign(order_id, "paid", "R"),
+                }
+            ),
+            content_type="application/json",
+        )
+        assert response.status_code == 200
+    assert PaymentAttempt.objects.filter(order__order_id=order_id, status="paid").count() == 1
+
+
+def _import_settings_with_env(env_overrides: dict[str, str]):
+    import os
+    import subprocess
+    import sys
+
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("DJANGO_", "WG_", "PYTEST_"))
+    }
+    env.update(env_overrides)
+    return subprocess.run(
+        [sys.executable, "-c", "import wg_runtime.settings"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    "overrides, message",
+    [
+        ({}, "WG_PAYMENT_CALLBACK_SECRET"),
+        ({"WG_PAYMENT_CALLBACK_SECRET": "short"}, "WG_PAYMENT_CALLBACK_SECRET"),
+        (
+            {"WG_PAYMENT_CALLBACK_SECRET": "x" * 40, "WG_REQUIRE_SIGNED_CALLBACKS": "False"},
+            "WG_REQUIRE_SIGNED_CALLBACKS",
+        ),
+    ],
+)
+def test_production_settings_refuse_to_start_without_callback_secret(overrides, message):
+    result = _import_settings_with_env(
+        {"DJANGO_DEBUG": "False", "DJANGO_SECRET_KEY": "k" * 50, **overrides}
+    )
+    assert result.returncode != 0
+    assert message in result.stderr
+
+
+def test_production_settings_start_with_secret():
+    result = _import_settings_with_env(
+        {
+            "DJANGO_DEBUG": "False",
+            "DJANGO_SECRET_KEY": "k" * 50,
+            "WG_PAYMENT_CALLBACK_SECRET": "s" * 40,
+        }
+    )
+    assert result.returncode == 0, result.stderr

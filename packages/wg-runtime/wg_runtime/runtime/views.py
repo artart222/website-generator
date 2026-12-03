@@ -15,8 +15,11 @@ from rest_framework.views import APIView
 from .auth import IsStaffUser, PUBLIC_STOREFRONT
 from .integrations import (  # pylint: disable=no-name-in-module
     IntegrationResolutionError,
+    InvalidTransitionError,
+    adapter_verifies_with_provider,
     apply_payment_callback,
     create_checkout_order,
+    resolve_payment_adapter,
 )
 from .models import Order, Product, ProductVariant
 from .serializers import (
@@ -31,11 +34,10 @@ def _request_base_url(request: Request) -> str:
 
 
 def _callback_signature_is_valid(order_id: str, status: str, reference: str, signature: str) -> bool:
-    """Verify an HMAC-SHA256 signature over the callback parameters.
+    """Verify an HMAC-SHA256 signature over ``order_id:status:reference``.
 
-    Enabled via ``WG_REQUIRE_SIGNED_CALLBACKS``; the shared secret is
-    ``WG_PAYMENT_CALLBACK_SECRET``. This closes the forge-a-paid-order hole:
-    without a valid signature the callback is rejected.
+    The shared secret is ``WG_PAYMENT_CALLBACK_SECRET``. Without a valid
+    signature a callback can never change an order's state.
     """
     secret = getattr(settings, "WG_PAYMENT_CALLBACK_SECRET", "")
     if not secret:
@@ -45,11 +47,21 @@ def _callback_signature_is_valid(order_id: str, status: str, reference: str, sig
     return hmac.compare_digest(expected, str(signature or ""))
 
 
-def _enforce_callback_signature(order_id: str, status: str, reference: str, signature: str) -> None:
-    if not getattr(settings, "WG_REQUIRE_SIGNED_CALLBACKS", False):
-        return
-    if not _callback_signature_is_valid(order_id, status, reference, signature):
-        raise IntegrationResolutionError("Invalid or missing payment callback signature.")
+def _callback_is_trusted(
+    *, order: Order, status: str, reference: str, signature: str
+) -> bool:
+    """May this callback change the order's state?
+
+    Yes when it carries a valid HMAC signature, or when the order's payment
+    adapter verifies the payment server-to-server with the provider. Signing
+    can only be switched off (``WG_REQUIRE_SIGNED_CALLBACKS=False``) in DEBUG.
+    """
+    if not getattr(settings, "WG_REQUIRE_SIGNED_CALLBACKS", True):
+        return True
+    if _callback_signature_is_valid(order.order_id, status, reference, signature):
+        return True
+    adapter, _ = resolve_payment_adapter(order)
+    return adapter_verifies_with_provider(adapter)
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -81,37 +93,50 @@ class CheckoutSessionAPIView(APIView):
 
 @method_decorator(csrf_exempt, name="dispatch")
 class PaymentCallbackAPIView(APIView):
+    """Payment provider callbacks.
+
+    * ``POST`` is the server-to-server webhook. It must be signed (HMAC) unless
+      the adapter verifies with the provider itself; otherwise 400. A result
+      that does not fit the order's state (e.g. ``paid -> failed``) is 409.
+    * ``GET`` is the shopper's browser returning from the gateway. It only
+      changes state when the request is trusted the same way; an unsigned GET
+      never marks an order paid - it just redirects based on the order's
+      current, server-side status.
+    """
+
     permission_classes = PUBLIC_STOREFRONT
 
     def get(self, request: Request) -> HttpResponseRedirect:
-        order_id = request.query_params.get("order_id", "")
-        status = request.query_params.get("status", "paid")
-        reference = request.query_params.get("reference", "")
-        idempotency_key = request.query_params.get("idempotency_key", "")
-        signature = request.query_params.get("signature", "")
+        order_id = str(request.query_params.get("order_id", ""))
+        status = str(request.query_params.get("status", "")).strip()
+        reference = str(request.query_params.get("reference", "")).strip()
+        idempotency_key = str(request.query_params.get("idempotency_key", ""))
+        signature = str(request.query_params.get("signature", ""))
         order = get_object_or_404(Order, order_id=order_id)
-        try:
-            _enforce_callback_signature(order_id, status, reference, signature)
-            order, _, _ = apply_payment_callback(
-                order=order,
-                requested_status=status,
-                reference=reference,
-                idempotency_key=idempotency_key,
-            )
-        except IntegrationResolutionError as exc:
-            destination = order.failure_url or ""
-            return HttpResponseRedirect(
-                f"{destination}?order_id={order.order_id}&status=failed&error={str(exc)}"
-            )
 
-        destination = order.success_url if order.status == Order.STATUS_PAID else order.failure_url
-        dest_url = f"{destination}?order_id={order.order_id}&status={order.status}&reference={reference}"
-        return HttpResponseRedirect(dest_url)
+        trusted = bool(status) and _callback_is_trusted(
+            order=order, status=status, reference=reference, signature=signature
+        )
+        if trusted:
+            try:
+                order, _, _ = apply_payment_callback(
+                    order=order,
+                    requested_status=status,
+                    reference=reference,
+                    idempotency_key=idempotency_key,
+                )
+            except InvalidTransitionError:
+                order.refresh_from_db()
+                return _browser_redirect(order, error="invalid_transition")
+            except IntegrationResolutionError:
+                return _browser_redirect(order, error="verification_failed")
+
+        return _browser_redirect(order)
 
     def post(self, request: Request) -> Response:
-        order_id = request.data.get("order_id", "")
-        status = request.data.get("status", "paid")
-        reference = request.data.get("reference", "")
+        order_id = str(request.data.get("order_id", ""))
+        status = str(request.data.get("status", "")).strip()
+        reference = str(request.data.get("reference", "")).strip()
         signature = (
             str(request.data.get("signature", "")).strip()
             or str(request.headers.get("X-Signature", "")).strip()
@@ -121,17 +146,49 @@ class PaymentCallbackAPIView(APIView):
             or str(request.headers.get("Idempotency-Key", "")).strip()
         )
         order = get_object_or_404(Order, order_id=order_id)
+        if not status:
+            return Response({"detail": "Missing payment status."}, status=400)
+        if not _callback_is_trusted(
+            order=order, status=status, reference=reference, signature=signature
+        ):
+            return Response(
+                {"detail": "Invalid or missing payment callback signature."}, status=400
+            )
         try:
-            _enforce_callback_signature(order_id, status, reference, signature)
+            order, _, _ = apply_payment_callback(
+                order=order,
+                requested_status=status,
+                reference=reference,
+                idempotency_key=idempotency_key,
+            )
+        except InvalidTransitionError as exc:
+            return Response(
+                {"detail": str(exc), "order_id": order.order_id, "status": order.status},
+                status=409,
+            )
         except IntegrationResolutionError as exc:
             return Response({"detail": str(exc)}, status=400)
-        order, _, _ = apply_payment_callback(
-            order=order,
-            requested_status=status,
-            reference=reference,
-            idempotency_key=idempotency_key,
-        )
         return Response({"order_id": order.order_id, "status": order.status})
+
+
+def _browser_redirect(order: Order, *, error: str = "") -> HttpResponseRedirect:
+    """Send the shopper back to the storefront based on server-side status."""
+    if error:
+        destination = order.failure_url
+        status = "error"
+    elif order.status == Order.STATUS_PAID:
+        destination = order.success_url
+        status = order.status
+    elif order.status == Order.STATUS_PENDING_PAYMENT:
+        destination = order.status_url or order.failure_url
+        status = order.status
+    else:
+        destination = order.failure_url
+        status = order.status
+    query = f"order_id={order.order_id}&status={status}"
+    if error:
+        query += f"&error={error}"
+    return HttpResponseRedirect(f"{destination}?{query}")
 
 
 class PublicOrderStatusAPIView(APIView):

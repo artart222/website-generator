@@ -9,7 +9,9 @@ from .context import (
 # pylint: disable=undefined-all-variable
 __all__ = [
     "IntegrationResolutionError",
+    "InvalidTransitionError",
     "RuntimeIntegrationContext",
+    "adapter_verifies_with_provider",
     "apply_payment_callback",
     "create_checkout_order",
     "enqueue_integration_event",
@@ -18,13 +20,17 @@ __all__ = [
     "process_outbox_event",
     "requeue_dead_letter_event",
     "reset_runtime_integration_context_cache",
+    "resolve_payment_adapter",
 ]
 
 _lazy_exports = {
+    "InvalidTransitionError": (".state_machine", "InvalidTransitionError"),
     "enqueue_integration_event": (".outbox", "enqueue_integration_event"),
     "process_outbox_event": (".outbox", "process_outbox_event"),
     "requeue_dead_letter_event": (".outbox", "requeue_dead_letter_event"),
     "apply_payment_callback": (".services", "apply_payment_callback"),
+    "adapter_verifies_with_provider": (".services", "adapter_verifies_with_provider"),
+    "resolve_payment_adapter": (".services", "resolve_payment_adapter"),
     "create_checkout_order": (".services", "create_checkout_order"),
     "enqueue_refund_events": (".services", "enqueue_refund_events"),
 }

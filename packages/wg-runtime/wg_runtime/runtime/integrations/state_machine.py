@@ -5,6 +5,19 @@ from typing import Any
 from wg_runtime.runtime.audit import log_audit_event
 from wg_runtime.runtime.models import Order
 
+class InvalidTransitionError(ValueError):
+    """Raised when an order cannot move from its current status to the target.
+
+    Subclasses ``ValueError`` for backward compatibility; HTTP views map it to
+    409 Conflict instead of letting it surface as a 500.
+    """
+
+    def __init__(self, current: str, target: str) -> None:
+        super().__init__(f"Invalid order status transition '{current}' -> '{target}'.")
+        self.current = current
+        self.target = target
+
+
 ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     Order.STATUS_DRAFT: {
         Order.STATUS_PENDING_PAYMENT,
@@ -32,6 +45,10 @@ ALLOWED_TRANSITIONS: dict[str, set[str]] = {
 }
 
 
+def can_transition(current: str, target: str) -> bool:
+    return current == target or target in ALLOWED_TRANSITIONS.get(current, set())
+
+
 def transition_order_status(
     *,
     order: Order,
@@ -48,9 +65,8 @@ def transition_order_status(
     if current == target:
         return order
 
-    allowed = ALLOWED_TRANSITIONS.get(current, set())
-    if target not in allowed:
-        raise ValueError(f"Invalid order status transition '{current}' -> '{target}'.")
+    if not can_transition(current, target):
+        raise InvalidTransitionError(current, target)
 
     order.status = target
     order.save(update_fields=["status", "updated_at"])

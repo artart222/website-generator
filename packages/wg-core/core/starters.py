@@ -142,6 +142,7 @@ def _blog_files() -> dict[Path, str]:
           site_theme_dir: ./site-theme
         extensions:
           enabled:
+            - wg-seo
             - CollectionIndexerPlugin
             - SpecialPagesPlugin
             - PageKeyWordExtractor
@@ -252,6 +253,7 @@ def _docs_files() -> dict[Path, str]:
           site_theme_dir: ./site-theme
         extensions:
           enabled:
+            - wg-seo
             - CollectionIndexerPlugin
             - SpecialPagesPlugin
             - SitemapPlugin
@@ -322,6 +324,7 @@ def _portfolio_files() -> dict[Path, str]:
           site_theme_dir: ./site-theme
         extensions:
           enabled:
+            - wg-seo
             - SpecialPagesPlugin
             - SitemapPlugin
             - TaxonomyPlugin

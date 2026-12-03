@@ -107,6 +107,21 @@ from `site.*` in `config.yaml`. Themes must:
 Product pages get the raw `page_price` and `page_compare_price` for
 `format_money`; `page_price_display` is kept for older themes.
 
+### SEO tags
+
+With the `wg-seo` extension enabled, `seo_head` holds the page's `<title>`,
+meta description, canonical link, Open Graph, Twitter, hreflang and JSON-LD
+tags (already escaped), and `seo` holds the same data as a dict. Print it in
+`layouts/base.html` and keep a fallback for sites without the extension:
+
+```django
+{% if seo_head %}{{ seo_head|safe }}
+{% else %}<title>{{ page_title }}</title>
+<meta name="description" content="{{ page_description }}">
+<link rel="canonical" href="{{ page_url }}">
+{% endif %}
+```
+
 ### Listings, tags and feeds
 
 - `layouts/base.html` should print feed links in `<head>`:

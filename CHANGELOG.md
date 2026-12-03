@@ -71,6 +71,17 @@ All notable changes to this project are documented here. The format follows
   optional Jinja2 engine (`pip install "wg-core[jinja]"`) with the same
   helpers. A theme's `engine:` must match the configured engine.
 
+- Real SEO in the `wg-seo` extension (it was a placeholder): per-page
+  `<title>` (`seo.title_template`), meta description with fallbacks,
+  canonical URL with `site.base_path`, Open Graph and Twitter cards,
+  `og:locale` and hreflang alternates (front matter `translations`, site-wide
+  `seo.alternates`), JSON-LD (`WebSite`, `BlogPosting`, `Product` with an
+  `Offer` when `wg-commerce` is on, `BreadcrumbList`), `noindex`, and a
+  `robots.txt` that points at the sitemap. Configured with `seo:` in
+  `config.yaml` and `seo:` in front matter. All five themes print it with
+  `{{ seo_head|safe }}` (and keep plain title/description/canonical tags
+  without the extension); new starters enable `wg-seo`.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

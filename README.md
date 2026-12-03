@@ -364,6 +364,32 @@ experimental:
 
 Legacy flat config keys are still normalized internally, but new projects should use the v1 structure above.
 
+## SEO
+
+Enable the `wg-seo` extension (on in the demo and every starter):
+
+```yaml
+extensions:
+  enabled: [wg-seo, ...]
+seo:                                   # all optional
+  title_template: "{title} | {site}"
+  default_image: /assets/share.png
+  twitter: {site: "@handle"}
+  alternates: {en: "https://en.example.com"}   # hreflang for a parallel site
+  robots: {disallow: ["/drafts/"]}             # or file: ./robots.txt
+```
+
+Every page gets a `<title>`, meta description (front matter `description`,
+then `summary`, then the first words of the body), a canonical URL that
+includes `site.base_path`, Open Graph and Twitter card tags, `og:locale`
+and hreflang alternates (`translations: {en: /en/about/}` in front matter),
+and JSON-LD: `WebSite` on the home page, `BlogPosting` for posts, `Product`
+with an `Offer` when `wg-commerce` is on, and a `BreadcrumbList`.
+Front matter `seo: {title, description, image, canonical, type}` overrides
+any of them and `noindex: true` adds `robots` noindex (and leaves the page
+out of the sitemap). The build also writes `robots.txt` pointing at the
+sitemap. Themes print it all with `{{ seo_head|safe }}`.
+
 ## Themes and Overrides
 
 Themes live in `themes/<theme-name>/` and declare:

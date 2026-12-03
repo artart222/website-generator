@@ -258,7 +258,9 @@ supports:
   {% for css_path in stylesheets %}
   <link rel="stylesheet" href="{{ css_path }}">
   {% endfor %}
-  <title>{{ page_title }}</title>
+  {% if seo_head %}{{ seo_head|safe }}{% else %}<title>{{ page_title }}</title>
+  <meta name="description" content="{{ page_description }}">
+  <link rel="canonical" href="{{ page_url }}">{% endif %}
 </head>
 <body>
   {% include "partials/header.html" %}

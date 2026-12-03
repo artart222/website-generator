@@ -1,0 +1,131 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
+
+## [0.3.0] - 2026-12-03
+
+Phase 0 of the roadmap: security and stability fixes for the commerce
+runtime and the build. **This release contains breaking changes**; read the
+upgrade notes below.
+
+### Breaking changes
+
+- **Checkout request body** (`POST /checkout/session`): each line is now only
+  `{"sku": "...", "quantity": N}`. The server prices the order from
+  `ProductVariant` (price, currency, title). Requests that contain `price`,
+  `amount`, `total_amount`, `subtotal_amount`, `tax_amount`,
+  `shipping_amount` (on a line or on the order) or unknown line fields are
+  rejected with 400. The order-level `currency` field was removed.
+  `quantity` must be an integer from 1 to `WG_CHECKOUT_MAX_QUANTITY`
+  (default 100); at most `WG_CHECKOUT_MAX_LINES` (default 50) lines.
+- **Runtime catalog is required for checkout**: every SKU the storefront
+  sells must exist as a published `ProductVariant` (same SKU) in the runtime.
+  Product variants in Markdown can carry their own `sku`; the bundled
+  `minimal-blog` product layout and the islands script send it.
+- **Signed payment callbacks are on by default**
+  (`WG_REQUIRE_SIGNED_CALLBACKS=True`). A callback changes an order only with
+  a valid HMAC-SHA256 signature of `order_id:status:reference` (body/query
+  `signature` or `X-Signature` header), or when the payment adapter sets
+  `verifies_with_provider = True`. An unsigned `GET /payments/callback` only
+  redirects the shopper based on the current order status. `status` no longer
+  defaults to `paid`.
+- **Production refuses to start** (DEBUG off) without
+  `WG_PAYMENT_CALLBACK_SECRET` (at least 32 characters), and signing cannot
+  be disabled there.
+- **Invalid status transitions** return 409 (webhook) or redirect to
+  `failure_url` with `error=invalid_transition` (browser), instead of a 500.
+- **Redirect allow-list**: `success_url` / `failure_url` / `status_url` must
+  be absolute http(s) URLs on a host listed in `WG_ALLOWED_REDIRECT_HOSTS`
+  (defaults to the hosts in `WG_CORS_ALLOWED_ORIGINS`, plus localhost in
+  DEBUG; `.example.com` allows subdomains). Others are rejected with 400.
+- **Output directory guard**: the build refuses an empty
+  `build.output_directory`, the filesystem root, the home folder, the project
+  root or any of their parents, and any folder overlapping an input
+  (`source`, themes, assets, `.git`, ...). A folder outside the project needs
+  the new `--force` flag (`wg build`, `wg serve --build-first`, `wg watch`).
+- **Mock payments are development-only**: `ShaparakLikePaymentAdapter` is a
+  mock and is refused when DEBUG is off unless `WG_ALLOW_MOCK_PAYMENTS=True`.
+- **HTTPS by default in production**: with DEBUG off the runtime redirects to
+  HTTPS, marks session/CSRF cookies Secure and sends HSTS (1 year). Opt out
+  per setting with `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_SECURE_HSTS_SECONDS`,
+  `DJANGO_SESSION_COOKIE_SECURE`, `DJANGO_CSRF_COOKIE_SECURE`.
+- **Python 3.12+ and Django 6.1** are now required.
+- `transition_order_status` raises `InvalidTransitionError` (still a
+  `ValueError` subclass). `apply_payment_callback` may return `None` as the
+  payment attempt for a repeated outcome and raises `InvalidTransitionError`
+  / `IntegrationResolutionError` instead of writing a failed attempt.
+
+### Added
+
+- Manual / card-to-card payments (`commerce.payment.manual`): the order is
+  created as `pending_payment`, the shopper sees the configured instructions
+  (`instructions`, `card_number`, `account_holder`, `bank_name`) on the order
+  status page and enters nothing; only the seller confirms the payment.
+  Unpaid orders are never cancelled automatically.
+- Admin actions on orders: "Confirm manual (card-to-card) payment" and
+  "Cancel selected unpaid orders".
+- Staff JWT endpoints: `POST /staff/orders/<id>/confirm-payment` and
+  `POST /staff/orders/<id>/cancel`.
+- Rate limits (HTTP 429): login/refresh 10/min, checkout 30/min, payment
+  callback 120/min, order status 120/min; configurable with `WG_THROTTLE_*`.
+  `WG_NUM_PROXIES` for correct client IPs behind proxies and
+  `RUNTIME_CACHE_URL` for a shared Redis cache.
+- Django password validators (min length 10, common, numeric, similarity).
+- `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_SECURE_PROXY_SSL_HEADER`.
+- The `PaymentProviderAdapter` contract is documented (payloads, the
+  `verified`/`amount` result fields and the optional `verifies_with_provider`,
+  `requires_manual_confirmation` and `is_mock` flags) so a real gateway is a
+  new class only.
+- CI: `pip-audit` job; Dependabot for pip, GitHub Actions and npm.
+- Tests organised by threat model, output-guard tests, manual payment tests
+  and a keyword-extractor benchmark.
+
+### Changed
+
+- Dependencies: Django 6.1.4, djangorestframework 3.18.3,
+  djangorestframework-simplejwt 5.5.1, PyJWT 2.15.1, asgiref 3.13.0,
+  celery 5.7.0, redis 8.2.0, Markdown 3.11.4, Pygments 2.21.0, PyYAML 6.0.4,
+  python-slugify 9.2.0, beautifulsoup4 4.15.0, colorlog 6.12.0 (sqlparse
+  0.6.1). `pip-audit` reports no known vulnerabilities.
+- Payment callbacks run in one transaction with the order row locked
+  (`select_for_update`); the adapter's `verify_callback` now receives the
+  order `amount` and `currency`, and an adapter-reported amount that differs
+  from the order total is treated as unverified.
+- Outbox events are dispatched after the transaction commits.
+- The browsable API renderer is only enabled in DEBUG.
+- Sitemap: `<lastmod>` is only written for dated pages (reproducible builds)
+  and the namespace is the canonical `http://www.sitemaps.org/schemas/sitemap/0.9`.
+
+### Fixed
+
+- Client-controlled prices and negative quantities at checkout.
+- Unsigned GET callbacks marking orders as paid.
+- Open redirect through `success_url` / `failure_url`.
+- Unhandled `ValueError` (HTTP 500) on invalid payment transitions.
+- Builds deleting the parent folder with `output_directory: ../`, and
+  `Path("")` copying the whole working directory for custom frontend targets.
+- O(n^2) `PageKeyWordExtractor` (200 posts took 14 s; 1000 never finished).
+- Daily failure of the golden build test caused by `date.today()` in the
+  sitemap.
+
+### Upgrade notes
+
+1. Python 3.12+: recreate the virtualenv and run
+   `python scripts/install_editable.py`.
+2. Create a `ProductVariant` in the runtime admin for every SKU you sell
+   (give each Markdown variant its own `sku`).
+3. Production environment: set `DJANGO_SECRET_KEY`,
+   `WG_PAYMENT_CALLBACK_SECRET` (`python -c "import secrets; print(secrets.token_hex(32))"`),
+   `DJANGO_ALLOWED_HOSTS`, `WG_CORS_ALLOWED_ORIGINS` and/or
+   `WG_ALLOWED_REDIRECT_HOSTS`; behind a TLS proxy also
+   `DJANGO_SECURE_PROXY_SSL_HEADER=True` and `WG_NUM_PROXIES=1`.
+4. To take payments now, add a `commerce.payment.manual` provider (see
+   `config.yaml`, `card_to_card`) and set `checkout_provider` on products.
+5. Local development without signing: `WG_REQUIRE_SIGNED_CALLBACKS=False`
+   (DEBUG only).
+
+## [0.2.0]
+
+Previous release; no changelog was kept before 0.3.0.

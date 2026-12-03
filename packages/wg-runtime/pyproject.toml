@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wg-runtime"
-version = "0.2.0"
+version = "0.3.0"
 description = "Django commerce runtime for website-generator."
 requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "Artin Mobasher" }]
 dependencies = [
-  "wg-contracts==0.2.0",
+  "wg-contracts==0.3.0",
   "PyYAML==6.0.4",
   "asgiref==3.13.0",
   "celery==5.7.0",

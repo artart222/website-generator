@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wg-core"
-version = "0.2.0"
+version = "0.3.0"
 description = "Static site generator core: build pipeline, config, themes, and plugins."
 requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "Artin Mobasher" }]
 dependencies = [
-  "wg-contracts==0.2.0",
+  "wg-contracts==0.3.0",
   "beautifulsoup4==4.15.0",
   "colorama==0.4.6",
   "colorlog==6.12.0",

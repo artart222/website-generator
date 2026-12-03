@@ -1,0 +1,50 @@
+# Persian translations for the wg studio.
+# Check with: python scripts/studio_messages.py --check
+# Compile with: python scripts/compile_messages.py
+msgid ""
+msgstr ""
+"Project-Id-Version: wg-studio\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Dashboard"
+msgstr "پیشخوان"
+
+msgid "No config.yaml was found at %(path)s. Set WG_STUDIO_SITE_DIR to your site folder."
+msgstr "فایل config.yaml در %(path)s پیدا نشد. WG_STUDIO_SITE_DIR را روی پوشهٔ سایت خود تنظیم کنید."
+
+msgid "Password"
+msgstr "گذرواژه"
+
+msgid "Sections"
+msgstr "بخش‌ها"
+
+msgid "Sign in"
+msgstr "ورود"
+
+msgid "Sign in to the studio"
+msgstr "ورود به استودیو"
+
+msgid "Sign out"
+msgstr "خروج"
+
+msgid "Skip to content"
+msgstr "رفتن به محتوا"
+
+msgid "Studio"
+msgstr "استودیو"
+
+msgid "The site's config.yaml could not be read. Fix it in a text editor, then reload this page."
+msgstr "فایل config.yaml سایت خوانده نشد. آن را در یک ویرایشگر متن درست کنید و این صفحه را دوباره باز کنید."
+
+msgid "This account cannot use the studio."
+msgstr "این حساب اجازهٔ استفاده از استودیو را ندارد."
+
+msgid "Username"
+msgstr "نام کاربری"
+
+msgid "Your site"
+msgstr "سایت شما"

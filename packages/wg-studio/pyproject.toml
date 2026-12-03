@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wg-studio"
+version = "0.3.0"
+description = "Self-hosted web panel for website-generator: edit pages, build and publish without a terminal."
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Artin Mobasher" }]
+# The shop pages of the studio appear only when wg-runtime (and with it
+# wg-commerce) is installed; the studio itself needs neither.
+dependencies = [
+  "wg-contracts==0.3.0",
+  "wg-core==0.3.0",
+  "Django==6.1.4",
+  "PyYAML==6.0.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["wg_studio*"]
+
+[tool.setuptools.package-data]
+wg_studio = ["py.typed", "templates/**/*", "locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo"]

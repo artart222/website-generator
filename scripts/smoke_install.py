@@ -6,7 +6,8 @@ fresh virtual environment. Run it from outside the repository so imports
 resolve to the installed packages::
 
     python /path/to/scripts/smoke_install.py --profile core   # pip install website-generator
-    python /path/to/scripts/smoke_install.py --profile shop   # ... website-generator[commerce,runtime]
+    python /path/to/scripts/smoke_install.py --profile shop   # ... website-generator[all]
+    python /path/to/scripts/smoke_install.py --profile studio # ... website-generator[studio]
 
 Both profiles check the package versions, run ``wg --help``, create a
 starter site with ``wg init`` and build it with ``wg build``. The starters
@@ -16,6 +17,9 @@ installed ``wg-themes`` package.
 ``core`` uses the blog starter and fails when ``wg_commerce`` or
 ``wg_runtime`` can be imported: the default install must not bring the shop.
 ``shop`` uses the store starter and checks the product page was built.
+``studio`` is the core install plus the web panel: still no ``wg_commerce``
+or ``wg_runtime``, and ``wg studio check`` must create the studio database
+and pass Django's checks on the blog starter.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ from pathlib import Path
 
 CORE_DISTRIBUTIONS = ["website-generator", "wg-core", "wg-contracts", "wg-themes"]
 SHOP_DISTRIBUTIONS = [*CORE_DISTRIBUTIONS, "wg-runtime", "wg-commerce"]
+STUDIO_DISTRIBUTIONS = [*CORE_DISTRIBUTIONS, "wg-studio"]
 # Kept for callers of the old single-profile script.
 DISTRIBUTIONS = SHOP_DISTRIBUTIONS
 OPTIONAL_MODULES = ["wg_commerce", "wg_runtime"]
@@ -39,6 +44,7 @@ OPTIONAL_MODULES = ["wg_commerce", "wg_runtime"]
 PROFILES = {
     "core": {"distributions": CORE_DISTRIBUTIONS, "starter": "blog", "page": "index.html"},
     "shop": {"distributions": SHOP_DISTRIBUTIONS, "starter": "store", "page": "index.html"},
+    "studio": {"distributions": STUDIO_DISTRIBUTIONS, "starter": "blog", "page": "index.html"},
 }
 
 
@@ -68,7 +74,7 @@ def smoke(
 ) -> dict[str, str]:
     settings = PROFILES[profile]
     found = {name: versions(name) for name in settings["distributions"]}
-    if profile == "core":
+    if profile in {"core", "studio"}:
         assert_not_installed(OPTIONAL_MODULES, find_spec)
     wg = _wg()
     run([*wg, "--help"], workdir)
@@ -84,6 +90,8 @@ def smoke(
         products = list((site / "output").rglob("*.html"))
         if not any("purchase-panel" in path.read_text(encoding="utf-8") for path in products):
             raise SystemExit("The store starter built no product page with a purchase panel.")
+    if profile == "studio":
+        run([*wg, "studio", "--site", str(site), "check"], site)
     return found
 
 

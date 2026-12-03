@@ -1,0 +1,18 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sign in" %}{% endblock %}
+{% block content %}
+<section class="card" style="max-width: 26rem; margin-inline: auto;">
+  <h1>{% translate "Sign in to the studio" %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <label for="id_username">{% translate "Username" %}</label>
+    <input type="text" name="username" id="id_username" autocomplete="username" required autofocus value="{{ form.username.value|default:"" }}">
+    <label for="id_password">{% translate "Password" %}</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="actions"><button type="submit">{% translate "Sign in" %}</button></div>
+  </form>
+</section>
+{% endblock %}

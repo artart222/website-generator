@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import os
 import sys
 from datetime import timedelta
@@ -101,6 +102,12 @@ INSTALLED_APPS = [
     "rest_framework",
     "wg_runtime.runtime",
 ]
+
+# The studio panel (wg-studio), when installed, is served by the runtime at
+# /studio/ and manages its products and orders too.
+WG_STUDIO_ENABLED = _env_flag("WG_STUDIO_ENABLED", "True") and importlib.util.find_spec("wg_studio") is not None
+if WG_STUDIO_ENABLED:
+    INSTALLED_APPS.append("wg_studio")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

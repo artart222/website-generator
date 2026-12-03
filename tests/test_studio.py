@@ -1,0 +1,263 @@
+"""wg-studio (Phase 3): the self-hosted panel."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import Client
+
+from tests.site_factory import REPO_ROOT
+
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import studio_messages
+from wg_studio.auth import OWNER_GROUP, is_owner, make_owner
+
+PASSWORD = "a-long-owner-passphrase-42"
+
+
+@pytest.fixture
+def site_dir(tmp_path, monkeypatch):
+    root = tmp_path / "site"
+    (root / "source" / "blog").mkdir(parents=True)
+    config = {
+        "version": 2,
+        "site": {"name": "Tea House", "language": "fa", "base_url": "https://example.com"},
+        "content": {
+            "source_directory": "./source",
+            "collections": {
+                "blog": {
+                    "path": "./source/blog",
+                    "type": "blog",
+                    "model": "post",
+                    "route": {"prefix": "blog"},
+                    "layout": "document",
+                },
+                "pages": {"path": "./source", "type": "page", "model": "page", "route": {"prefix": ""}},
+            },
+        },
+        "theme": {"name": "minimal-blog"},
+        "build": {"output_directory": "./output", "asset_dirs": []},
+        "extensions": {"enabled": ["CollectionIndexerPlugin", "SitemapPlugin"]},
+    }
+    (root / "config.yaml").write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    (root / "source" / "index.md").write_text("---\ntitle: Home\n---\n\nHello.\n", encoding="utf-8")
+    monkeypatch.setenv("WG_STUDIO_SITE_DIR", str(root))
+    monkeypatch.setenv("WG_STUDIO_DATA_DIR", str(tmp_path / "studio-data"))
+    return root
+
+
+@pytest.fixture
+def owner(db):
+    user, _ = make_owner("owner", PASSWORD)
+    return user
+
+
+@pytest.fixture
+def owner_client(owner):
+    client = Client()
+    assert client.login(username="owner", password=PASSWORD)
+    return client
+
+
+# -- 3.1: package, one owner role, fa/en ----------------------------------
+
+
+def test_studio_is_mounted_by_the_runtime_when_installed():
+    assert "wg_studio" in settings.INSTALLED_APPS
+    assert settings.WG_STUDIO_ENABLED is True
+
+
+@pytest.mark.django_db
+def test_pages_are_persian_and_rtl_by_default(site_dir):
+    response = Client().get("/studio/login/")
+    html = response.content.decode()
+    assert response.status_code == 200
+    assert '<html lang="fa" dir="rtl">' in html
+    assert "ورود به استودیو" in html
+    assert response["Content-Language"] == "fa"
+
+
+@pytest.mark.django_db
+def test_browser_language_does_not_override_the_persian_default(site_dir):
+    html = Client(HTTP_ACCEPT_LANGUAGE="en-US,en;q=0.9").get("/studio/login/").content.decode()
+    assert 'lang="fa"' in html
+
+
+@pytest.mark.django_db
+def test_language_switch_is_a_post_and_sets_english(site_dir, owner_client):
+    assert owner_client.get("/studio/language/").status_code == 405
+    response = owner_client.post("/studio/language/", {"language": "en", "next": "/studio/"})
+    assert response.status_code == 302 and response["Location"] == "/studio/"
+    html = owner_client.get("/studio/").content.decode()
+    assert '<html lang="en" dir="ltr">' in html and "Dashboard" in html
+    owner_client.post("/studio/language/", {"language": "fa", "next": "/studio/"})
+    assert "پیشخوان" in owner_client.get("/studio/").content.decode()
+
+
+@pytest.mark.django_db
+def test_language_switch_refuses_open_redirects(site_dir, owner_client):
+    response = owner_client.post("/studio/language/", {"language": "en", "next": "https://evil.example/"})
+    assert response["Location"] == "/studio/"
+
+
+@pytest.mark.django_db
+def test_anonymous_users_are_sent_to_login(site_dir):
+    response = Client().get("/studio/")
+    assert response.status_code == 302
+    assert response["Location"].startswith("/studio/login/?next=/studio/")
+
+
+@pytest.mark.django_db
+def test_only_the_owner_can_sign_in(site_dir, owner):
+    user_model = get_user_model()
+    user_model.objects.create_user("staffer", password=PASSWORD, is_staff=True)
+    client = Client()
+    response = client.post("/studio/login/", {"username": "staffer", "password": PASSWORD})
+    assert response.status_code == 200
+    assert "اجازهٔ استفاده از استودیو را ندارد" in response.content.decode()
+    assert client.get("/studio/").status_code == 302
+    response = client.post("/studio/login/", {"username": "owner", "password": PASSWORD})
+    assert response.status_code == 302 and response["Location"] == "/studio/"
+    assert client.get("/studio/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_superuser_counts_as_owner_and_inactive_owner_does_not(owner):
+    user_model = get_user_model()
+    admin = user_model.objects.create_superuser("root", password=PASSWORD)
+    assert is_owner(admin)
+    owner.is_active = False
+    assert not is_owner(owner)
+    assert owner.groups.filter(name=OWNER_GROUP).exists()
+
+
+@pytest.mark.django_db
+def test_dashboard_shows_the_site_from_wg_studio_site_dir(site_dir, owner_client):
+    html = owner_client.get("/studio/").content.decode()
+    assert "Tea House" in html
+    assert str(site_dir) in html
+
+
+@pytest.mark.django_db
+def test_dashboard_explains_a_missing_config(tmp_path, monkeypatch, owner_client):
+    monkeypatch.setenv("WG_STUDIO_SITE_DIR", str(tmp_path / "nowhere"))
+    html = owner_client.get("/studio/").content.decode()
+    assert "WG_STUDIO_SITE_DIR" in html
+
+
+@pytest.mark.django_db
+def test_logout_is_post_only(site_dir, owner_client):
+    assert owner_client.get("/studio/logout/").status_code == 405
+    assert owner_client.post("/studio/logout/").status_code == 302
+    assert owner_client.get("/studio/").status_code == 302
+
+
+@pytest.mark.django_db
+def test_create_studio_owner_reads_the_password_from_the_environment(monkeypatch):
+    monkeypatch.setenv("WG_STUDIO_OWNER_PASSWORD", PASSWORD)
+    call_command("create_studio_owner", "seller")
+    user = get_user_model().objects.get(username="seller")
+    assert is_owner(user) and user.check_password(PASSWORD)
+    monkeypatch.setenv("WG_STUDIO_OWNER_PASSWORD", "123")
+    from django.core.management.base import CommandError
+
+    with pytest.raises(CommandError):
+        call_command("create_studio_owner", "weak")
+
+
+def test_every_studio_string_has_a_persian_translation():
+    assert studio_messages.missing() == []
+    po = studio_messages.PO_FILE
+    mo = po.with_suffix(".mo")
+    assert mo.exists() and mo.stat().st_size > 0
+
+
+def test_cli_studio_explains_the_missing_extra(monkeypatch, capsys):
+    from importlib import util
+
+    import cli
+
+    real = util.find_spec
+    monkeypatch.setattr(util, "find_spec", lambda name, *a: None if name == "wg_studio" else real(name, *a))
+    assert cli.main(["studio"]) == 2
+    assert 'pip install "website-generator[studio]"' in capsys.readouterr().err
+
+
+def test_cli_studio_environment_points_at_the_site(tmp_path):
+    import cli
+
+    env = cli.studio_environment(str(tmp_path), {})
+    assert env["WG_STUDIO_SITE_DIR"] == str(tmp_path.resolve())
+    assert env["WG_CONFIG_PATH"] == str(tmp_path.resolve() / "config.yaml")
+    assert env["DJANGO_DEBUG"] == "True"
+
+
+_STANDALONE = r"""
+import importlib.abc, os, sys
+
+class Block(importlib.abc.MetaPathFinder):
+    def find_spec(self, name, path=None, target=None):
+        if name.split(".")[0] in {"wg_commerce", "wg_runtime"}:
+            raise ModuleNotFoundError(f"No module named {name!r}")
+        return None
+
+sys.meta_path.insert(0, Block())
+os.environ["DJANGO_SETTINGS_MODULE"] = "wg_studio.settings"
+import django
+django.setup()
+from django.conf import settings
+from django.core.management import call_command
+from django.test import Client
+from django.test.utils import setup_test_environment
+setup_test_environment()
+call_command("migrate", verbosity=0)
+from wg_studio.auth import make_owner
+make_owner("owner", "a-long-owner-passphrase-42")
+client = Client()
+assert client.login(username="owner", password="a-long-owner-passphrase-42")
+html = client.get("/studio/").content.decode()
+assert 'lang="fa"' in html, html[:300]
+assert "wg_runtime.runtime" not in settings.INSTALLED_APPS
+loaded = sorted(m for m in sys.modules if m.split(".")[0] in {"wg_commerce", "wg_runtime"})
+assert not loaded, loaded
+print("STANDALONE-OK")
+"""
+
+
+def run_standalone(script: str, site: Path, data: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("DJANGO_", "WG_", "RUNTIME_", "CELERY_", "PYTEST_"))
+    }
+    env.update(
+        {
+            "PYTHONPATH": os.fspath(REPO_ROOT),
+            "WG_STUDIO_SITE_DIR": str(site),
+            "WG_STUDIO_DATA_DIR": str(data),
+            "DJANGO_DEBUG": "True",
+        }
+    )
+    return subprocess.run(
+        [sys.executable, "-c", script, *args],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=site,
+        check=False,
+    )
+
+
+def test_standalone_studio_runs_without_runtime_or_commerce(site_dir, tmp_path):
+    result = run_standalone(_STANDALONE, site_dir, tmp_path / "data")
+    assert result.returncode == 0, result.stderr[-3000:]
+    assert "STANDALONE-OK" in result.stdout
+    assert (tmp_path / "data" / "studio.sqlite3").exists()

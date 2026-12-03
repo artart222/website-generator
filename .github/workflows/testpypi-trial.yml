@@ -43,7 +43,7 @@ jobs:
             --extra-index-url https://pypi.org/simple/ \
             "website-generator==$WG_VERSION" "wg-core==$WG_VERSION" \
             "wg-contracts==$WG_VERSION" "wg-themes==$WG_VERSION" "wg-runtime==$WG_VERSION" \
-            "wg-commerce==$WG_VERSION"
+            "wg-commerce==$WG_VERSION" "wg-studio==$WG_VERSION"
           echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
       - name: Smoke-test the installed packages (outside the checkout)
         shell: bash

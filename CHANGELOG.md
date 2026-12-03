@@ -157,6 +157,23 @@ All notable changes to this project are documented here. The format follows
   `wg-core` and `website-generator` depend on it. Other packages can ship
   themes through the same entry-point group.
 
+- `wg-studio`, a self-hosted web panel (Phase 3.1): a separate Django app
+  (`pip install "website-generator[studio]"`, no shop needed) with one
+  owner role (`studio_owner` group or superuser; other accounts cannot sign
+  in), Persian right-to-left by default with an English switch (cookie,
+  POST only; the browser language does not override Persian), gettext
+  catalog checked by `scripts/studio_messages.py --check`. `wg studio`
+  runs it on `127.0.0.1:8790`, `wg studio create-owner NAME` creates the
+  owner (password from the prompt or `WG_STUDIO_OWNER_PASSWORD(_FILE)`),
+  `wg studio check` runs Django's checks. With `wg-runtime` installed the
+  runtime serves it at `/studio/` (`WG_STUDIO_ENABLED=False` turns it off).
+  Settings are env-only (`WG_STUDIO_SITE_DIR`, `WG_STUDIO_DATA_DIR`, ...).
+  The `package-core` CI job adds the studio and checks `wg_commerce` stays
+  out (`smoke_install.py --profile studio`). Docs: `docs/en/studio.md`,
+  `docs/fa/studio.md`. `wg_runtime.envconfig` moved to
+  `wg_contracts.envconfig` (the old import still works). Existing checkouts
+  re-run `python scripts/install_editable.py`.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

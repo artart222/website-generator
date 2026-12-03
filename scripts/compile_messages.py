@@ -19,7 +19,10 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LOCALE_ROOTS = [REPO_ROOT / "packages" / "wg-runtime" / "wg_runtime" / "locale"]
+LOCALE_ROOTS = [
+    REPO_ROOT / "packages" / "wg-runtime" / "wg_runtime" / "locale",
+    REPO_ROOT / "packages" / "wg-studio" / "wg_studio" / "locale",
+]
 
 
 def parse_po(text: str) -> dict[str, str]:

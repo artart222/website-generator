@@ -8,5 +8,8 @@ urlpatterns = [
     path("", include("wg_runtime.runtime.urls")),
 ]
 
+if getattr(settings, "WG_STUDIO_ENABLED", False):
+    urlpatterns.insert(1, path("studio/", include("wg_studio.urls")))
+
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

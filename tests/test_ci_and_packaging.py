@@ -68,7 +68,7 @@ def test_core_job_installs_without_commerce_and_proves_it():
     assert 'python" -c "import wg_commerce"' in core
     assert "--profile core" in core
     shop = " ".join(str(step.get("run", "")) for step in jobs["package-shop"]["steps"])
-    assert "website-generator[commerce,runtime]==0.3.0" in shop
+    assert "website-generator[all]==0.3.0" in shop
     assert "--profile shop" in shop
 
 
@@ -216,6 +216,31 @@ def test_smoke_shop_profile_needs_a_product_page(tmp_path):
     found = smoke.smoke(tmp_path, fake_run, versions=lambda name: "0.3.0", profile="shop")
     assert "wg-commerce" in found and "wg-runtime" in found
     assert ["store"] == [call[call.index("--starter") + 1] for call in calls if "init" in call]
+
+
+def test_smoke_studio_profile_checks_the_panel_without_commerce(tmp_path):
+    smoke = _load_smoke()
+    calls: list[list[str]] = []
+
+    def fake_run(argv, cwd: Path) -> None:
+        calls.append(list(argv))
+        if "build" in argv:
+            (Path(cwd) / "output").mkdir(parents=True)
+            (Path(cwd) / "output" / "index.html").write_text("ok", encoding="utf-8")
+
+    found = smoke.smoke(
+        tmp_path, fake_run, versions=lambda name: "0.3.0", profile="studio", find_spec=lambda name: None
+    )
+    assert "wg-studio" in found and "wg-commerce" not in found
+    assert any(call[-3:] == ["--site", str(tmp_path / "site"), "check"] for call in calls)
+
+
+def test_core_job_adds_the_studio_without_commerce():
+    jobs = _workflow("tests.yml")["jobs"]
+    core = " ".join(str(step.get("run", "")) for step in jobs["package-core"]["steps"])
+    assert "./packages/wg-studio" in core
+    assert '"website-generator[studio]==0.3.0"' in core
+    assert "--profile studio" in core
 
 
 def test_cli_explains_missing_optional_packages(monkeypatch, capsys):

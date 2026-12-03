@@ -95,7 +95,7 @@ jobs:
         run: >-
           python -m pip wheel --no-deps --wheel-dir dist
           ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime
-          ./packages/wg-commerce .
+          ./packages/wg-commerce ./packages/wg-studio .
       - name: Install the default (core) profile into a fresh virtual environment
         shell: bash
         run: |
@@ -115,6 +115,16 @@ jobs:
         shell: bash
         working-directory: ${{ runner.temp }}
         run: '"$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --profile core'
+      - name: Add the studio (still no commerce) and smoke-test it
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$WG_VENV_BIN/python" -m pip install --find-links "$GITHUB_WORKSPACE/dist" "website-generator[studio]==0.3.0"
+          if "$WG_VENV_BIN/python" -c "import wg_commerce"; then
+            echo "the studio pulled in wg_commerce" >&2
+            exit 1
+          fi
+          "$WG_VENV_BIN/python" "$GITHUB_WORKSPACE/scripts/smoke_install.py" --profile studio
 
   package-shop:
     name: Core + commerce install + store starter
@@ -133,13 +143,13 @@ jobs:
         run: >-
           python -m pip wheel --no-deps --wheel-dir dist
           ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime
-          ./packages/wg-commerce .
+          ./packages/wg-commerce ./packages/wg-studio .
       - name: Install the shop profile into a fresh virtual environment
         shell: bash
         run: |
           python -m venv "$RUNNER_TEMP/wg-venv"
           if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wg-venv/Scripts"; else BIN="$RUNNER_TEMP/wg-venv/bin"; fi
-          "$BIN/python" -m pip install --find-links dist "website-generator[commerce,runtime]==0.3.0"
+          "$BIN/python" -m pip install --find-links dist "website-generator[all]==0.3.0"
           echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
       - name: Smoke-test the store starter (outside the checkout)
         shell: bash

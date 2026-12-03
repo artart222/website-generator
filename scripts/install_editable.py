@@ -14,6 +14,7 @@ PACKAGES = [
     ROOT / "packages" / "wg-core",
     ROOT / "packages" / "wg-runtime",
     ROOT / "packages" / "wg-commerce",
+    ROOT / "packages" / "wg-studio",
 ]
 
 

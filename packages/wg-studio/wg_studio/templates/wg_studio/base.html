@@ -1,0 +1,92 @@
+{% load i18n %}{% get_current_language as LANG %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+<html lang="{{ LANG }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}{% translate "Studio" %}{% endblock %} · {% translate "Studio" %}</title>
+  <style>
+    :root { --bg: #f6f7f9; --surface: #fff; --text: #1d2330; --muted: #5a6475; --accent: #0f6d63;
+            --accent-text: #fff; --border: #d9dee7; --danger: #9b1c1c; --ok: #126b2e; --warn: #8a5a00; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.6 system-ui, "Vazirmatn", Tahoma, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    a { color: var(--accent); }
+    .skip { position: absolute; inset-inline-start: -999px; }
+    .skip:focus { inset-inline-start: 1rem; top: 1rem; background: var(--surface); padding: .5rem; }
+    header.bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
+                 padding: .75rem 1.25rem; background: var(--surface); border-block-end: 1px solid var(--border); }
+    header.bar strong { font-size: 1.1rem; }
+    nav.sections ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; margin: 0; padding: 0; }
+    nav.sections a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+    .tools { display: flex; gap: .5rem; align-items: center; }
+    main { max-width: 72rem; margin: 1.5rem auto; padding: 0 1.25rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-block-end: 1rem; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); }
+    th, td { text-align: start; padding: .5rem .6rem; border-block-end: 1px solid var(--border); vertical-align: top; }
+    label { display: block; font-weight: 600; margin-block: .75rem .25rem; }
+    input[type=text], input[type=password], input[type=number], input[type=date], input[type=color], select, textarea {
+      width: 100%; padding: .5rem .6rem; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: #fff; color: inherit; }
+    textarea { min-height: 18rem; font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .help { color: var(--muted); font-size: .9rem; margin: .25rem 0 0; }
+    button, .button { display: inline-block; padding: .5rem 1rem; border-radius: 8px; border: 1px solid var(--accent);
+                      background: var(--accent); color: var(--accent-text); font: inherit; cursor: pointer; text-decoration: none; }
+    button.secondary, .button.secondary { background: transparent; color: var(--accent); }
+    button.danger { background: var(--danger); border-color: var(--danger); }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+    .messages { list-style: none; padding: 0; }
+    .messages li { padding: .6rem .8rem; border-radius: 8px; margin-block-end: .5rem; background: #e8f3ef; }
+    .messages li.error { background: #fbe9e9; color: var(--danger); }
+    .badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .85rem; border: 1px solid var(--border); }
+    .badge.ok { color: var(--ok); border-color: var(--ok); } .badge.fail { color: var(--danger); border-color: var(--danger); }
+    .badge.run { color: var(--warn); border-color: var(--warn); }
+    .errorlist { color: var(--danger); margin: .25rem 0; padding-inline-start: 1.1rem; }
+    pre.log { background: #11151c; color: #e6edf3; padding: 1rem; border-radius: 8px; overflow: auto; max-height: 32rem; direction: ltr; text-align: left; white-space: pre-wrap; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: 1rem; }
+    .inline { display: inline; }
+    iframe.preview { width: 100%; min-height: 24rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">{% translate "Skip to content" %}</a>
+  <header class="bar">
+    <strong>{% translate "Studio" %}{% if site.name %} · {{ site.name }}{% endif %}</strong>
+    {% if user.is_authenticated and sections %}
+    <nav class="sections" aria-label="{% translate "Sections" %}">
+      <ul>
+        {% for section in sections %}
+        {% url section.url_name as section_url %}
+        <li><a href="{{ section_url }}"{% if request.path == section_url %} aria-current="page"{% endif %}>{{ section.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+    <div class="tools">
+      <form method="post" action="{% url "wg_studio:set_language" %}" class="inline">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if LANG == "fa" %}
+        <button type="submit" name="language" value="en" class="secondary" lang="en">English</button>
+        {% else %}
+        <button type="submit" name="language" value="fa" class="secondary" lang="fa">فارسی</button>
+        {% endif %}
+      </form>
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url "wg_studio:logout" %}" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="secondary">{% translate "Sign out" %}</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    {% if messages %}
+    <ul class="messages" role="status">
+      {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

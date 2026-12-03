@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import subprocess
 import sys
 import threading
@@ -258,6 +259,7 @@ def cmd_deploy(args: argparse.Namespace) -> int:
 OPTIONAL_PACKAGES = {
     "wg_commerce": "commerce",
     "wg_runtime": "runtime",
+    "wg_studio": "studio",
 }
 
 
@@ -318,6 +320,41 @@ def cmd_runtime_django(args: argparse.Namespace) -> int:
         process.terminate()
         process.wait()
     return 0
+
+
+def studio_environment(site: str, environ: dict[str, str] | None = None) -> dict[str, str]:
+    """Environment for the studio subprocesses: which site, and dev defaults."""
+    env = dict(os.environ if environ is None else environ)
+    site_dir = Path(site).expanduser().resolve()
+    env["WG_STUDIO_SITE_DIR"] = str(site_dir)
+    env.setdefault("WG_CONFIG_PATH", str(site_dir / "config.yaml"))
+    # `wg studio` runs on your own computer (Django's development server).
+    env.setdefault("DJANGO_DEBUG", "True")
+    return env
+
+
+def _studio_manage(args: list[str], env: dict[str, str]) -> int:
+    return subprocess.call([sys.executable, "-m", "wg_studio.manage", *args], env=env)
+
+
+def cmd_studio(args: argparse.Namespace) -> int:
+    if not _require_optional("wg_studio"):
+        return 2
+    env = studio_environment(args.site)
+    action = getattr(args, "studio_command", None) or "serve"
+    if action == "create-owner":
+        return _studio_manage(["migrate", "--verbosity", "0"], env) or _studio_manage(
+            ["create_studio_owner", args.username], env
+        )
+    if _studio_manage(["migrate", "--verbosity", "0"], env):
+        return 1
+    if action == "check":
+        return _studio_manage(["check"], env)
+    print(f"Studio: http://{args.host}:{args.port}/studio/ (Ctrl+C to stop)")
+    try:
+        return _studio_manage(["runserver", "--noreload", f"{args.host}:{args.port}"], env)
+    except KeyboardInterrupt:
+        return 0
 
 
 def cmd_init(args: argparse.Namespace) -> int:
@@ -756,6 +793,21 @@ def build_parser() -> argparse.ArgumentParser:
     runtime_django_parser.add_argument("--host", default="127.0.0.1")
     runtime_django_parser.add_argument("--port", type=int, default=8787)
     runtime_django_parser.set_defaults(func=cmd_runtime_django)
+
+    studio_parser = subparsers.add_parser(
+        "studio", help="The web panel: edit, build and publish in a browser (needs [studio])"
+    )
+    studio_parser.add_argument("--site", default=".", help="Site folder (with config.yaml)")
+    studio_parser.add_argument("--host", default="127.0.0.1")
+    studio_parser.add_argument("--port", type=int, default=8790)
+    studio_parser.set_defaults(func=cmd_studio, studio_command="serve")
+    studio_subparsers = studio_parser.add_subparsers(dest="studio_command")
+    studio_subparsers.add_parser("serve", help="Run the studio on this computer (default)")
+    studio_subparsers.add_parser("check", help="Create the studio database and run Django's checks")
+    owner_parser = studio_subparsers.add_parser(
+        "create-owner", help="Create the owner account (asks for the password)"
+    )
+    owner_parser.add_argument("username")
 
     return parser
 

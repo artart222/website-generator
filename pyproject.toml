@@ -43,8 +43,11 @@ commerce = ["wg-commerce==0.3.0"]
 # The order/checkout runtime service (brings wg-commerce, whose payment and
 # shipping adapters it runs).
 runtime = ["wg-runtime==0.3.0", "wg-commerce==0.3.0"]
+# The self-hosted web panel (edit, build, publish without a terminal). Its
+# shop pages appear when [runtime] is installed too.
+studio = ["wg-studio==0.3.0"]
 # Everything above.
-all = ["wg-commerce==0.3.0", "wg-runtime==0.3.0"]
+all = ["wg-commerce==0.3.0", "wg-runtime==0.3.0", "wg-studio==0.3.0"]
 dev = [
   "pytest==9.2.0",
   "pytest-mock==3.17.0",
@@ -106,7 +109,7 @@ python_version = "3.12"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true
-files = ["packages/wg-themes/wg_themes", "packages/wg-core/core", "packages/wg-runtime/wg_runtime", "packages/wg-commerce/wg_commerce", "packages/wg-core/plugins", "packages/wg-core/extensions"]
+files = ["packages/wg-themes/wg_themes", "packages/wg-core/core", "packages/wg-runtime/wg_runtime", "packages/wg-commerce/wg_commerce", "packages/wg-studio/wg_studio", "packages/wg-core/plugins", "packages/wg-core/extensions"]
 
 [tool.ruff.lint.per-file-ignores]
 # Django declares admin options, Meta, and migration lists as plain class

@@ -1,0 +1,23 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Dashboard" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Dashboard" %}</h1>
+{% if site.error == "missing" %}
+<p class="card" role="alert">{% blocktranslate with path=site.config_file %}No config.yaml was found at {{ path }}. Set WG_STUDIO_SITE_DIR to your site folder.{% endblocktranslate %}</p>
+{% elif site.error == "invalid" %}
+<p class="card" role="alert">{% translate "The site's config.yaml could not be read. Fix it in a text editor, then reload this page." %}</p>
+{% endif %}
+<div class="grid">
+  <section class="card">
+    <h2>{% translate "Your site" %}</h2>
+    <p>{{ site.name }}</p>
+    <p class="help">{{ site.root }}</p>
+  </section>
+  {% for section in sections %}{% if not forloop.first %}
+  <section class="card">
+    <h2><a href="{% url section.url_name %}">{{ section.label }}</a></h2>
+  </section>
+  {% endif %}{% endfor %}
+</div>
+{% endblock %}

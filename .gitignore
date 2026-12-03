@@ -24,6 +24,9 @@ dist/
 website_generator.egg-info/
 pip-wheel-metadata/
 
+# Studio database and build logs (wg studio)
+.wg-studio/
+
 # Tooling caches
 .mypy_cache/
 .ruff_cache/

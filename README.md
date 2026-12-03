@@ -115,7 +115,7 @@ Install all workspace packages (monorepo):
 python scripts/install_editable.py
 ```
 
-This installs `wg-contracts`, `wg-themes`, `wg-core`, `wg-runtime`, `wg-commerce`, and the root `website-generator` CLI in editable mode. CI uses the same package order.
+This installs `wg-contracts`, `wg-themes`, `wg-core`, `wg-runtime`, `wg-commerce`, `wg-studio`, and the root `website-generator` CLI in editable mode. CI uses the same package order.
 
 ### 2. Build the included sample site
 
@@ -174,6 +174,21 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
 - The `store` and `store-ir-payments` starters come from `wg-commerce`
   (`wg.starters` entry points); `blog`, `docs` and `portfolio` have no shop,
   runtime or payment settings.
+
+## Studio (Web Panel)
+
+`wg-studio` is an optional, self-hosted web panel for people who do not use
+a terminal: Persian by default (English switch), one owner account, and it
+works without the shop. See [docs/en/studio.md](docs/en/studio.md).
+
+```bash
+pip install "website-generator[studio]"
+wg studio create-owner owner   # password from the prompt or WG_STUDIO_OWNER_PASSWORD(_FILE)
+wg studio                      # http://127.0.0.1:8790/studio/
+```
+
+With the order runtime installed, the runtime serves the studio at
+`/studio/` (set `WG_STUDIO_ENABLED=False` to turn it off).
 
 ## Runtime Support
 
@@ -299,6 +314,14 @@ wg theme eject partials/header.html
 - `theme create` scaffolds a new theme under `themes/<name>/`
 - `theme inspect` prints the active theme manifest as JSON
 - `theme eject` copies one file from the active theme into `site-theme/` so you can override it locally
+
+### Studio
+
+```bash
+wg studio [--site .] [--host 127.0.0.1] [--port 8790]
+wg studio create-owner owner
+wg studio check
+```
 
 ## Project Layout
 
@@ -590,11 +613,12 @@ python -m pytest --cov
 Check that the built wheels install and work outside the checkout. CI does
 this on Linux and Windows in two jobs: `package-core` installs the default
 `website-generator` (no shop), checks that `import wg_commerce` fails and
-builds the blog starter; `package-shop` installs
-`website-generator[commerce,runtime]` and builds the store starter:
+builds the blog starter, then adds `website-generator[studio]` and checks
+the panel still runs without the shop (`--profile studio`); `package-shop`
+installs `website-generator[all]` and builds the store starter:
 
 ```bash
-python -m pip wheel --no-deps --wheel-dir dist ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime ./packages/wg-commerce .
+python -m pip wheel --no-deps --wheel-dir dist ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime ./packages/wg-commerce ./packages/wg-studio .
 python -m venv /tmp/wg-try && /tmp/wg-try/bin/pip install --find-links dist website-generator==0.3.0
 cd /tmp && /tmp/wg-try/bin/python <repo>/scripts/smoke_install.py --profile core
 ```

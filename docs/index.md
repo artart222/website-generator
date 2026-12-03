@@ -15,6 +15,7 @@ Choose a language. Both trees have the same chapters in the same order.
 | Deploy · انتشار | [en/deploy.md](en/deploy.md) | [fa/deploy.md](fa/deploy.md) |
 | Docker Compose · داکر کامپوز | [en/docker.md](en/docker.md) | [fa/docker.md](fa/docker.md) |
 | Running in Iran · اجرا در ایران | [en/iran.md](en/iran.md) | [fa/iran.md](fa/iran.md) |
+| Studio · استودیو | [en/studio.md](en/studio.md) | [fa/studio.md](fa/studio.md) |
 
 Reference material for contributors (English only) stays in
 [user/](user/USER_GUIDE.md), [developer/](developer/DEVELOPER_GUIDE.md),

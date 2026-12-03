@@ -1,0 +1,86 @@
+# Studio (web panel)
+
+[فارسی](../fa/studio.md)
+
+The studio is a web panel for running a site from a browser: write posts
+and pages, manage products and orders, change the theme, build, publish and
+download a backup. It runs on your own computer or server (self-hosted), is
+in Persian by default with an English switch, and has a single owner
+account. Everything it does goes through the same code as the `wg` CLI, so
+the command line keeps working next to it.
+
+## Install
+
+The studio is an optional package. It does not need the shop: a blog-only
+install gets the panel without `wg-commerce`.
+
+```bash
+pip install "website-generator[studio]"
+# shop + order runtime + studio
+pip install "website-generator[all]"
+```
+
+From a checkout, `python scripts/install_editable.py` installs `wg-studio`
+together with the other packages.
+
+## Run it on your computer
+
+```bash
+cd my-site
+wg studio create-owner owner   # asks for the password
+wg studio                      # http://127.0.0.1:8790/studio/
+```
+
+`wg studio` creates the studio database (SQLite in `my-site/.wg-studio/`),
+then serves the panel with Django's development server on `127.0.0.1`
+only. `--site`, `--host` and `--port` change the folder and address;
+`wg studio check` only creates the database and runs Django's checks.
+Add `.wg-studio/` to your `.gitignore`.
+
+When the order runtime (`website-generator[runtime]`) is installed, the
+runtime serves the studio itself at `/studio/` and the shop sections
+appear; Docker Compose needs no extra service.
+
+## The owner account
+
+There is one role in this version: the owner. Only an active user in the
+`studio_owner` group (or a superuser) can sign in; any other account sees
+"This account cannot use the studio." Create the owner with the CLI or, on
+a server, with the management command:
+
+```bash
+export WG_STUDIO_OWNER_PASSWORD_FILE=/run/secrets/studio_owner_password
+python -m wg_studio.manage create_studio_owner owner
+```
+
+The password comes from `WG_STUDIO_OWNER_PASSWORD` or
+`WG_STUDIO_OWNER_PASSWORD_FILE`, or is asked for on the terminal. It is
+never written to a file or the repository, and Django's password rules
+apply. Every change in the panel is a POST form with a CSRF token; signing
+out is a POST too.
+
+## Language and direction
+
+The panel starts in Persian, right to left (`<html lang="fa" dir="rtl">`).
+The language switch in the header changes it to English (left to right)
+and remembers the choice in a cookie; the browser's language is ignored so
+the default stays Persian. `WG_STUDIO_LANGUAGE=en` makes English the
+default. All panel text is translated with gettext; the Persian catalog is
+`packages/wg-studio/wg_studio/locale/fa/LC_MESSAGES/django.po`, and
+`python scripts/studio_messages.py --check` fails when a string has no
+translation.
+
+## Settings
+
+All settings are environment variables; secrets are never stored in files.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WG_STUDIO_SITE_DIR` | folder of `WG_CONFIG_PATH`, else the current folder | The site the studio edits. |
+| `WG_STUDIO_CONFIG` | `config.yaml` in the site folder | The site configuration file. |
+| `WG_STUDIO_DATA_DIR` | `<site>/.wg-studio` | Studio database and build logs. |
+| `WG_STUDIO_DATABASE_URL` | SQLite in the data folder | Standalone studio database (the runtime uses its own). |
+| `WG_STUDIO_LANGUAGE` | `fa` | Default panel language. |
+| `WG_STUDIO_TIME_ZONE` | `Asia/Tehran` | Time zone for dates in the panel. |
+| `WG_STUDIO_ENABLED` | `True` | Set `False` to keep the runtime from mounting `/studio/`. |
+| `DJANGO_SECRET_KEY` / `DJANGO_SECRET_KEY_FILE` | none | Required outside `DJANGO_DEBUG=True`. |

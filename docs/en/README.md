@@ -17,6 +17,7 @@ and an admin panel). It works offline, needs no CDN and has Persian
 6. [Deploy](deploy.md): `wg deploy` to your server, GitHub Pages or Cloudflare Pages.
 7. [Docker Compose](docker.md): the whole stack with one command, offline builds.
 8. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
+9. [Studio](studio.md): the web panel for editing, building and publishing in a browser.
 
 ## Keeping the two languages in step
 

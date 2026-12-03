@@ -155,3 +155,14 @@ def test_relative_data_dir_is_loaded(tmp_path, monkeypatch):
     project = build_site(root)
     data = project.context.site.data
     assert "021-1234" in json.dumps(data)
+
+
+def test_datetime_change_updates_listings(site):
+    # Beta is date-only 2026-01-04 (start of day). A later time that day should
+    # sort Alpha first; the listing hash must see the full datetime.
+    (site / "source/blog/alpha.md").write_text(
+        page("Alpha", "Alpha body.", date="2026-01-04 18:30:00"), encoding="utf-8"
+    )
+    build_site(site)
+    html = read(site, "output/blog/index.html")
+    assert html.index("Alpha") < html.index("Beta")

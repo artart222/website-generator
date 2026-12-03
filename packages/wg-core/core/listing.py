@@ -1,7 +1,9 @@
 """Shared helpers for generated listing pages: pagination and page creation.
 
 Used by the collection index, tag/category and feed plugins. Listing order is
-deterministic: newest date first, then title, then source path.
+deterministic: newest datetime first (seconds included). Date-only values
+are treated as the start of that day. Title and source path break exact
+ties only.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from utils.fs_manager import FileSystemManager
 
 from .config import Config
 from .i18n import Translator
-from .l10n import locale_settings_from_config, localize_digits, parse_date
+from .l10n import locale_settings_from_config, localize_digits, parse_datetime, to_utc
 from .page import Page
 from .routing import to_root_relative_url
 from .urls import base_path_from_config, with_base_path
@@ -23,15 +25,33 @@ from .urls import base_path_from_config, with_base_path
 DEFAULT_PER_PAGE = 10
 
 
-def sort_key(page: Page) -> tuple[str, str, str]:
-    parsed = parse_date(getattr(page, "date", "") or "")
-    return (parsed.isoformat() if parsed else "", str(page.title), str(page.source_filepath))
+def sort_key(page: Page) -> tuple:
+    """Sort key: newest datetime first, then title, then source path.
+
+    Missing dates sort last. Naive datetimes are treated as UTC so the
+    order does not depend on the machine timezone.
+    """
+    parsed = parse_datetime(getattr(page, "date", "") or "")
+    if parsed is None:
+        inverted: tuple[int, ...] = (1,)
+    else:
+        stamp = to_utc(parsed)
+        inverted = (
+            0,
+            -stamp.year,
+            -stamp.month,
+            -stamp.day,
+            -stamp.hour,
+            -stamp.minute,
+            -stamp.second,
+            -stamp.microsecond,
+        )
+    return (*inverted, str(page.title), str(page.source_filepath))
 
 
 def sort_newest_first(pages: list[Page]) -> list[Page]:
-    """Newest first; ties broken by title and source path (A before B)."""
-    by_name = sorted(pages, key=lambda p: (str(p.title), str(p.source_filepath)))
-    return sorted(by_name, key=lambda p: sort_key(p)[0], reverse=True)
+    """Newest datetime first; exact ties broken by title, then source path."""
+    return sorted(pages, key=sort_key)
 
 
 def per_page_from(cfg: Any, default: int = DEFAULT_PER_PAGE) -> int:

@@ -40,7 +40,7 @@ attributes:
   Pairing: tea service and sweets
 type: product
 layout: product
-date: 2026-04-04
+date: 2026-04-04 15:30:00
 blocks:
   - type: rich_text
     content:

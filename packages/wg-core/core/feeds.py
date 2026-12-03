@@ -16,7 +16,7 @@ Settings (``config.yaml``)::
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 from .config import Config
 from .i18n import Translator
-from .l10n import parse_date
+from .l10n import parse_date, parse_datetime, to_utc
 from .listing import sort_newest_first
 from .page import Page
 from .routing import to_abs_url
@@ -123,9 +123,9 @@ def _page_url(page: Page, config: Config) -> str:
 
 
 def _datetime(page: Page) -> datetime:
-    parsed = parse_date(page.date)
+    parsed = parse_datetime(page.date)
     assert parsed is not None  # feed_pages keeps dated pages only
-    return datetime(parsed.year, parsed.month, parsed.day, tzinfo=UTC)
+    return to_utc(parsed).replace(microsecond=0)
 
 
 def _home(config: Config) -> str:

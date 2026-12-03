@@ -10,12 +10,11 @@ matter are left out.
 
 from __future__ import annotations
 
-from datetime import date, datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 from core.config import Config
-from core.l10n import iso_date
+from core.l10n import sitemap_lastmod
 from core.page import Page
 from core.routing import to_abs_url
 from core.site import Site
@@ -50,19 +49,11 @@ def include_in_sitemap(page: Page) -> bool:
 def lastmod_for(page: Page) -> str:
     page_date = getattr(page, "date", None)
     if page_date:
-        return iso_date(page_date) if _looks_like_date(iso_date(page_date)) else ""
+        return sitemap_lastmod(page_date)
     last_modified = getattr(page, "last_modified", None)
-    if isinstance(last_modified, (date, datetime)):
-        return last_modified.isoformat()[:10]
+    if last_modified:
+        return sitemap_lastmod(last_modified)
     return ""
-
-
-def _looks_like_date(value: str) -> bool:
-    try:
-        date.fromisoformat(value)
-    except ValueError:
-        return False
-    return True
 
 
 class SitemapPlugin(BasePlugin):

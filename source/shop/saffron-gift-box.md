@@ -40,7 +40,7 @@ attributes:
   Audience: gifting and premium pantry collections
 type: product
 layout: product
-date: 2026-04-04
+date: 2026-04-04 11:00:00
 blocks:
   - type: rich_text
     content:

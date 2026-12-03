@@ -174,3 +174,40 @@ def test_no_feeds_without_the_plugin(tmp_path, monkeypatch, plugins):
     build_site(root)
     assert not (root / "output/feed.xml").exists()
     assert "application/rss+xml" not in read(root, "output/index.html")
+
+
+def test_same_day_posts_sort_by_time(tmp_path, monkeypatch):
+    files = {
+        "source/blog/late.md": page("AAA Late", date="2026-02-02 18:30:15"),
+        "source/blog/early.md": page("ZZZ Early", date="2026-02-02 08:00:00"),
+        "source/blog/iso.md": page("MMM Mid", date="2026-02-02T12:00:00"),
+    }
+    root = _build(tmp_path, monkeypatch, files=files)
+    html = read(root, "output/blog/index.html")
+    assert html.index("AAA Late") < html.index("MMM Mid") < html.index("ZZZ Early")
+    # Title/path is only a fallback when the datetime is exactly the same.
+    ties = {
+        "source/blog/charlie.md": page("Charlie", date="2026-02-03 10:00:00"),
+        "source/blog/alpha.md": page("Alpha", date="2026-02-03 10:00:00"),
+    }
+    tied = _build(tmp_path / "ties", monkeypatch, files=ties)
+    listing = read(tied, "output/blog/index.html")
+    assert listing.index("Alpha") < listing.index("Charlie")
+
+
+def test_feed_pubdate_uses_the_full_datetime(tmp_path, monkeypatch):
+    files = {"source/blog/timed.md": page("Timed", date="2026-03-22 16:45:30", summary="At tea time")}
+    root = _build(tmp_path, monkeypatch, files=files)
+    rss = ET.fromstring(read(root, "output/feed.xml"))
+    item = next(i for i in rss.findall("channel/item") if i.findtext("title") == "Timed")
+    assert item.findtext("pubDate") == "Sun, 22 Mar 2026 16:45:30 +0000"
+    assert rss.findtext("channel/lastBuildDate") == "Sun, 22 Mar 2026 16:45:30 +0000"
+    atom = ET.fromstring(read(root, "output/atom.xml"))
+    entry = next(e for e in atom.findall("{http://www.w3.org/2005/Atom}entry") if e.findtext("{http://www.w3.org/2005/Atom}title") == "Timed")
+    assert entry.findtext("{http://www.w3.org/2005/Atom}published") == "2026-03-22T16:45:30Z"
+    # Timezone offsets are stored as UTC so the feed is the same on every machine.
+    files = {"source/blog/tehran.md": page("Tehran", date="2026-03-22T16:45:30+03:30")}
+    offset = _build(tmp_path / "tz", monkeypatch, files=files)
+    tehran = ET.fromstring(read(offset, "output/feed.xml"))
+    item = next(i for i in tehran.findall("channel/item") if i.findtext("title") == "Tehran")
+    assert item.findtext("pubDate") == "Sun, 22 Mar 2026 13:15:30 +0000"

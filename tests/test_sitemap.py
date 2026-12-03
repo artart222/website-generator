@@ -103,3 +103,21 @@ def test_sitemap_xml_escapes_urls():
     xml = build_sitemap(StubSite(), Config())
     assert "<loc>https://example.com/search/?q=tea&amp;lang=fa</loc>" in xml
     ET.fromstring(xml)
+
+
+def test_sitemap_lastmod_includes_time_and_stays_date_only_otherwise(tmp_path, monkeypatch):
+    files = {
+        "source/blog/morning.md": page("Morning", date="2026-12-03 09:15:00"),
+        "source/blog/afternoon.md": page("Afternoon", date="2026-12-03T16:45:30+03:30"),
+        "source/blog/all-day.md": page("All Day", date="2026-12-04"),
+    }
+    _, xml = _build(tmp_path, monkeypatch, files=files)
+    lastmods = {
+        el.find("s:loc", NS).text: el.find("s:lastmod", NS).text
+        for el in ET.fromstring(xml).findall("s:url", NS)
+        if el.find("s:lastmod", NS) is not None
+    }
+    assert lastmods["https://example.com/blog/morning/"] == "2026-12-03T09:15:00Z"
+    assert lastmods["https://example.com/blog/afternoon/"] == "2026-12-03T13:15:30Z"
+    assert lastmods["https://example.com/blog/all-day/"] == "2026-12-04"
+    assert lastmods["https://example.com/blog/first-post/"] == "2026-01-02"

@@ -150,7 +150,7 @@ Useful front matter fields:
 2. `slug`
 3. `summary`
 4. `description`
-5. `date`
+5. `date` (a calendar date `2026-12-03`, or a datetime with seconds such as `2026-12-03 14:05:30` or ISO 8601 `2026-12-03T14:05:30+03:30`)
 6. `type`
 7. `layout`
 8. `draft`
@@ -163,6 +163,7 @@ Notes:
 2. If `type` is missing, the collection default is used
 3. If `slug` is missing, one is generated from the title
 4. `layout` usually maps to a theme layout such as `document` or `collection`
+5. `date` may include a time of day (`2026-12-03 14:05:30` or ISO 8601 with a timezone). Date-only values are treated as the start of that day. Listings, feeds and the sitemap use this datetime; two posts on the same second are ordered by title, then file path.
 
 ## Collections
 
@@ -223,8 +224,10 @@ folder until the next full build (`build.incremental: false`).
 - **Pagination.** A collection index shows 10 entries per page:
   `/blog/`, `/blog/page/2/`, ... Change it with `index.per_page` in the
   collection (`0` turns pagination off). Entries are ordered newest first;
-  entries with the same date are ordered by title, so the order is the same
-  on every computer.
+  entries with a later time of day come first even on the same calendar
+  date. Date-only values count as the start of that day. Only when the
+  datetime is exactly the same does the title (then the file path) break
+  the tie, so the order is the same on every computer.
 - **Tags and categories.** With `TaxonomyPlugin` in `plugins`, every value
   of `tags:` and `categories:` (or `category:`) in front matter gets a page
   listing its posts (`/tags/python/`, `/tags/طراحی/`, `/categories/notes/`)
@@ -271,7 +274,7 @@ site:
   locale: auto           # auto -> fa-IR for fa, en-US for en
   digits: auto           # auto | persian | latin
   calendar: auto         # auto | jalali | gregorian
-  currency_display: auto # auto | toman | rial | code
+  currency_display: auto # auto | rial | toman | code (auto: rial for fa)
   font: auto             # auto (Vazirmatn for fa) | vazirmatn | none
   author: Your Name
   navigation:
@@ -316,9 +319,9 @@ experimental:
 Recommendations:
 
 1. Set `site.base_url` to the full deployed URL so absolute URLs and sitemap output are correct
-1. `sitemap.xml` lists every published page sorted by URL, with `<lastmod>` taken from the page's `date` (never the build day, so rebuilding gives the same file). Add `sitemap: false` (or `noindex: true`) to a page's front matter to leave it out, for example order confirmation pages; drafts and the 404 page are never listed.
+1. `sitemap.xml` lists every published page sorted by URL, with `<lastmod>` taken from the page's `date` (a date, or a UTC datetime with seconds when the page has a time of day; never the build day, so rebuilding gives the same file). Add `sitemap: false` (or `noindex: true`) to a page's front matter to leave it out, for example order confirmation pages; drafts and the 404 page are never listed.
 1. To serve the site under a sub-path (a GitHub Pages project site such as `https://user.github.io/repo/`), set `site.base_path: /repo`, or put the path in `site.base_url` (`https://user.github.io/repo`) and leave `base_path` empty. Every root-relative URL the build writes (pages, navigation, styles, scripts, images, root-relative links in your Markdown, sitemap) then starts with `/repo`. In theme templates use `{% relative_url "/path/" %}` and `{% absolute_url "/path/" %}` instead of writing `/path/` by hand. `wg serve` serves the site at `http://127.0.0.1:8000/repo/`.
-1. For a Persian site set `site.language: fa` (or start one with `wg init --language fa`). Every theme then writes `<html lang="fa" dir="rtl">`, shows dates in the Jalali calendar with Persian digits (`۱۲ آذر ۱۴۰۵`), and shows `IRR` prices in Toman (`۳۲۹٬۰۰۰ تومان`; prices stay stored in rial). Each `auto` value above can be overridden, for example `calendar: gregorian` or `digits: latin`. The cart and variant prices in the browser use the same settings.
+1. For a Persian site set `site.language: fa` (or start one with `wg init --language fa`). Every theme then writes `<html lang="fa" dir="rtl">`, shows dates in the Jalali calendar with Persian digits (`۱۲ آذر ۱۴۰۵`), and shows `IRR` prices in rial with Persian digits (`۳٬۲۹۰٬۰۰۰ ریال`; prices stay stored in rial). Set `site.currency_display: toman` to show Toman instead (`۳۲۹٬۰۰۰ تومان`). Each other `auto` value can be overridden, for example `calendar: gregorian` or `digits: latin`. The cart and variant prices in the browser use the same settings.
 1. Theme labels (navigation, buttons, "Buy now", 404 text, cart and checkout messages) come from Persian and English catalogs and follow `site.language`. To change a label, add `locales/fa.json` (or `en.json`) next to `config.yaml` with the keys to override, for example `{"commerce.buy_now": "همین حالا بخرید"}`, or set them in `config.yaml` under `site.translations: {fa: {commerce.buy_now: ...}}`. The keys are listed in each theme's `locales/en.json` and in `packages/wg-core/core/locales/en.json`.
 1. Persian sites use the Vazirmatn font, served from the site itself (`assets/wg/fonts/vazirmatn/`, SIL Open Font License, the license file is copied with it). Built sites make no requests to Google Fonts, unpkg, jsDelivr or other CDNs, which keeps them fast and working on networks inside Iran. `site.font: auto` (default) enables Vazirmatn for Persian and other Arabic-script languages; set `site.font: vazirmatn` to force it or `none` to use the theme's fonts.
 1. Page URLs keep Persian titles readable: `سلام دنیا` becomes `/blog/سلام-دنیا/` instead of a transliteration such as `slm-dny`. Persian slugs drop the zero-width non-joiner, use Persian ی/ک, and use Latin digits. Latin titles keep their ASCII slugs (`Café` -> `cafe`). Set `content.slug_style: ascii` for ASCII-only URLs, or set `slug:` in a page's front matter.

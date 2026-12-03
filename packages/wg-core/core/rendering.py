@@ -15,7 +15,7 @@ from .build_cache import compute_build_signature
 from .build_context import BuildContext
 from .errors import BuildError, TemplateError
 from .feeds import feed_links
-from .l10n import locale_settings_from_config
+from .l10n import iso_date, locale_settings_from_config
 from .page import Page
 from .urls import base_path_from_config, rewrite_root_relative_urls, with_base_path
 
@@ -266,7 +266,7 @@ class PageRenderer:
             (
                 str(p.get_root_rel_url()),
                 str(p.title),
-                str(p.date),
+                iso_date(p.date) or str(p.date),
                 str(p.summary),
                 list(p.tags),
                 list(p.categories),

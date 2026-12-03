@@ -17,10 +17,11 @@ All notable changes to this project are documented here. The format follows
 
 - Persian and right-to-left sites: `site.language: fa` (or
   `wg init --language fa`) gives `<html lang="fa" dir="rtl">` in every theme,
-  Jalali dates with Persian digits, and IRR prices shown in Toman, in the
-  static pages and in the islands script (which no longer hard-codes
-  `en-US`). New settings `site.direction`, `site.locale`, `site.digits`,
-  `site.calendar`, `site.currency_display` (all `auto`). Themes get the
+  Jalali dates with Persian digits, and IRR prices shown in rial
+  (`۳٬۲۹۰٬۰۰۰ ریال`) in the static pages and in the islands script (which
+  no longer hard-codes `en-US`). `site.currency_display: toman` is an
+  explicit opt-in. New settings `site.direction`, `site.locale`,
+  `site.digits`, `site.calendar`, `site.currency_display` (all `auto`). Themes get the
   `format_date`, `format_money`, `format_number`, `localize_digits` tags and
   the `persian_digits`, `latin_digits`, `jalali`, `iso_date` filters
   (`core/l10n.py`, no new dependency).
@@ -73,9 +74,12 @@ All notable changes to this project are documented here. The format follows
 - `sitemap.xml` is sorted by URL, has no duplicate entries, leaves out
   drafts and the 404 page, writes `<lastmod>` only from valid page dates,
   percent-encodes non-ASCII (Persian) paths, and ends with a newline.
-- Listings with several entries on the same date are ordered by title
-  (then path) instead of file-system order, which differed between
-  operating systems.
+- Page `date` values may include a time of day (`2026-12-03 14:05:30` or
+  ISO 8601 with a timezone). Listings, tag/category pages, feeds, sitemap
+  `<lastmod>`, `format_date`/`iso_date` and the incremental cache use that
+  full datetime. Date-only values are the start of the day; title (then
+  path) breaks only exact ties. Naive times are treated as UTC so the
+  output does not depend on the machine timezone.
 - Faster builds: `runtime/manifest.json` is written once per build instead
   of once per page (`RuntimeManager.get_context()` no longer writes files),
   the shared template context is built once per render pass, and one
@@ -84,6 +88,9 @@ All notable changes to this project are documented here. The format follows
 - ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ### Fixed
+
+- Persian sites display `IRR` prices in rial (`۳٬۲۹۰٬۰۰۰ ریال`) by
+  default; Toman is only shown when `site.currency_display: toman`.
 
 - Incremental builds (`build.incremental`) are correct: template, partial,
   block, translation, theme settings, data file and config changes

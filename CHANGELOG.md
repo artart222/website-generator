@@ -201,6 +201,16 @@ All notable changes to this project are documented here. The format follows
   (`cancel_unpaid_order`). No direct status edit, no GET that changes
   anything, no automatic cancellation.
 
+- Studio site and theme settings (Phase 3.5): site name, language,
+  direction, IRR display (rial default, Toman opt-in) and theme in
+  `config.yaml` (no other key is touched); preset and design tokens in
+  `theme.settings.yaml` (only values that differ from the theme default,
+  CSS break-out characters refused); list `site-theme/` overrides and copy
+  a theme file there. `wg theme eject` and the studio share
+  `core.theme_locator.eject_theme_file`, which now refuses paths outside
+  the theme. YAML saves drop comments, so the previous file is copied to
+  `<data dir>/backups/` first.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

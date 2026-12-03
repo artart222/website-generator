@@ -103,3 +103,74 @@ class NewEntryForm(forms.Form):
     def __init__(self, *args: Any, choices: list[tuple[str, str]] | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.fields["collection"].choices = choices or []
+
+
+class SiteSettingsForm(forms.Form):
+    name = forms.CharField(label=_("Site name"), max_length=200)
+    language = forms.ChoiceField(
+        label=_("Site language"), choices=[("fa", "فارسی (fa)"), ("en", "English (en)")]
+    )
+    direction = forms.ChoiceField(
+        label=_("Text direction"),
+        choices=[("auto", _("From the language")), ("rtl", _("Right to left")), ("ltr", _("Left to right"))],
+    )
+    currency_display = forms.ChoiceField(
+        label=_("Show IRR prices in"),
+        choices=[("auto", _("From the language (rial for Persian)")), ("rial", _("Rial")),
+                 ("toman", _("Toman")), ("code", _("Currency code"))],
+    )
+    theme = forms.ChoiceField(label=_("Theme"))
+
+    def __init__(self, *args: Any, themes: list[str] | None = None, languages: list[str] | None = None,
+                 **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["theme"].choices = [(name, name) for name in themes or []]
+        choices = list(self.fields["language"].choices)
+        for code in languages or []:
+            if code and code not in {value for value, _label in choices}:
+                choices.append((code, code))
+        self.fields["language"].choices = choices
+
+
+class ThemeTokensForm(forms.Form):
+    """The theme's preset and one field per design token (colors get a color picker)."""
+
+    preset = forms.ChoiceField(label=_("Preset"))
+
+    def __init__(self, *args: Any, presets: list[str], tokens: dict[str, dict[str, str]], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        from .theme import HEX_COLOR
+
+        self.fields["preset"].choices = [(name, name) for name in presets]
+        self.groups: list[tuple[str, list[str]]] = []
+        for group, values in tokens.items():
+            names = []
+            for key, value in values.items():
+                name = f"token__{group}__{key}"
+                if group == "colors" and HEX_COLOR.match(value):
+                    widget = forms.TextInput(attrs={"type": "color"})
+                    full = value if len(value) == 7 else "#" + "".join(ch * 2 for ch in value[1:])
+                    self.initial.setdefault(name, full.lower())
+                else:
+                    widget = forms.TextInput(attrs={"dir": "ltr"})
+                    self.initial.setdefault(name, value)
+                self.fields[name] = forms.CharField(label=key, max_length=200, widget=widget)
+                names.append(name)
+            self.groups.append((group, names))
+
+    def clean(self) -> dict[str, Any]:
+        from .theme import valid_token
+
+        data = super().clean() or {}
+        for name, value in list(data.items()):
+            if name.startswith("token__") and not valid_token(str(value)):
+                self.add_error(name, _("Use a plain CSS value (no ; { } < > or comments)."))
+        return data
+
+    def tokens(self) -> dict[str, dict[str, str]]:
+        result: dict[str, dict[str, str]] = {}
+        for name, value in self.cleaned_data.items():
+            if name.startswith("token__"):
+                _prefix, group, key = name.split("__", 2)
+                result.setdefault(group, {})[key] = str(value).strip()
+        return result

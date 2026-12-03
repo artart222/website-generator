@@ -17,7 +17,13 @@ from django.views.decorators.http import require_POST
 
 from . import content, nav
 from .auth import STUDIO_LANGUAGES, owner_required, with_language
-from .forms import EntryForm, NewEntryForm, OwnerLoginForm
+from .forms import (
+    EntryForm,
+    NewEntryForm,
+    OwnerLoginForm,
+    SiteSettingsForm,
+    ThemeTokensForm,
+)
 from .sitefiles import load_site_config
 
 
@@ -165,4 +171,60 @@ def content_edit(request: HttpRequest) -> HttpResponse:
         request,
         "wg_studio/content_edit.html",
         studio_context(request, site=site, form=form, rel=rel, collection=collection, preview=preview),
+    )
+
+
+# -- 3.5 site and theme settings ----------------------------------------------
+
+
+@owner_required
+def theme_settings(request: HttpRequest) -> HttpResponse:
+    from . import theme as theme_files
+
+    site = load_site_config()
+    if site.error:
+        return redirect("wg_studio:dashboard")
+    info = theme_files.theme_info(site)
+    site_cfg: dict[str, object] = theme_files.mapping(site.data.get("site"))
+    themes = theme_files.themes(site)
+    site_form = SiteSettingsForm(
+        request.POST if request.POST.get("action") == "site" else None,
+        themes=themes,
+        languages=[str(site_cfg.get("language") or "")],
+        initial={
+            "name": site_cfg.get("name", ""),
+            "language": site_cfg.get("language", "fa"),
+            "direction": site_cfg.get("direction", "auto"),
+            "currency_display": site_cfg.get("currency_display", "auto"),
+            "theme": info.name,
+        },
+    )
+    tokens_form = ThemeTokensForm(
+        request.POST if request.POST.get("action") == "tokens" else None,
+        presets=info.presets(),
+        tokens=info.token_values(),
+        initial={"preset": info.settings.get("preset", "default")},
+    )
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "site" and site_form.is_valid():
+            theme_files.save_site_settings(site, site_form.cleaned_data)
+            messages.success(request, _("Site settings saved. Build the site to apply them."))
+            return redirect("wg_studio:theme")
+        if action == "tokens" and tokens_form.is_valid():
+            theme_files.save_theme_settings(info, tokens_form.cleaned_data["preset"], tokens_form.tokens())
+            messages.success(request, _("Theme settings saved. Build the site to apply them."))
+            return redirect("wg_studio:theme")
+        if action == "eject":
+            try:
+                theme_files.eject(info, request.POST.get("target", ""))
+            except (ValueError, FileNotFoundError, FileExistsError):
+                messages.error(request, _("That theme file cannot be copied."))
+            else:
+                messages.success(request, _("Copied to site-theme/. Edit it there with a text editor."))
+            return redirect("wg_studio:theme")
+    return render(
+        request,
+        "wg_studio/theme.html",
+        studio_context(request, site=site, info=info, site_form=site_form, tokens_form=tokens_form),
     )

@@ -1,0 +1,51 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Site and theme" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Site and theme" %}</h1>
+<p class="help">{% translate "Saving rewrites the YAML file without its comments; the previous version is kept in the studio's backups folder." %}</p>
+
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  <h2>{% translate "Site" %}</h2>
+  {% include "wg_studio/_form_fields.html" with form=site_form %}
+  <div class="actions"><button type="submit" name="action" value="site">{% translate "Save" %}</button></div>
+</form>
+
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  <h2>{% blocktranslate with name=info.name %}Theme “{{ name }}”{% endblocktranslate %}</h2>
+  <p class="help" dir="ltr"><code>{{ info.settings_file }}</code></p>
+  {{ tokens_form.non_field_errors }}
+  <div>{{ tokens_form.preset.label_tag }}{{ tokens_form.preset }}</div>
+  {% for group, names in tokens_form.groups %}
+  <fieldset>
+    <legend dir="ltr">{{ group }}</legend>
+    <div class="grid">
+    {% for name in names %}{% for field in tokens_form %}{% if field.name == name %}
+      <div><label for="{{ field.id_for_label }}" dir="ltr">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+    {% endif %}{% endfor %}{% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="actions"><button type="submit" name="action" value="tokens">{% translate "Save" %}</button></div>
+</form>
+
+<section class="card">
+  <h2>{% translate "Your theme overrides (site-theme/)" %}</h2>
+  <p class="help">{% translate "Files here replace the theme's own files. Edit them with a text editor; the studio only copies them." %}</p>
+  {% if info.overrides %}
+  <ul dir="ltr">{% for rel in info.overrides %}<li><code>{{ rel }}</code></li>{% endfor %}</ul>
+  {% else %}
+  <p>{% translate "No overrides yet." %}</p>
+  {% endif %}
+  {% if info.ejectable %}
+  <form method="post">
+    {% csrf_token %}
+    <label for="eject-target">{% translate "Copy a theme file to override it" %}</label>
+    <select id="eject-target" name="target" dir="ltr">{% for rel in info.ejectable %}<option value="{{ rel }}">{{ rel }}</option>{% endfor %}</select>
+    <div class="actions"><button type="submit" name="action" value="eject" class="secondary">{% translate "Copy" %}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

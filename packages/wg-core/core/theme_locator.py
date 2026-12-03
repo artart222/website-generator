@@ -85,3 +85,28 @@ def available_themes(project_root: Path | None = None) -> list[str]:
         if folder.is_dir():
             names.update(p.name for p in folder.iterdir() if is_theme_dir(p))
     return sorted(names)
+
+
+def eject_theme_file(theme_dir: Path, site_theme_dir: Path, target: str) -> Path:
+    """Copy one theme file into ``site-theme/`` so the site can override it.
+
+    Used by ``wg theme eject`` and the studio. Refuses paths outside the
+    theme and never replaces an existing override.
+    """
+    import shutil
+    from pathlib import PurePosixPath
+
+    pure = PurePosixPath(str(target).replace("\\", "/"))
+    if not str(target) or pure.is_absolute() or ".." in pure.parts:
+        raise ValueError(f"Not a theme file path: {target}")
+    source = Path(theme_dir) / pure
+    destination = Path(site_theme_dir) / pure
+    if not source.is_file():
+        raise FileNotFoundError(f"Theme file not found: {source}")
+    if destination.exists():
+        raise FileExistsError(
+            f"Theme override already exists: {destination}. Remove it first if you want to replace it."
+        )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
+    return destination

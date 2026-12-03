@@ -658,3 +658,97 @@ def test_panel_times_use_the_studio_time_zone(monkeypatch):
         assert when(moment).endswith("21:00")
     with translation.override("fa"):
         assert when(moment) == "۱۲ آذر ۱۴۰۵ ۲۱:۰۰"
+
+
+# -- 3.5: site and theme settings ----------------------------------------------
+
+
+def _theme_page(client: Client):
+    return client.get("/studio/theme/")
+
+
+@pytest.mark.django_db
+def test_site_settings_change_only_their_keys_and_keep_a_backup(site_dir, owner_client, tmp_path):
+    before = yaml.safe_load((site_dir / "config.yaml").read_text(encoding="utf-8"))
+    response = owner_client.post(
+        "/studio/theme/",
+        {"action": "site", "name": "چای‌خانه", "language": "fa", "direction": "auto",
+         "currency_display": "toman", "theme": "sunlit-notes"},
+    )
+    assert response.status_code == 302
+    after = yaml.safe_load((site_dir / "config.yaml").read_text(encoding="utf-8"))
+    assert after["site"]["name"] == "چای‌خانه" and after["site"]["currency_display"] == "toman"
+    assert after["theme"]["name"] == "sunlit-notes"
+    assert after["content"] == before["content"] and after["build"] == before["build"]
+    backups = list((tmp_path / "studio-data" / "backups").glob("config.yaml.*"))
+    assert len(backups) == 1 and yaml.safe_load(backups[0].read_text(encoding="utf-8")) == before
+
+
+@pytest.mark.django_db
+def test_unknown_theme_is_refused(site_dir, owner_client):
+    response = owner_client.post(
+        "/studio/theme/",
+        {"action": "site", "name": "x", "language": "fa", "direction": "auto",
+         "currency_display": "auto", "theme": "../../etc"},
+    )
+    assert response.status_code == 200 and response.context["site_form"].errors["theme"]
+
+
+@pytest.mark.django_db
+def test_tokens_are_saved_to_theme_settings_and_only_when_changed(site_dir, owner_client):
+    form = _theme_page(owner_client).context["tokens_form"]
+    data = {name: form[name].value() for name in form.fields}
+    assert data["token__colors__accent"].startswith("#")
+    data.update(action="tokens", token__colors__accent="#123456", token__radius__card="4px")
+    response = owner_client.post("/studio/theme/", data)
+    assert response.status_code == 302
+    saved = yaml.safe_load((site_dir / "theme.settings.yaml").read_text(encoding="utf-8"))
+    assert saved["tokens"]["colors"] == {"accent": "#123456"}
+    assert saved["tokens"]["radius"] == {"card": "4px"}
+    assert saved["preset"] == "default"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("value", ["red; } body { display:none", "</style><script>", "1px /* x */"])
+def test_tokens_cannot_break_out_of_css(site_dir, owner_client, value):
+    form = _theme_page(owner_client).context["tokens_form"]
+    data = {name: form[name].value() for name in form.fields}
+    data.update(action="tokens", token__radius__card=value)
+    response = owner_client.post("/studio/theme/", data)
+    assert response.status_code == 200
+    assert not (site_dir / "theme.settings.yaml").exists()
+
+
+@pytest.mark.django_db
+def test_saved_tokens_reach_the_built_site(site_dir, owner_client, monkeypatch):
+    form = _theme_page(owner_client).context["tokens_form"]
+    data = {name: form[name].value() for name in form.fields}
+    data.update(action="tokens", token__colors__accent="#123456")
+    owner_client.post("/studio/theme/", data)
+    from core.bootstrap import bootstrap
+    from core.theme_manager import ThemeManager
+    from utils.fs_manager import FileSystemManager
+
+    monkeypatch.chdir(site_dir)
+    manager = ThemeManager(bootstrap(str(site_dir / "config.yaml")), FileSystemManager())
+    assert manager.project_settings["tokens"]["colors"]["accent"] == "#123456"
+
+
+@pytest.mark.django_db
+def test_eject_copies_a_theme_file_once(site_dir, owner_client):
+    info = _theme_page(owner_client).context["info"]
+    target = next(rel for rel in info.ejectable() if rel.endswith(".html"))
+    owner_client.post("/studio/theme/", {"action": "eject", "target": target})
+    assert (site_dir / "site-theme" / target).is_file()
+    assert target in _theme_page(owner_client).content.decode()
+    response = owner_client.post("/studio/theme/", {"action": "eject", "target": target}, follow=True)
+    assert "نمی‌توان کپی کرد" in response.content.decode()
+    response = owner_client.post("/studio/theme/", {"action": "eject", "target": "../config.yaml"}, follow=True)
+    assert "نمی‌توان کپی کرد" in response.content.decode()
+
+
+def test_eject_theme_file_refuses_paths_outside_the_theme(tmp_path):
+    from core.theme_locator import eject_theme_file
+
+    with pytest.raises(ValueError):
+        eject_theme_file(tmp_path / "theme", tmp_path / "site-theme", "../secret")

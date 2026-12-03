@@ -25,6 +25,7 @@ class Section:
 SECTIONS = [
     Section("wg_studio:dashboard", _("Dashboard")),
     Section("wg_studio:content", _("Pages and posts")),
+    Section("wg_studio:theme", _("Site and theme")),
     Section("wg_studio:products", _("Products"), shop=True),
     Section("wg_studio:orders", _("Orders"), shop=True),
 ]

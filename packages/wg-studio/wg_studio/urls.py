@@ -15,6 +15,7 @@ urlpatterns = [
     path("content/", views.content_list, name="content"),
     path("content/new/", views.content_new, name="content_new"),
     path("content/edit/", views.content_edit, name="content_edit"),
+    path("theme/", views.theme_settings, name="theme"),
 ]
 
 if shop_enabled():

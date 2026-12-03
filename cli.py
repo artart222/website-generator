@@ -534,24 +534,13 @@ def cmd_theme_inspect(args: argparse.Namespace) -> int:
 
 
 def cmd_theme_eject(args: argparse.Namespace) -> int:
+    from core.theme_locator import eject_theme_file
     from core.theme_manager import ThemeManager
     from utils.fs_manager import FileSystemManager
 
     config = bootstrap(args.config)
-    fs_manager = FileSystemManager()
-    theme_manager = ThemeManager(config, fs_manager)
-    source = theme_manager.theme_dir / args.target
-    destination = theme_manager.site_theme_dir / args.target
-
-    if not source.exists():
-        raise FileNotFoundError(f"Theme file not found: {source}")
-    if destination.exists():
-        raise FileExistsError(
-            f"Theme override already exists: {destination}. Remove it first if you want to replace it."
-        )
-
-    fs_manager.create_directory(destination.parent)
-    fs_manager.copy_file(source, destination)
+    theme_manager = ThemeManager(config, FileSystemManager())
+    eject_theme_file(theme_manager.theme_dir, theme_manager.site_theme_dir, args.target)
     return 0
 
 

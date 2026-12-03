@@ -95,6 +95,26 @@ A front matter key the editor shows in its own field (title, slug, summary,
 date, draft) cannot also be set in the YAML box. YAML comments inside the
 front matter are not kept when you save from the studio.
 
+## Site and theme
+
+**Site and theme** changes three files:
+
+- `config.yaml`: only `site.name`, `site.language` (fa or en),
+  `site.direction`, `site.currency_display` (rial is the Persian default;
+  Toman is an explicit choice) and `theme.name` (one of the installed or
+  project themes). Other keys are left as they are.
+- `theme.settings.yaml`: the preset and the design tokens the theme
+  declares in its `theme.yaml` (colors get a color picker). Only values
+  that differ from the theme's default are written. A token must be one
+  plain CSS value: `;`, `{`, `}`, `<`, `>`, `\` and comments are refused.
+- `site-theme/`: the list of your override files, and **Copy** to copy one
+  theme file there (the same as `wg theme eject`). Edit the copy with a text
+  editor; the studio never overwrites an existing override.
+
+The YAML files are rewritten without their comments. Before each save the
+previous file is copied to `<data dir>/backups/` (`.wg-studio/backups/`
+by default). Build the site to apply the changes.
+
 ## Products and stock
 
 With the order runtime installed, **Products** manages the shop database

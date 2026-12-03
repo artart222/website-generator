@@ -46,6 +46,15 @@ msgstr "عنوانی انتخاب کنید که حرف یا عدد داشته ب
 msgid "Collection"
 msgstr "مجموعه"
 
+msgid "Copied to site-theme/. Edit it there with a text editor."
+msgstr "در site-theme/ کپی شد. آن را همان‌جا با یک ویرایشگر متن ویرایش کنید."
+
+msgid "Copy"
+msgstr "کپی"
+
+msgid "Copy a theme file to override it"
+msgstr "کپی یک فایل قالب برای بازنویسی آن"
+
 msgid "Create"
 msgstr "ساختن"
 
@@ -54,6 +63,9 @@ msgstr "ساخته شد. متن را بنویسید و ذخیره کنید."
 
 msgid "Currency"
 msgstr "واحد پول"
+
+msgid "Currency code"
+msgstr "کد واحد پول"
 
 msgid "Customer details"
 msgstr "مشخصات مشتری"
@@ -79,11 +91,20 @@ msgstr "هر محصول برای فروش دست‌کم یک گونه با قی�
 msgid "File"
 msgstr "فایل"
 
+msgid "Files here replace the theme's own files. Edit them with a text editor; the studio only copies them."
+msgstr "فایل‌های این پوشه جای فایل‌های خود قالب را می‌گیرند. آن‌ها را با ویرایشگر متن ویرایش کنید؛ استودیو فقط کپی‌شان می‌کند."
+
 msgid "Fill in the title and choose a collection."
 msgstr "عنوان را بنویسید و یک مجموعه انتخاب کنید."
 
 msgid "Filter by status"
 msgstr "فیلتر بر اساس وضعیت"
+
+msgid "From the language"
+msgstr "بر اساس زبان"
+
+msgid "From the language (rial for Persian)"
+msgstr "بر اساس زبان (برای فارسی ریال)"
 
 msgid "Hidden"
 msgstr "پنهان"
@@ -105,6 +126,9 @@ msgstr "اقلام"
 
 msgid "Latin letters, digits and dashes. Leave empty to make one from the name."
 msgstr "حروف لاتین، عدد و خط تیره. اگر خالی بماند از روی نام ساخته می‌شود."
+
+msgid "Left to right"
+msgstr "چپ به راست"
 
 msgid "Like 2026-12-04."
 msgstr "مثل 2026-12-04 (میلادی)."
@@ -129,6 +153,9 @@ msgstr "فایل config.yaml در %(path)s پیدا نشد. WG_STUDIO_SITE_DIR �
 
 msgid "No orders yet."
 msgstr "هنوز سفارشی ندارید."
+
+msgid "No overrides yet."
+msgstr "هنوز فایلی بازنویسی نشده است."
 
 msgid "No products yet."
 msgstr "هنوز محصولی ندارید."
@@ -181,6 +208,9 @@ msgstr "پرداخت دریافت شد"
 msgid "Payment recorded. The order is paid."
 msgstr "پرداخت ثبت شد. سفارش پرداخت‌شده است."
 
+msgid "Preset"
+msgstr "پیش‌تنظیم"
+
 msgid "Preview"
 msgstr "پیش‌نمایش"
 
@@ -229,6 +259,12 @@ msgstr "رزروشده برای سفارش‌های باز: %(reserved)s. این
 msgid "Reserved by orders"
 msgstr "رزروشده برای سفارش‌ها"
 
+msgid "Rial"
+msgstr "ریال"
+
+msgid "Right to left"
+msgstr "راست به چپ"
+
 msgid "SKU (stock code)"
 msgstr "SKU (کد کالا)"
 
@@ -240,6 +276,9 @@ msgstr "ذخیرهٔ موجودی"
 
 msgid "Saved. Build the site to see it on the pages."
 msgstr "ذخیره شد. برای دیدن آن در صفحه‌ها، سایت را بیلد کنید."
+
+msgid "Saving rewrites the YAML file without its comments; the previous version is kept in the studio's backups folder."
+msgstr "ذخیره فایل YAML را بدون توضیحاتش (comment) بازنویسی می‌کند؛ نسخهٔ قبلی در پوشهٔ پشتیبان استودیو نگه داشته می‌شود."
 
 msgid "Sections"
 msgstr "بخش‌ها"
@@ -253,6 +292,9 @@ msgstr "ارسال"
 msgid "Show"
 msgstr "نمایش"
 
+msgid "Show IRR prices in"
+msgstr "نمایش قیمت‌های IRR به"
+
 msgid "Sign in"
 msgstr "ورود"
 
@@ -261,6 +303,21 @@ msgstr "ورود به استودیو"
 
 msgid "Sign out"
 msgstr "خروج"
+
+msgid "Site"
+msgstr "سایت"
+
+msgid "Site and theme"
+msgstr "سایت و قالب"
+
+msgid "Site language"
+msgstr "زبان سایت"
+
+msgid "Site name"
+msgstr "نام سایت"
+
+msgid "Site settings saved. Build the site to apply them."
+msgstr "تنظیمات سایت ذخیره شد. برای اعمال، سایت را بیلد کنید."
 
 msgid "Skip to content"
 msgstr "رفتن به محتوا"
@@ -295,6 +352,12 @@ msgstr "مالیات"
 msgid "Text (Markdown)"
 msgstr "متن (Markdown)"
 
+msgid "Text direction"
+msgstr "جهت متن"
+
+msgid "That theme file cannot be copied."
+msgstr "این فایل قالب را نمی‌توان کپی کرد."
+
 msgid "The front matter of this file is not valid YAML. Fix it in a text editor."
 msgstr "سربرگ این فایل YAML معتبر نیست. آن را در یک ویرایشگر متن درست کنید."
 
@@ -319,6 +382,15 @@ msgstr "موجودی از زمان باز کردن این صفحه تغییر ک
 msgid "The text only, without the theme. Build the site to see the finished page."
 msgstr "فقط متن، بدون قالب. برای دیدن صفحهٔ نهایی سایت را بیلد کنید."
 
+msgid "Theme"
+msgstr "قالب"
+
+msgid "Theme settings saved. Build the site to apply them."
+msgstr "تنظیمات قالب ذخیره شد. برای اعمال، سایت را بیلد کنید."
+
+msgid "Theme “%(name)s”"
+msgstr "قالب «%(name)s»"
+
 msgid "This account cannot use the studio."
 msgstr "این حساب اجازهٔ استفاده از استودیو را ندارد."
 
@@ -340,6 +412,9 @@ msgstr "این سایت در config.yaml هیچ پوشهٔ مجموعه‌ای �
 msgid "Title"
 msgstr "عنوان"
 
+msgid "Toman"
+msgstr "تومان"
+
 msgid "Total"
 msgstr "جمع کل"
 
@@ -351,6 +426,9 @@ msgstr "کار ناشناخته."
 
 msgid "Unpaid orders are never cancelled automatically. Cancel only when the customer will not pay."
 msgstr "سفارش‌های پرداخت‌نشده هرگز خودکار لغو نمی‌شوند. فقط وقتی لغو کنید که مشتری پرداخت نخواهد کرد."
+
+msgid "Use a plain CSS value (no ; { } < > or comments)."
+msgstr "یک مقدار سادهٔ CSS بنویسید (بدون ; { } < > یا توضیح)."
 
 msgid "Use the fields above for: %(names)s"
 msgstr "برای این‌ها از فیلدهای بالا استفاده کنید: %(names)s"
@@ -381,3 +459,6 @@ msgstr "خط‌هایی به شکل key: value بنویسید (یک نگاشت Y
 
 msgid "Your site"
 msgstr "سایت شما"
+
+msgid "Your theme overrides (site-theme/)"
+msgstr "بازنویسی‌های قالب شما (site-theme/)"

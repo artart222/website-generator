@@ -1,0 +1,145 @@
+"""Products, variants and stock (Phase 3.3). Loaded only when wg-runtime is installed.
+
+The rules follow the runtime's Django admin: every create/update is
+audited, and every stock change records an InventoryAdjustment. Reserved
+stock belongs to open orders and is not edited here. Nothing is deleted;
+unpublish a product or variant instead.
+"""
+
+from __future__ import annotations
+
+from django.contrib import messages
+from django.db import transaction
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+from wg_runtime.runtime.audit import get_actor_label, log_model_audit_event
+from wg_runtime.runtime.inventory import (
+    StockChangedError,
+    record_inventory_change,
+    set_available_quantity,
+)
+from wg_runtime.runtime.models import InventoryItem, Product, ProductVariant
+
+from .auth import owner_required
+from .money import default_currency, money
+from .shop_forms import NewVariantForm, ProductForm, StockForm, VariantForm
+from .sitefiles import load_site_config
+from .views import studio_context
+
+
+def _audit(request: HttpRequest, instance: object, created: bool) -> None:
+    name = instance.__class__.__name__
+    log_model_audit_event(
+        action="studio.create" if created else "studio.update",
+        user=request.user,
+        instance=instance,
+        description=f"{name} {'created' if created else 'updated'} in the studio.",
+        metadata={"source": "studio"},
+    )
+
+
+@owner_required
+def product_list(request: HttpRequest) -> HttpResponse:
+    site = load_site_config()
+    rows = []
+    for product in Product.objects.order_by("name").prefetch_related("variants__inventory"):
+        variants = list(product.variants.all())
+        stock = sum(getattr(getattr(v, "inventory", None), "available_quantity", 0) or 0 for v in variants)
+        prices = [money(v.price, v.currency, site) for v in variants[:1]]
+        rows.append({"product": product, "variants": len(variants), "stock": stock, "price": prices[0] if prices else ""})
+    return render(request, "wg_studio/products.html", studio_context(request, site=site, rows=rows))
+
+
+@owner_required
+def product_edit(request: HttpRequest, pk: int | None = None) -> HttpResponse:
+    site = load_site_config()
+    product = get_object_or_404(Product, pk=pk) if pk else None
+    form = ProductForm(request.POST or None, instance=product)
+    if request.method == "POST" and form.is_valid():
+        saved = form.save()
+        _audit(request, saved, created=product is None)
+        messages.success(request, _("Product saved."))
+        return redirect("wg_studio:product_edit", pk=saved.pk)
+    variants = []
+    if product is not None:
+        for variant in product.variants.order_by("id"):
+            inventory = InventoryItem.objects.filter(variant=variant).first()
+            variants.append({"variant": variant, "price": money(variant.price, variant.currency, site), "inventory": inventory})
+    return render(
+        request,
+        "wg_studio/product_edit.html",
+        studio_context(request, site=site, form=form, product=product, variants=variants),
+    )
+
+
+@owner_required
+def variant_new(request: HttpRequest, product_pk: int) -> HttpResponse:
+    site = load_site_config()
+    product = get_object_or_404(Product, pk=product_pk)
+    form = NewVariantForm(request.POST or None, initial={"currency": default_currency(site)})
+    if request.method == "POST" and form.is_valid():
+        actor = get_actor_label(request.user)
+        with transaction.atomic():
+            variant = form.save(commit=False)
+            variant.product = product
+            variant.save()
+            item = InventoryItem.objects.create(variant=variant, sku=variant.sku, available_quantity=0)
+            item.available_quantity = form.cleaned_data["initial_stock"]
+            item.save(update_fields=["available_quantity", "updated_at"])
+            record_inventory_change(
+                item, old_available=0, old_reserved=0, actor=actor, reason="initial stock",
+                source="studio", action="studio.inventory_adjust",
+            )
+            _audit(request, variant, created=True)
+        messages.success(request, _("Variant added."))
+        return redirect("wg_studio:product_edit", pk=product.pk)
+    return render(
+        request, "wg_studio/variant_edit.html", studio_context(request, site=site, form=form, product=product)
+    )
+
+
+@owner_required
+def variant_edit(request: HttpRequest, pk: int) -> HttpResponse:
+    site = load_site_config()
+    variant = get_object_or_404(ProductVariant.objects.select_related("product"), pk=pk)
+    item, _created = InventoryItem.objects.get_or_create(variant=variant, defaults={"sku": variant.sku})
+    form = VariantForm(request.POST or None, instance=variant, prefix="variant")
+    stock = StockForm(
+        request.POST or None, prefix="stock",
+        initial={"available": item.available_quantity, "expected": item.available_quantity},
+    )
+    if request.method == "POST":
+        if request.POST.get("action") == "stock":
+            if stock.is_valid():
+                expected = stock.cleaned_data.get("expected")
+                try:
+                    set_available_quantity(
+                        item.pk,
+                        available=stock.cleaned_data["available"],
+                        expected_available=expected,
+                        actor=get_actor_label(request.user),
+                        reason=stock.cleaned_data.get("reason", ""),
+                    )
+                except StockChangedError:
+                    messages.error(request, _("The stock changed (probably an order) since you opened this page. Check the new number and try again."))
+                else:
+                    messages.success(request, _("Stock saved."))
+                return redirect("wg_studio:variant_edit", pk=variant.pk)
+        elif form.is_valid():
+            saved = form.save()
+            if item.sku != saved.sku:
+                item.sku = saved.sku
+                item.save(update_fields=["sku", "updated_at"])
+            _audit(request, saved, created=False)
+            messages.success(request, _("Variant saved."))
+            return redirect("wg_studio:variant_edit", pk=variant.pk)
+    history = item.adjustments.order_by("-created_at")[:20]
+    return render(
+        request,
+        "wg_studio/variant_edit.html",
+        studio_context(
+            request, site=site, form=form, stock=stock, product=variant.product, variant=variant, item=item,
+            history=history, price=money(variant.price, variant.currency, site),
+        ),
+    )

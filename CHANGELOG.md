@@ -182,6 +182,15 @@ All notable changes to this project are documented here. The format follows
   collection folder can be opened; a file changed on disk since it was
   opened is not overwritten; nothing is deleted.
 
+- Studio products (Phase 3.3, with `wg-runtime`): list, create and edit
+  products and variants and set the stock available to sell. Stock changes
+  record an `InventoryAdjustment` and an audit event through the new
+  `wg_runtime.runtime.inventory` module, which the Django admin now uses
+  too; a change is refused when an order moved the stock after the page was
+  opened, and reserved stock is left to orders. Prices show in rial (Toman
+  only with `site.currency_display: toman`); new variants on a Persian site
+  default to `IRR`. Shop URLs exist only when the runtime is installed.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

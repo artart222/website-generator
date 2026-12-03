@@ -1,0 +1,35 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% if product %}{{ product.name }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% url "wg_studio:products" %}">{% translate "Products" %}</a></p>
+<h1>{% if product %}{{ product.name }}{% else %}{% translate "New product" %}{% endif %}</h1>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "wg_studio/_form_fields.html" %}
+  <div class="actions"><button type="submit">{% translate "Save" %}</button></div>
+</form>
+{% if product %}
+<section class="card">
+  <h2>{% translate "Variants" %}</h2>
+  <p class="help">{% translate "Every product needs at least one variant with a price and stock to be sold." %}</p>
+  {% if variants %}
+  <table>
+    <thead><tr><th scope="col">{% translate "Variant name" %}</th><th scope="col">SKU</th><th scope="col">{% translate "Price" %}</th><th scope="col">{% translate "Available to sell" %}</th><th scope="col">{% translate "Reserved by orders" %}</th></tr></thead>
+    <tbody>
+    {% for row in variants %}
+      <tr>
+        <td><a href="{% url "wg_studio:variant_edit" row.variant.pk %}">{{ row.variant.label }}</a>{% if not row.variant.is_published %} <span class="badge">{% translate "Hidden" %}</span>{% endif %}</td>
+        <td dir="ltr"><code>{{ row.variant.sku }}</code></td>
+        <td>{{ row.price }}</td>
+        <td>{{ row.inventory.available_quantity|default:0 }}</td>
+        <td>{{ row.inventory.reserved_quantity|default:0 }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <p class="actions"><a class="button secondary" href="{% url "wg_studio:variant_new" product.pk %}">{% translate "Add a variant" %}</a></p>
+</section>
+{% endif %}
+{% endblock %}

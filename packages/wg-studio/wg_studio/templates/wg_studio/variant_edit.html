@@ -1,0 +1,35 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% if variant %}{{ variant.label }}{% else %}{% translate "Add a variant" %}{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% url "wg_studio:products" %}">{% translate "Products" %}</a> / <a href="{% url "wg_studio:product_edit" product.pk %}">{{ product.name }}</a></p>
+<h1>{% if variant %}{{ variant.label }}{% else %}{% translate "Add a variant" %}{% endif %}</h1>
+{% if variant %}<p class="help">{{ price }}</p>{% endif %}
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "wg_studio/_form_fields.html" %}
+  <div class="actions"><button type="submit" name="action" value="variant">{% translate "Save" %}</button></div>
+</form>
+{% if variant %}
+<section class="card">
+  <h2>{% translate "Stock" %}</h2>
+  <p>{% blocktranslate with reserved=item.reserved_quantity %}Reserved by open orders: {{ reserved }}. This number changes only through orders.{% endblocktranslate %}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "wg_studio/_form_fields.html" with form=stock %}
+    <div class="actions"><button type="submit" name="action" value="stock">{% translate "Save stock" %}</button></div>
+  </form>
+  {% if history %}
+  <h3>{% translate "Stock history" %}</h3>
+  <table>
+    <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Change" %}</th><th scope="col">{% translate "Available to sell" %}</th><th scope="col">{% translate "By" %}</th><th scope="col">{% translate "Reason" %}</th></tr></thead>
+    <tbody>
+    {% for row in history %}
+      <tr><td>{{ row.created_at|date:"Y-m-d H:i" }}</td><td dir="ltr">{{ row.delta_available_quantity|stringformat:"+d" }}</td><td>{{ row.new_available_quantity }}</td><td>{{ row.actor }}</td><td>{{ row.reason }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

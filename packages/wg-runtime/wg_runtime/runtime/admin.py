@@ -8,6 +8,7 @@ from .integrations.context import IntegrationResolutionError
 from .integrations.outbox import requeue_dead_letter_event
 from .integrations.services import cancel_unpaid_order, confirm_manual_payment
 from .integrations.state_machine import InvalidTransitionError
+from .inventory import record_inventory_change
 from .models import (
     AuditEvent,
     IntegrationOutboxEvent,
@@ -162,49 +163,14 @@ class InventoryItemAdmin(AdminAuditMixin, admin.ModelAdmin):
         if not previous_state:
             return
 
-        old_available = int(previous_state.get("available_quantity", 0))
-        old_reserved = int(previous_state.get("reserved_quantity", 0))
-        new_available = int(obj.available_quantity)
-        new_reserved = int(obj.reserved_quantity)
-
-        if old_available == new_available and old_reserved == new_reserved:
-            return
-
-        delta_available = new_available - old_available
-        delta_reserved = new_reserved - old_reserved
-        reason = str(form.cleaned_data.get("adjustment_reason", "")).strip()
-        actor = get_actor_label(request.user)
-
-        InventoryAdjustment.objects.create(
-            inventory_item=obj,
-            old_available_quantity=old_available,
-            new_available_quantity=new_available,
-            delta_available_quantity=delta_available,
-            old_reserved_quantity=old_reserved,
-            new_reserved_quantity=new_reserved,
-            delta_reserved_quantity=delta_reserved,
-            actor=actor,
-            reason=reason,
-            metadata={"source": "django_admin"},
-        )
-
-        log_audit_event(
+        record_inventory_change(
+            obj,
+            old_available=int(previous_state.get("available_quantity", 0)),
+            old_reserved=int(previous_state.get("reserved_quantity", 0)),
+            actor=get_actor_label(request.user),
+            reason=str(form.cleaned_data.get("adjustment_reason", "")).strip(),
+            source="django_admin",
             action="admin.inventory_adjust",
-            actor=actor,
-            model_name="InventoryItem",
-            object_id=str(obj.pk),
-            description=f"Adjusted stock for {obj.sku}.",
-            metadata={
-                "source": "django_admin",
-                "sku": obj.sku,
-                "old_available_quantity": old_available,
-                "new_available_quantity": new_available,
-                "delta_available_quantity": delta_available,
-                "old_reserved_quantity": old_reserved,
-                "new_reserved_quantity": new_reserved,
-                "delta_reserved_quantity": delta_reserved,
-                "reason": reason,
-            },
         )
 
 

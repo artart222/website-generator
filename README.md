@@ -193,6 +193,9 @@ With the order runtime installed, the runtime serves the studio at
 - **Pages and posts**: create (same file as `wg new`), edit front matter and
   Markdown, preview in a sandboxed frame; saving never overwrites a file
   changed on disk since it was opened, and nothing is deleted.
+- **Products** (with the runtime): products, variants and stock; every stock
+  change is recorded like in the admin, reserved stock changes only through
+  orders, prices show in rial (Toman opt-in).
 
 ## Runtime Support
 

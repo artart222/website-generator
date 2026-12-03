@@ -95,6 +95,26 @@ A front matter key the editor shows in its own field (title, slug, summary,
 date, draft) cannot also be set in the YAML box. YAML comments inside the
 front matter are not kept when you save from the studio.
 
+## Products and stock
+
+With the order runtime installed, **Products** manages the shop database
+(the same products the runtime's Django admin edits):
+
+- A product has a name, a slug (made from the name when empty; Latin
+  letters, digits and dashes), a description and a published switch.
+- Each product needs at least one variant: a name, an SKU, a price and a
+  currency. Prices are stored in the currency's unit (`IRR` = rial) and
+  shown in rial; Toman appears only when the site sets
+  `site.currency_display: toman`. New variants on a Persian site default to
+  `IRR`.
+- **Stock** sets the number available to sell. Every change is recorded in
+  the stock history (and the audit log) with who changed it and why, as the
+  admin does. The number reserved by open orders changes only through
+  orders. If an order changed the stock after you opened the page, the
+  studio asks you to check the new number instead of overwriting it.
+- Nothing is deleted from the studio; unpublish a product or variant
+  instead. Build the site afterwards so the shop pages show the change.
+
 ## Settings
 
 All settings are environment variables; secrets are never stored in files.

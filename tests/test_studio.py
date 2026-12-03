@@ -225,6 +225,8 @@ client = Client()
 assert client.login(username="owner", password="a-long-owner-passphrase-42")
 html = client.get("/studio/").content.decode()
 assert 'lang="fa"' in html, html[:300]
+assert client.get("/studio/products/").status_code == 404
+assert "/studio/products/" not in html
 assert "wg_runtime.runtime" not in settings.INSTALLED_APPS
 loaded = sorted(m for m in sys.modules if m.split(".")[0] in {"wg_commerce", "wg_runtime"})
 assert not loaded, loaded
@@ -401,3 +403,131 @@ def test_content_pages_need_the_owner(site_dir):
     assert client.get(_edit_url("source/blog/hello.md")).status_code == 302
     assert client.post("/studio/content/new/", {"collection": "blog", "title": "x"}).status_code == 302
     assert not (site_dir / "source" / "blog" / "x.md").exists()
+
+
+# -- 3.3: products, variants, stock ------------------------------------------
+
+
+def _product(name="Desk Lamp", price="490000", stock=5):
+    from wg_runtime.runtime.models import InventoryItem, Product, ProductVariant
+
+    product = Product.objects.create(name=name, slug="desk-lamp")
+    variant = ProductVariant.objects.create(
+        product=product, sku="LAMP-1", label="Black", price=price, currency="IRR"
+    )
+    item = InventoryItem.objects.create(variant=variant, sku="LAMP-1", available_quantity=stock)
+    return product, variant, item
+
+
+@pytest.mark.django_db
+def test_products_list_shows_rial_prices_in_persian(site_dir, owner_client):
+    _product()
+    html = owner_client.get("/studio/products/").content.decode()
+    assert "Desk Lamp" in html and "۴۹۰٬۰۰۰ ریال" in html
+
+
+@pytest.mark.django_db
+def test_toman_is_only_shown_when_the_site_opts_in(site_dir, owner_client):
+    config = yaml.safe_load((site_dir / "config.yaml").read_text(encoding="utf-8"))
+    config["site"]["currency_display"] = "toman"
+    (site_dir / "config.yaml").write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
+    _product()
+    assert "۴۹٬۰۰۰ تومان" in owner_client.get("/studio/products/").content.decode()
+
+
+@pytest.mark.django_db
+def test_create_product_and_variant_with_initial_stock(site_dir, owner_client):
+    from wg_runtime.runtime.models import AuditEvent, InventoryAdjustment, Product
+
+    response = owner_client.post(
+        "/studio/products/new/", {"name": "چراغ مطالعه", "slug": "", "description": "", "is_published": "on"}
+    )
+    product = Product.objects.get()
+    assert response.status_code == 302 and response["Location"] == f"/studio/products/{product.pk}/"
+    assert product.slug and product.slug.isascii()
+    assert AuditEvent.objects.filter(action="studio.create", model_name="Product").exists()
+
+    response = owner_client.post(
+        f"/studio/products/{product.pk}/variants/new/",
+        {"label": "مشکی", "sku": "LAMP-2", "price": "1200000", "currency": "irr", "is_published": "on",
+         "initial_stock": "7"},
+    )
+    assert response.status_code == 302
+    variant = product.variants.get()
+    assert variant.currency == "IRR" and variant.inventory.available_quantity == 7
+    adjustment = InventoryAdjustment.objects.get()
+    assert adjustment.delta_available_quantity == 7 and adjustment.actor == "owner"
+    assert adjustment.metadata == {"source": "studio"}
+
+
+@pytest.mark.django_db
+def test_new_variant_defaults_to_irr_on_a_persian_site(site_dir, owner_client):
+    product, _variant, _item = _product()
+    form = owner_client.get(f"/studio/products/{product.pk}/variants/new/").context["form"]
+    assert form["currency"].value() == "IRR"
+
+
+@pytest.mark.django_db
+def test_negative_prices_are_refused(site_dir, owner_client):
+    _product_obj, variant, _item = _product()
+    response = owner_client.post(
+        f"/studio/variants/{variant.pk}/",
+        {"action": "variant", "variant-label": "Black", "variant-sku": "LAMP-1", "variant-price": "-1",
+         "variant-currency": "IRR"},
+    )
+    assert response.status_code == 200 and response.context["form"].errors["price"]
+
+
+@pytest.mark.django_db
+def test_stock_changes_are_recorded_and_reserved_stock_is_left_alone(site_dir, owner_client):
+    from wg_runtime.runtime.models import AuditEvent, InventoryAdjustment
+
+    _product_obj, variant, item = _product(stock=5)
+    item.reserved_quantity = 2
+    item.save()
+    response = owner_client.post(
+        f"/studio/variants/{variant.pk}/",
+        {"action": "stock", "stock-available": "9", "stock-expected": "5", "stock-reason": "recount",
+         "stock-reserved": "0"},
+    )
+    assert response.status_code == 302
+    item.refresh_from_db()
+    assert (item.available_quantity, item.reserved_quantity) == (9, 2)
+    adjustment = InventoryAdjustment.objects.get()
+    assert adjustment.delta_available_quantity == 4 and adjustment.reason == "recount"
+    assert AuditEvent.objects.filter(action="studio.inventory_adjust").count() == 1
+
+
+@pytest.mark.django_db
+def test_stock_is_not_overwritten_after_an_order_changed_it(site_dir, owner_client):
+    from wg_runtime.runtime.models import InventoryAdjustment
+
+    _product_obj, variant, item = _product(stock=5)
+    item.available_quantity = 4  # an order took one after the page was opened
+    item.save()
+    response = owner_client.post(
+        f"/studio/variants/{variant.pk}/",
+        {"action": "stock", "stock-available": "10", "stock-expected": "5"},
+        follow=True,
+    )
+    item.refresh_from_db()
+    assert item.available_quantity == 4 and not InventoryAdjustment.objects.exists()
+    assert "موجودی از زمان باز کردن" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_admin_and_studio_share_the_inventory_record(owner):
+    from wg_runtime.runtime.inventory import set_available_quantity
+    from wg_runtime.runtime.models import InventoryAdjustment
+
+    _product_obj, _variant, item = _product(stock=1)
+    set_available_quantity(item.pk, available=3, expected_available=None, actor="cli", source="test", action="t")
+    assert InventoryAdjustment.objects.get().metadata == {"source": "test"}
+    with pytest.raises(ValueError):
+        set_available_quantity(item.pk, available=-1, expected_available=None, actor="cli")
+
+
+@pytest.mark.django_db
+def test_shop_pages_need_the_owner(site_dir):
+    _product()
+    assert Client().get("/studio/products/").status_code == 302

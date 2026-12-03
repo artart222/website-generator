@@ -82,6 +82,7 @@
             <option
               value="{{ variant.id|default:forloop.counter|stringformat:'s' }}"
               data-price="{{ variant.price|default:page_model.price|stringformat:'s' }}"
+              data-sku="{{ variant.sku|default:page_model.sku|stringformat:'s' }}"
               data-label="{{ variant.label|default:'' }}"
               data-note="{{ variant.note|default:'' }}"
             >

@@ -15,10 +15,12 @@ images:
 variant_name: Finish
 variants:
   - id: desert-glaze
+    sku: TEA-GLASS-SET-DESERT
     label: Desert glaze
     price: 1890000
     note: Warm sand glaze with a matte lip that feels calm and grounded in the hand.
   - id: midnight-ivory
+    sku: TEA-GLASS-SET-MIDNIGHT
     label: Midnight ivory
     price: 1990000
     note: A sharper contrast finish for more formal tea service and evening tables.

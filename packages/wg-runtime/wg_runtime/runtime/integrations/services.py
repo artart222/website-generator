@@ -5,7 +5,13 @@ from typing import Any
 
 from django.urls import reverse
 
-from wg_runtime.runtime.models import Order, OrderLine, PaymentAttempt, Refund
+from wg_runtime.runtime.models import (
+    Order,
+    OrderLine,
+    PaymentAttempt,
+    ProductVariant,
+    Refund,
+)
 from .context import IntegrationResolutionError, get_runtime_integration_context
 from wg_contracts.integrations import is_error_result
 from .outbox import enqueue_integration_event
@@ -132,18 +138,86 @@ def enqueue_refund_events(refund: Refund, *, settled: bool = False) -> None:
     )
 
 
+def resolve_checkout_lines(requested_lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Turn ``[{sku, quantity}]`` into priced lines using the catalog only.
+
+    The storefront tells us WHAT and HOW MANY; the price, currency and title
+    always come from :class:`ProductVariant`. Unknown or unpublished SKUs and
+    mixed currencies are rejected.
+    """
+    skus = [str(line["sku"]) for line in requested_lines]
+    variants = {
+        variant.sku: variant
+        for variant in ProductVariant.objects.select_related("product").filter(
+            sku__in=skus,
+            is_published=True,
+            product__is_published=True,
+        )
+    }
+    missing = [sku for sku in skus if sku not in variants]
+    if missing:
+        raise IntegrationResolutionError(
+            "Unknown or unavailable product SKU(s): " + ", ".join(sorted(missing))
+        )
+
+    priced: list[dict[str, Any]] = []
+    for requested in requested_lines:
+        variant = variants[str(requested["sku"])]
+        quantity = int(requested["quantity"])
+        if quantity < 1:
+            raise IntegrationResolutionError("Quantity must be a positive integer.")
+        unit_price = normalize_amount(variant.price)
+        if unit_price < 0:
+            raise IntegrationResolutionError(f"Variant '{variant.sku}' has a negative price.")
+        title = variant.product.name
+        if variant.label and variant.label != variant.product.name:
+            title = f"{variant.product.name} - {variant.label}"
+        priced.append(
+            {
+                "variant": variant,
+                "sku": variant.sku,
+                "title": title[:240],
+                "quantity": quantity,
+                "price": unit_price,
+                "currency": variant.currency,
+            }
+        )
+
+    currencies = {line["currency"] for line in priced}
+    if len(currencies) != 1:
+        raise IntegrationResolutionError(
+            "All checkout lines must share one currency; got " + ", ".join(sorted(currencies))
+        )
+    return priced
+
+
+def _adapter_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Serializable view of server-priced lines for provider adapters."""
+    return [
+        {
+            "sku": line["sku"],
+            "title": line["title"],
+            "quantity": line["quantity"],
+            "price": str(line["price"]),
+            "currency": line["currency"],
+        }
+        for line in lines
+    ]
+
+
 def _calculate_totals_with_adapters(
     *,
     lines: list[dict[str, Any]],
     currency: str,
 ) -> tuple[Decimal, Decimal, Decimal, Decimal]:
     subtotal_amount = sum(
-        normalize_amount(line.get("price", 0)) * int(line.get("quantity", 1))
-        for line in lines
+        (normalize_amount(line["price"]) * int(line["quantity"]) for line in lines),
+        Decimal("0.00"),
     )
     tax_amount = Decimal("0.00")
     shipping_amount = Decimal("0.00")
     total_amount = subtotal_amount
+    adapter_lines = _adapter_lines(lines)
 
     context = get_runtime_integration_context()
 
@@ -151,7 +225,7 @@ def _calculate_totals_with_adapters(
     if tax_adapter is not None and tax_binding is not None:
         tax_result = tax_adapter.calculate_totals(
             {
-                "lines": lines,
+                "lines": adapter_lines,
                 "currency": currency,
                 "subtotal_amount": str(subtotal_amount),
             },
@@ -159,7 +233,7 @@ def _calculate_totals_with_adapters(
         )
         if isinstance(tax_result, dict) and not is_error_result(tax_result):
             tax_meta = dict(tax_result.get("metadata", {}) or {})
-            tax_amount = normalize_amount(tax_meta.get("tax_amount", "0"))
+            tax_amount = max(normalize_amount(tax_meta.get("tax_amount", "0")), Decimal("0.00"))
             total_amount = normalize_amount(
                 tax_meta.get("total_amount", subtotal_amount + tax_amount)
             )
@@ -168,7 +242,7 @@ def _calculate_totals_with_adapters(
     if shipping_adapter is not None and shipping_binding is not None:
         shipping_result = shipping_adapter.quote_shipping(
             {
-                "lines": lines,
+                "lines": adapter_lines,
                 "currency": currency,
                 "subtotal_amount": str(subtotal_amount),
                 "tax_amount": str(tax_amount),
@@ -177,8 +251,11 @@ def _calculate_totals_with_adapters(
         )
         if isinstance(shipping_result, dict) and not is_error_result(shipping_result):
             shipping_meta = dict(shipping_result.get("metadata", {}) or {})
-            shipping_amount = normalize_amount(
-                shipping_meta.get("shipping_amount", shipping_meta.get("amount", "0"))
+            shipping_amount = max(
+                normalize_amount(
+                    shipping_meta.get("shipping_amount", shipping_meta.get("amount", "0"))
+                ),
+                Decimal("0.00"),
             )
 
     # Ensure final total reflects subtotal + tax + shipping unless tax adapter already provided total.
@@ -193,13 +270,13 @@ def create_checkout_order(
     request_base_url: str,
     validated_data: dict[str, Any],
 ) -> tuple[Order, PaymentAttempt, str]:
-    lines = validated_data.pop("lines")
+    lines = resolve_checkout_lines(list(validated_data.pop("lines")))
     success_url = validated_data.pop("success_url", "")
     failure_url = validated_data.pop("failure_url", "")
     status_url = validated_data.pop("status_url", "")
     metadata = dict(validated_data.pop("metadata", {}) or {})
 
-    currency = str(validated_data.get("currency", "USD"))
+    currency = str(lines[0]["currency"])
     subtotal_amount, tax_amount, shipping_amount, total_amount = _calculate_totals_with_adapters(
         lines=lines,
         currency=currency,
@@ -222,6 +299,7 @@ def create_checkout_order(
         "success_url": success_url,
         "failure_url": failure_url,
         "status_url": status_url,
+        "currency": currency,
         "provider": provider_name,
         "status": Order.STATUS_PENDING_PAYMENT,
         "metadata": {
@@ -230,18 +308,17 @@ def create_checkout_order(
             "integration_adapter": adapter_name,
         },
     }
-    order_kwargs.update(validated_data)
     order = Order.objects.create(**order_kwargs)
 
     for line in lines:
         OrderLine.objects.create(
             order=order,
-            title=str(line.get("title", ""))[:240],
-            sku=str(line.get("sku", ""))[:120],
-            quantity=int(line.get("quantity", 1)),
-            price=normalize_amount(line.get("price", 0)),
-            currency=str(line.get("currency", order.currency)),
-            metadata=dict(line.get("metadata", {}) or {}),
+            variant=line["variant"],
+            title=line["title"],
+            sku=line["sku"],
+            quantity=line["quantity"],
+            price=line["price"],
+            currency=line["currency"],
         )
 
     payment_attempt = PaymentAttempt.objects.create(
@@ -270,7 +347,7 @@ def create_checkout_order(
                 "order_id": order.order_id,
                 "amount": str(order.total_amount),
                 "currency": order.currency,
-                "lines": lines,
+                "lines": _adapter_lines(lines),
                 "success_url": order.success_url,
                 "failure_url": order.failure_url,
                 "status_url": order.status_url,

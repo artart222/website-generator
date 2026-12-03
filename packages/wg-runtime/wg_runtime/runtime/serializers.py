@@ -1,17 +1,106 @@
+from django.conf import settings
 from rest_framework import serializers
+
+# Monetary fields a storefront might be tempted to send. Prices, taxes and
+# totals are ALWAYS computed on the server from the catalog, so a request that
+# carries any of them is rejected outright instead of being silently ignored.
+CLIENT_PRICING_FIELDS = frozenset(
+    {
+        "price",
+        "unit_price",
+        "amount",
+        "subtotal",
+        "subtotal_amount",
+        "tax",
+        "tax_amount",
+        "shipping",
+        "shipping_amount",
+        "total",
+        "total_amount",
+    }
+)
+
+
+def _max_line_quantity() -> int:
+    return int(getattr(settings, "WG_CHECKOUT_MAX_QUANTITY", 100))
+
+
+def _max_lines() -> int:
+    return int(getattr(settings, "WG_CHECKOUT_MAX_LINES", 50))
+
+
+class CheckoutLineInputSerializer(serializers.Serializer):
+    """One cart line: WHAT to buy and HOW MANY. Never how much it costs."""
+
+    sku = serializers.CharField(max_length=120, trim_whitespace=True)
+    quantity = serializers.IntegerField(min_value=1)
+
+    allowed_fields = frozenset({"sku", "quantity"})
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            forbidden = sorted(CLIENT_PRICING_FIELDS.intersection(data))
+            if forbidden:
+                raise serializers.ValidationError(
+                    {
+                        field: "Prices are computed by the server; do not send them."
+                        for field in forbidden
+                    }
+                )
+            unknown = sorted(set(data) - self.allowed_fields)
+            if unknown:
+                raise serializers.ValidationError(
+                    {field: "Unknown field." for field in unknown}
+                )
+            if isinstance(data.get("quantity"), (bool, float)):
+                raise serializers.ValidationError(
+                    {"quantity": "A valid integer is required."}
+                )
+        return super().to_internal_value(data)
+
+    def validate_quantity(self, value: int) -> int:
+        limit = _max_line_quantity()
+        if value > limit:
+            raise serializers.ValidationError(
+                f"Ensure this value is less than or equal to {limit}."
+            )
+        return value
 
 
 class CheckoutSessionInputSerializer(serializers.Serializer):
     provider = serializers.CharField(required=False, allow_blank=True, default="")
-    currency = serializers.CharField(default="USD")
     metadata = serializers.DictField(child=serializers.JSONField(), required=False, default=dict)
     success_url = serializers.URLField(required=False, allow_blank=True, default="")
     failure_url = serializers.URLField(required=False, allow_blank=True, default="")
     status_url = serializers.URLField(required=False, allow_blank=True, default="")
-    lines = serializers.ListField(
-        child=serializers.DictField(child=serializers.JSONField()),
-        min_length=1,
-    )
+    lines = CheckoutLineInputSerializer(many=True, allow_empty=False)
+
+    def validate(self, attrs):
+        forbidden = sorted(CLIENT_PRICING_FIELDS.intersection(self.initial_data or {}))
+        if forbidden:
+            raise serializers.ValidationError(
+                {
+                    field: "Prices are computed by the server; do not send them."
+                    for field in forbidden
+                }
+            )
+        return attrs
+
+    def validate_lines(self, value):
+        if len(value) > _max_lines():
+            raise serializers.ValidationError(
+                f"A checkout may contain at most {_max_lines()} lines."
+            )
+        merged: dict[str, int] = {}
+        for line in value:
+            merged[line["sku"]] = merged.get(line["sku"], 0) + int(line["quantity"])
+        limit = _max_line_quantity()
+        for sku, quantity in merged.items():
+            if quantity > limit:
+                raise serializers.ValidationError(
+                    f"Total quantity for '{sku}' exceeds the limit of {limit}."
+                )
+        return [{"sku": sku, "quantity": quantity} for sku, quantity in merged.items()]
 
 
 class CheckoutSessionResponseSerializer(serializers.Serializer):

@@ -15,10 +15,12 @@ images:
 variant_name: Diameter
 variants:
   - id: tray-34
+    sku: COPPER-TRAY-34
     label: 34 cm service tray
     price: 3290000
     note: Best fit for four to six glasses plus sweets or sugar cubes.
   - id: tray-38
+    sku: COPPER-TRAY-38
     label: 38 cm hosting tray
     price: 3590000
     note: Adds room for a full host setup when tea, saffron, and sweets share one surface.

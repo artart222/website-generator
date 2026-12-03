@@ -15,10 +15,12 @@ images:
 variant_name: Bundle
 variants:
   - id: host-bundle
+    sku: SAFFRON-GIFT-BOX-HOST
     label: Host bundle
     price: 2490000
     note: Includes tasting guide, tin, and ceremonial ribbon for ready-to-gift presentation.
   - id: collectors-bundle
+    sku: SAFFRON-GIFT-BOX-COLLECTORS
     label: Collector bundle
     price: 2890000
     note: Adds a second tin and a tasting card deck for premium gifting or repeated service.

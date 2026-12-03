@@ -3,28 +3,35 @@ import json
 import pytest
 from django.test import Client
 
-from wg_runtime.runtime.models import IntegrationOutboxEvent
+from wg_runtime.runtime.models import IntegrationOutboxEvent, Product, ProductVariant
 
 # Every test in this module gets a clean, isolated database (rolled back after).
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def catalog():
+    """Server-side catalog: the ONLY source of prices for checkout."""
+    product = Product.objects.create(name="Test Product", slug="test-product")
+    return {
+        "SKU-001": ProductVariant.objects.create(
+            product=product, sku="SKU-001", label="Standard", price="12.50", currency="USD"
+        ),
+        "S-1": ProductVariant.objects.create(
+            product=product, sku="S-1", label="Small", price="10.00", currency="USD"
+        ),
+    }
 
 
 def test_django_runtime_checkout_flow():
     client = Client()
     payload = {
         "provider": "local_gateway",
-        "currency": "USD",
         "success_url": "http://example.com/success",
         "failure_url": "http://example.com/failure",
         "status_url": "http://example.com/status",
         "lines": [
-            {
-                "title": "Test Product",
-                "sku": "SKU-001",
-                "quantity": 2,
-                "price": "12.50",
-                "currency": "USD",
-            }
+            {"sku": "SKU-001", "quantity": 2}
         ],
     }
 
@@ -98,18 +105,11 @@ def test_django_runtime_allows_cross_origin_post_without_csrf():
     client = Client(enforce_csrf_checks=True)
     payload = {
         "provider": "local_gateway",
-        "currency": "USD",
         "success_url": "http://example.com/success",
         "failure_url": "http://example.com/failure",
         "status_url": "http://example.com/status",
         "lines": [
-            {
-                "title": "Test Product",
-                "sku": "SKU-001",
-                "quantity": 2,
-                "price": "12.50",
-                "currency": "USD",
-            }
+            {"sku": "SKU-001", "quantity": 2}
         ],
     }
 
@@ -164,27 +164,20 @@ def test_django_runtime_catalog_snapshot_endpoint_returns_published_products():
     assert response.status_code == 200
     payload = response.json()
     assert "products" in payload
-    assert len(payload["products"]) == 1
-    assert payload["products"][0]["slug"] == "snapshot-product"
-    assert payload["products"][0]["variants"][0]["sku"] == "SNAP-001"
+    by_slug = {item["slug"]: item for item in payload["products"]}
+    assert "hidden-product" not in by_slug
+    assert by_slug["snapshot-product"]["variants"][0]["sku"] == "SNAP-001"
 
 
 def test_django_runtime_callback_is_idempotent_for_duplicate_event_key():
     client = Client()
     payload = {
         "provider": "local_gateway",
-        "currency": "USD",
         "success_url": "http://example.com/success",
         "failure_url": "http://example.com/failure",
         "status_url": "http://example.com/status",
         "lines": [
-            {
-                "title": "Test Product",
-                "sku": "SKU-001",
-                "quantity": 1,
-                "price": "10.00",
-                "currency": "USD",
-            }
+            {"sku": "SKU-001", "quantity": 1}
         ],
     }
     response = client.post(
@@ -226,12 +219,11 @@ def test_payment_callback_rejects_forged_request_when_signing_required():
         "/checkout/session",
         data=json.dumps(
             {
-                "currency": "USD",
                 "success_url": "http://example.com/success",
                 "failure_url": "http://example.com/failure",
                 "status_url": "http://example.com/status",
                 "lines": [
-                    {"title": "P", "sku": "S-1", "quantity": 1, "price": "10.00", "currency": "USD"}
+                    {"sku": "S-1", "quantity": 1}
                 ],
             }
         ),
@@ -289,3 +281,57 @@ def test_staff_orders_returns_list_for_staff_jwt(jwt_client):
     payload = response.json()
     assert "orders" in payload
     assert any(item["order_id"] == "ORD-TEST-001" for item in payload["orders"])
+
+
+def _checkout(client, lines, **extra):
+    payload = {
+        "success_url": "http://example.com/success",
+        "failure_url": "http://example.com/failure",
+        "lines": lines,
+        **extra,
+    }
+    return client.post(
+        "/checkout/session", data=json.dumps(payload), content_type="application/json"
+    )
+
+
+def test_checkout_prices_come_from_catalog_not_client():
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    response = _checkout(client, [{"sku": "SKU-001", "quantity": 3}])
+    assert response.status_code == 200, response.content
+    order = Order.objects.get(order_id=response.json()["order_id"])
+    assert str(order.subtotal_amount) == "37.50"
+    line = order.lines.get()
+    assert str(line.price) == "12.50"
+    assert line.variant_id is not None
+
+
+@pytest.mark.parametrize("field", ["price", "total_amount", "amount"])
+def test_checkout_rejects_client_supplied_price(field):
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    response = _checkout(client, [{"sku": "SKU-001", "quantity": 1, field: "1"}])
+    assert response.status_code == 400
+    assert Order.objects.count() == 0
+
+
+@pytest.mark.parametrize("quantity", [0, -5, 1.5, "abc", True, 10_000])
+def test_checkout_rejects_invalid_quantity(quantity):
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    response = _checkout(client, [{"sku": "SKU-001", "quantity": quantity}])
+    assert response.status_code == 400
+    assert Order.objects.count() == 0
+
+
+def test_checkout_rejects_unknown_or_unpublished_sku(catalog):
+    client = Client()
+    assert _checkout(client, [{"sku": "NOPE", "quantity": 1}]).status_code == 400
+    variant = catalog["SKU-001"]
+    variant.is_published = False
+    variant.save()
+    assert _checkout(client, [{"sku": "SKU-001", "quantity": 1}]).status_code == 400

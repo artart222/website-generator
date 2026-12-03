@@ -52,6 +52,11 @@ WG_CORS_ALLOWED_ORIGINS = _env_list("WG_CORS_ALLOWED_ORIGINS")
 WG_REQUIRE_SIGNED_CALLBACKS = _env_flag("WG_REQUIRE_SIGNED_CALLBACKS", "False")
 WG_PAYMENT_CALLBACK_SECRET = os.environ.get("WG_PAYMENT_CALLBACK_SECRET", "")
 
+# Checkout limits. Prices always come from the catalog (ProductVariant); the
+# storefront only sends SKU + quantity, and quantity must be within 1..N.
+WG_CHECKOUT_MAX_QUANTITY = int(os.environ.get("WG_CHECKOUT_MAX_QUANTITY", "100"))
+WG_CHECKOUT_MAX_LINES = int(os.environ.get("WG_CHECKOUT_MAX_LINES", "50"))
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

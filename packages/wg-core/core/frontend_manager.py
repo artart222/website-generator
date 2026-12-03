@@ -137,6 +137,7 @@ def build_static_islands_bundle(
       id: option.value || '',
       label: option.dataset.label || option.textContent || '',
       note: option.dataset.note || '',
+      sku: option.dataset.sku || '',
       price: option.dataset.price || element.dataset.wgPrice || ''
     };
   }
@@ -278,18 +279,14 @@ def build_static_islands_bundle(
       syncCartFromSelection(element);
 
       var variant = readVariant(element);
+      // Only WHAT and HOW MANY are sent; the runtime prices the order from
+      // its own catalog and rejects client-supplied prices.
       var lineItem = {
-        sku: element.dataset.wgSku || '',
-        title: element.dataset.wgProductTitle || '',
-        price: variant && variant.price ? variant.price : element.dataset.wgPrice || '',
-        currency: element.dataset.wgCurrency || 'IRR',
-        quantity: readQuantity(element),
-        variant_id: variant ? variant.id : '',
-        variant_label: variant ? variant.label : ''
+        sku: (variant && variant.sku) || element.dataset.wgSku || '',
+        quantity: readQuantity(element)
       };
 
       var payload = {
-        currency: element.dataset.wgCurrency || 'IRR',
         success_url: resolveUrl(element.dataset.wgSuccessUrl || '/order-confirmed/'),
         failure_url: resolveUrl(element.dataset.wgFailureUrl || '/payment-not-completed/'),
         status_url: resolveUrl(element.dataset.wgStatusUrl || '/order-status/'),

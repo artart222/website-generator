@@ -9,6 +9,7 @@ import yaml
 from utils.fs_manager import FileSystemManager
 
 from .config import Config
+from .fonts import copy_font, font_stylesheet, site_font
 from .i18n import Translator, translator_from_config
 
 CORE_BLOCKS = ["hero", "rich_text", "feature_grid", "gallery", "cta", "faq"]
@@ -206,6 +207,9 @@ class ThemeManager:
 
     def get_stylesheets(self) -> list[str]:
         stylesheets = ["/styles/theme-base.css", "/styles/theme.css"]
+        font = site_font(self.config)
+        if font:
+            stylesheets.append(font_stylesheet(font))
 
         if (self.site_theme_dir / "styles" / "overrides.css").exists():
             stylesheets.append("/styles/theme-overrides.css")
@@ -249,6 +253,10 @@ class ThemeManager:
 
         generated_theme_css = self._render_theme_css()
         self.fs_manager.write_file(styles_dir / "theme.css", generated_theme_css)
+
+        font = site_font(self.config)
+        if font:
+            copy_font(font, output_dir, self.fs_manager)
 
         override_source = self.site_theme_dir / "styles" / "overrides.css"
         if override_source.exists():

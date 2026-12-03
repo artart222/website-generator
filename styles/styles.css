@@ -1,5 +1,4 @@
-/* --- Basic styles and Google Lato/Vazir Fonts import --- */
-@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&family=Vazirmatn:wght@100..900&display=swap');
+/* --- Basic styles. No external font imports: wg self-hosts Vazirmatn for Persian sites (site.font). --- */
 
 
 
@@ -10,7 +9,7 @@
 }
 
 body {
-    font-family: "Lato", "Vazirmatn", sans-serif;
+    font-family: "Vazirmatn", "Lato", Tahoma, system-ui, sans-serif;
     margin: 0;
     background-color: rgb(30, 33, 39);
     color: rgb(171, 178, 191);

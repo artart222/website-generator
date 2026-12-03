@@ -461,12 +461,20 @@ If `include_collections` is set, export is filtered to only those collections.
 
 `processor/tailwind_processor.py` handles Tailwind.
 
-When enabled:
+When enabled it reads `experimental.tailwind` and never downloads anything
+unless you allow it:
 
-1. It reads `experimental.tailwind`
-2. It requires `npx` on PATH
-3. It runs `tailwindcss -c <config> -i <input> -o <output>`
-4. It optionally appends `--minify`
+1. `binary`: path to the standalone Tailwind CLI kept in the project
+   (one executable from the Tailwind releases page, e.g. `./bin/tailwindcss`)
+2. otherwise `tailwindcss` on PATH
+3. otherwise `npx tailwindcss`, only with `allow_npx: true` (npx may fetch
+   packages from the npm registry during the build)
+4. with no CLI, a prebuilt `output` file committed to the project is used
+   as is (warning); if that file is missing too, the build fails with these
+   instructions
+
+It runs `<cli> [-c <config>] -i <input> -o <output> [--minify]`; `-c` is
+passed only when the config file exists (Tailwind v4 needs none).
 
 The default output path is `styles/tailwind.css`, which later gets copied into the built site through the normal asset-copy step.
 

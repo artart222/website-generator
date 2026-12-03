@@ -30,4 +30,4 @@ where = ["."]
 include = ["core*", "engines*", "plugins*", "processor*", "utils*", "extensions*"]
 
 [tool.setuptools.package-data]
-core = ["locales/*.json"]
+core = ["locales/*.json", "static/fonts/*/*"]

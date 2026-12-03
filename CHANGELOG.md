@@ -38,6 +38,12 @@ All notable changes to this project are documented here. The format follows
   translated status labels, and `scripts/compile_messages.py` to compile
   `.po` files without GNU gettext.
 
+- Self-hosted Vazirmatn (v33.003, SIL OFL 1.1, license shipped next to the
+  font) for Persian sites (`site.font: auto|vazirmatn|none`). Built sites
+  make no requests to Google Fonts, unpkg or jsDelivr.
+- `experimental.tailwind.binary` (standalone Tailwind CLI) and
+  `experimental.tailwind.allow_npx`.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -49,6 +55,10 @@ All notable changes to this project are documented here. The format follows
 - Dates in theme layouts are rendered with `format_date` inside
   `<time datetime>` (`3 December 2026` instead of the raw `2026-12-03`), and
   product prices with `format_money`.
+- Tailwind no longer runs `npx` by default: the build uses the configured
+  binary or `tailwindcss` on PATH, otherwise keeps a prebuilt output file
+  with a warning; `npx` only with `allow_npx: true`.
+- `styles/styles.css` no longer imports Google Fonts.
 - ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ### Fixed

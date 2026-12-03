@@ -216,6 +216,7 @@ site:
   digits: auto           # auto | persian | latin
   calendar: auto         # auto | jalali | gregorian
   currency_display: auto # auto | toman | rial | code
+  font: auto             # auto (Vazirmatn for fa) | vazirmatn | none
   author: Your Name
   navigation:
     - title: Home
@@ -252,6 +253,8 @@ experimental:
     enabled: false
   tailwind:
     enabled: false
+    binary: ""          # path to the standalone tailwindcss executable
+    allow_npx: false    # npx may download from npm during the build
 ```
 
 Recommendations:
@@ -260,6 +263,7 @@ Recommendations:
 1. To serve the site under a sub-path (a GitHub Pages project site such as `https://user.github.io/repo/`), set `site.base_path: /repo`, or put the path in `site.base_url` (`https://user.github.io/repo`) and leave `base_path` empty. Every root-relative URL the build writes (pages, navigation, styles, scripts, images, root-relative links in your Markdown, sitemap) then starts with `/repo`. In theme templates use `{% relative_url "/path/" %}` and `{% absolute_url "/path/" %}` instead of writing `/path/` by hand. `wg serve` serves the site at `http://127.0.0.1:8000/repo/`.
 1. For a Persian site set `site.language: fa` (or start one with `wg init --language fa`). Every theme then writes `<html lang="fa" dir="rtl">`, shows dates in the Jalali calendar with Persian digits (`۱۲ آذر ۱۴۰۵`), and shows `IRR` prices in Toman (`۳۲۹٬۰۰۰ تومان`; prices stay stored in rial). Each `auto` value above can be overridden, for example `calendar: gregorian` or `digits: latin`. The cart and variant prices in the browser use the same settings.
 1. Theme labels (navigation, buttons, "Buy now", 404 text, cart and checkout messages) come from Persian and English catalogs and follow `site.language`. To change a label, add `locales/fa.json` (or `en.json`) next to `config.yaml` with the keys to override, for example `{"commerce.buy_now": "همین حالا بخرید"}`, or set them in `config.yaml` under `site.translations: {fa: {commerce.buy_now: ...}}`. The keys are listed in each theme's `locales/en.json` and in `packages/wg-core/core/locales/en.json`.
+1. Persian sites use the Vazirmatn font, served from the site itself (`assets/wg/fonts/vazirmatn/`, SIL Open Font License, the license file is copied with it). Built sites make no requests to Google Fonts, unpkg, jsDelivr or other CDNs, which keeps them fast and working on networks inside Iran. `site.font: auto` (default) enables Vazirmatn for Persian and other Arabic-script languages; set `site.font: vazirmatn` to force it or `none` to use the theme's fonts.
 1. Page URLs keep Persian titles readable: `سلام دنیا` becomes `/blog/سلام-دنیا/` instead of a transliteration such as `slm-dny`. Persian slugs drop the zero-width non-joiner, use Persian ی/ک, and use Latin digits. Latin titles keep their ASCII slugs (`Café` -> `cafe`). Set `content.slug_style: ascii` for ASCII-only URLs, or set `slug:` in a page's front matter.
 1. Relative paths in `config.yaml` are relative to the folder that holds `config.yaml`, so `wg build --config path/to/site/config.yaml` works from any folder.
 2. Prefer the v1 nested keys above for new projects

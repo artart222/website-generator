@@ -1,0 +1,22 @@
+{
+  "404.home": "Open the front page",
+  "404.text": "The page you requested may have been moved to another section.",
+  "404.title": "This note is not in the notebook.",
+  "collection.fallback": "archive",
+  "collection.label": "Archive tab",
+  "collection.text": "Small reflections, project writeups, and longer entries stacked like a notebook index.",
+  "cta.label": "Postcard",
+  "document.fallback": "journal",
+  "document.label": "Pinned",
+  "document.quick": "Quick note",
+  "footer.label": "Signed off",
+  "footer.text": "Notebook-style theme for reflective blog posts and personal archives.",
+  "grid.item": "Note {number}",
+  "grid.label": "Scrapbook",
+  "grid.link": "Open note",
+  "header.archive": "Archive",
+  "header.journal": "Journal",
+  "header.projects": "Projects",
+  "header.tagline": "Pinned notes, build logs, and gentle experiments",
+  "hero.text": "Start with the latest note, open the blog archive, or explore the source."
+}

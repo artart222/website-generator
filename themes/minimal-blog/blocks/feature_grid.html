@@ -14,7 +14,7 @@
       </h3>
       <p>{{ item.text }}</p>
       {% if item.url %}
-      <p><a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.link_label|default:"View project" }}</a></p>
+      <p><a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{% if item.link_label %}{{ item.link_label }}{% else %}{% t "grid.link" %}{% endif %}</a></p>
       {% endif %}
     </article>
     {% endfor %}

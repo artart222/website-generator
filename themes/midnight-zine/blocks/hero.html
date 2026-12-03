@@ -3,7 +3,7 @@
     {% if block.content.eyebrow %}
     <p class="zine-cover__eyebrow">{{ block.content.eyebrow }}</p>
     {% endif %}
-    <p class="zine-cover__issue">Issue 01 / Cover feature</p>
+    <p class="zine-cover__issue">{% t "hero.label" %}</p>
   </div>
   <div class="zine-cover__grid">
     <div class="zine-cover__main">
@@ -15,7 +15,7 @@
       {% endif %}
     </div>
     <aside class="zine-cover__cta">
-      <p class="zine-cover__label">Tracklist</p>
+      <p class="zine-cover__label">{% t "hero.aside" %}</p>
       {% if block.content.actions %}
       <div class="block__actions zine-cover__actions">
         {% for action in block.content.actions %}
@@ -23,7 +23,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <p class="zine-cover__copy">Start with the cover story, jump to the archive, or explore the source notes.</p>
+      <p class="zine-cover__copy">{% t "hero.text" %}</p>
       {% endif %}
     </aside>
   </div>

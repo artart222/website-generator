@@ -9,6 +9,7 @@ import yaml
 from utils.fs_manager import FileSystemManager
 
 from .config import Config
+from .i18n import Translator, translator_from_config
 
 CORE_BLOCKS = ["hero", "rich_text", "feature_grid", "gallery", "cta", "faq"]
 
@@ -29,6 +30,7 @@ class ThemeManager:
             package_theme_dir = Path(__file__).resolve().parent.parent / "themes" / self.theme_name
             if package_theme_dir.exists():
                 self.theme_dir = package_theme_dir
+        self._translator: Translator | None = None
         self.site_theme_dir = Path(self.config.get("theme.site_theme_dir", "./site-theme"))
         self.settings_path = Path(self.config.get("theme.settings", "./theme.settings.yaml"))
         self.manifest = self._load_theme_manifest()
@@ -111,6 +113,13 @@ class ThemeManager:
             if template_dir not in deduped:
                 deduped.append(template_dir)
         return deduped
+
+    def get_translator(self) -> Translator:
+        """Translator for the site language: core, theme, site-theme and project catalogs."""
+        if self._translator is None:
+            theme_dirs = [Path(d) for d in reversed(self.get_template_dirs())]
+            self._translator = translator_from_config(self.config, theme_dirs)
+        return self._translator
 
     def resolve_layout(self, requested_layout: str | None, page=None) -> str:
         if not requested_layout:

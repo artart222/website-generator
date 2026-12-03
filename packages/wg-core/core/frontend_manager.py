@@ -11,6 +11,7 @@ from typing import Any
 
 from utils.fs_manager import FileSystemManager
 
+from .i18n import translator_from_config
 from .l10n import CURRENCY_LABELS, locale_settings_from_config
 from .output_guard import check_subdirectory
 from .urls import base_path_from_config
@@ -30,6 +31,7 @@ def islands_settings(config) -> dict[str, Any]:
         "numberLocale": f"{settings.locale}-u-nu-{nu}",
         "currencyDisplay": settings.currency_display,
         "currencyLabels": {key: labels[language] for key, labels in CURRENCY_LABELS.items()},
+        "messages": translator_from_config(config).messages("islands."),
     }
 
 
@@ -68,6 +70,13 @@ def build_static_islands_bundle(
     bootstrap_script = """(function () {
   var WG_SETTINGS = __WG_SETTINGS__;
   var WG_BASE_PATH = WG_SETTINGS.basePath || '';
+  var WG_MESSAGES = WG_SETTINGS.messages || {};
+
+  // UI strings come from the core/theme/site translation catalogs
+  // (keys "islands.*"); the English fallback keeps old bundles working.
+  function t(key, fallback) {
+    return WG_MESSAGES[key] || fallback;
+  }
   var runtimeConfigPromise = null;
 
   function toProps(element) {
@@ -134,7 +143,7 @@ def build_static_islands_bundle(
         credentials: 'same-origin'
       }).then(function (response) {
         if (!response.ok) {
-          throw new Error('Unable to load runtime config');
+          throw new Error(t('runtime_config_failed', 'Unable to load runtime config'));
         }
         return response.json();
       }).catch(function () {
@@ -225,7 +234,7 @@ def build_static_islands_bundle(
     if (!cart.items.length) {
       var emptyItem = document.createElement('li');
       emptyItem.className = 'wg-commerce-cart__item';
-      emptyItem.textContent = 'Your cart is empty. Product selections will appear here.';
+      emptyItem.textContent = t('cart_empty', 'Your cart is empty. Product selections will appear here.');
       list.appendChild(emptyItem);
       return;
     }
@@ -243,7 +252,7 @@ def build_static_islands_bundle(
     var cart = {
       items: [{
         sku: element.dataset.wgSku || '',
-        title: element.dataset.wgProductTitle || 'Product',
+        title: element.dataset.wgProductTitle || t('product', 'Product'),
         price: variant && variant.price ? variant.price : element.dataset.wgPrice || '',
         currency: element.dataset.wgCurrency || 'IRR',
         quantity: quantity,
@@ -324,7 +333,7 @@ def build_static_islands_bundle(
 
     button.addEventListener('click', function () {
       button.disabled = true;
-      setCheckoutFeedback(element, 'Creating checkout session...', false);
+      setCheckoutFeedback(element, t('checkout_creating', 'Creating checkout session...'), false);
       syncCartFromSelection(element);
 
       var variant = readVariant(element);
@@ -345,7 +354,7 @@ def build_static_islands_bundle(
       getRuntimeConfig().then(function (runtimeConfig) {
         var target = findRuntimeTarget(runtimeConfig, element.dataset.wgRuntimeTarget || '');
         if (!target || !target.public_base_url) {
-          throw new Error('Runtime target is not configured');
+          throw new Error(t('runtime_not_configured', 'Runtime target is not configured'));
         }
         return fetch(target.public_base_url.replace(/\\/$/, '') + '/checkout/session', {
           method: 'POST',
@@ -356,7 +365,7 @@ def build_static_islands_bundle(
         });
       }).then(function (response) {
         if (!response.ok) {
-          throw new Error('Checkout request failed');
+          throw new Error(t('checkout_request_failed', 'Checkout request failed'));
         }
         return response.json();
       }).then(function (payload) {
@@ -371,9 +380,9 @@ def build_static_islands_bundle(
           window.location.href = payload.redirect_url;
           return;
         }
-        throw new Error('Checkout response missing redirect_url');
+        throw new Error(t('checkout_missing_redirect', 'Checkout response missing redirect_url'));
       }).catch(function (error) {
-        setCheckoutFeedback(element, error.message || 'Checkout failed', true);
+        setCheckoutFeedback(element, error.message || t('checkout_failed', 'Checkout failed'), true);
         button.disabled = false;
       });
     });
@@ -387,15 +396,15 @@ def build_static_islands_bundle(
       return;
     }
     if (!payload) {
-      result.textContent = 'Order not found.';
+      result.textContent = t('order_not_found', 'Order not found.');
       return;
     }
-    var summary = payload.order_id + ' - ' + payload.status;
+    var summary = payload.order_id + ' - ' + t('status_' + payload.status, payload.status);
     if (payload.variant_label) {
       summary += ' - ' + payload.variant_label;
     }
     if (payload.reference) {
-      summary += ' - ref ' + payload.reference;
+      summary += ' - ' + t('reference', 'ref') + ' ' + payload.reference;
     }
     result.textContent = summary;
   }
@@ -418,14 +427,14 @@ def build_static_islands_bundle(
       return getRuntimeConfig().then(function (runtimeConfig) {
         var target = findRuntimeTarget(runtimeConfig, element.dataset.wgRuntimeTarget || '');
         if (!target || !target.public_base_url) {
-          throw new Error('Runtime target is not configured');
+          throw new Error(t('runtime_not_configured', 'Runtime target is not configured'));
         }
         return fetch(target.public_base_url.replace(/\\/$/, '') + '/orders/' + encodeURIComponent(orderId), {
           method: 'GET'
         });
       }).then(function (response) {
         if (!response.ok) {
-          throw new Error('Order status lookup failed');
+          throw new Error(t('order_lookup_failed', 'Order status lookup failed'));
         }
         return response.json();
       }).then(function (payload) {
@@ -433,7 +442,7 @@ def build_static_islands_bundle(
       }).catch(function (error) {
         var result = element.querySelector('[data-order-status-result]');
         if (result) {
-          result.textContent = error.message || 'Order status lookup failed.';
+          result.textContent = error.message || t('order_lookup_failed', 'Order status lookup failed');
         }
       });
     }

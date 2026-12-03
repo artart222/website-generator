@@ -4,12 +4,12 @@
 <article class="docs-page docs-page--document">
   <aside class="docs-page__meta">
     <section class="docs-rail-card">
-      <div class="page__eyebrow">{{ collection|default:"journal" }}</div>
+      <div class="page__eyebrow">{% if collection %}{{ collection }}{% else %}{% t "document.fallback" %}{% endif %}</div>
       <h1 class="page__title">{{ page_title }}</h1>
       {% if page_summary %}<p class="page__summary">{{ page_summary }}</p>{% endif %}
     </section>
     <section class="docs-rail-card">
-      <p class="docs-rail-card__label">Entry</p>
+      <p class="docs-rail-card__label">{% t "document.label" %}</p>
       <div class="docs-meta-list">
         {% if page_date %}<span><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></span>{% endif %}
         {% if page_type %}<span>{{ page_type }}</span>{% endif %}

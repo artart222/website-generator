@@ -1,0 +1,23 @@
+{
+  "404.home": "Back to the front page",
+  "404.label": "404 / lost signal",
+  "404.text": "The story you wanted is not broadcasting right now.",
+  "404.title": "This page slipped off the frequency.",
+  "collection.fallback": "dispatches",
+  "collection.label": "Fresh signal",
+  "collection.text": "Launch notes, experiments, and essays arranged like a magazine issue board.",
+  "cta.label": "Encore",
+  "document.label": "Broadcast",
+  "document.quote": "Pull quote",
+  "footer.text": "Magazine-style theme for product updates, essays, and launch posts.",
+  "grid.first": "Cover story",
+  "grid.item": "Track {number}",
+  "grid.label": "Issue picks",
+  "grid.link": "Open project",
+  "header.badge": "Live",
+  "header.edition": "Vol. 01 / Night shift issue",
+  "header.tagline": "Late-night essays, notes, and release dispatches",
+  "hero.aside": "Tracklist",
+  "hero.label": "Issue 01 / Cover feature",
+  "hero.text": "Start with the cover story, jump to the archive, or explore the source notes."
+}

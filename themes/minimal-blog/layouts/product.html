@@ -28,9 +28,9 @@
             class="product-gallery__thumb{% if forloop.first %} is-active{% endif %}"
             data-product-thumb
             data-image-src="{% relative_url image %}"
-            data-image-alt="{{ page_title }} view {{ forloop.counter|stringformat:'s' }}"
+            data-image-alt="{% t "commerce.image_view" title=page_title number=forloop.counter %}"
           >
-            <img src="{% relative_url image %}" alt="{{ page_title }} view {{ forloop.counter|stringformat:'s' }}">
+            <img src="{% relative_url image %}" alt="{% t "commerce.image_view" title=page_title number=forloop.counter %}">
           </button>
           {% endfor %}
         </div>
@@ -39,7 +39,7 @@
 
       <div class="product-buy-panel" id="purchase-panel" data-product-panel>
         <div class="product-buy-panel__eyebrow-row">
-          <span class="page__eyebrow">{{ page_type|default:"product" }}</span>
+          <span class="page__eyebrow">{% if page_type %}{{ page_type }}{% else %}{% t "commerce.product" %}{% endif %}</span>
           {% if page_model.badge %}
           <span class="product-pill product-pill--badge">{{ page_model.badge }}</span>
           {% endif %}
@@ -70,12 +70,12 @@
           <div class="product-pricing__current">
             <span class="product-pricing__value" data-product-price data-currency="{{ page_currency }}">{% format_money page_price page_currency %}</span>
           </div>
-          <p class="product-pricing__note">Static presentation, runtime-backed checkout.</p>
+          <p class="product-pricing__note">{% t "product.note" %}</p>
         </div>
 
         {% if page_model.variants %}
         <div class="product-option">
-          <label class="product-option__label" for="product-variant">{{ page_model.variant_name|default:"Edition" }}</label>
+          <label class="product-option__label" for="product-variant">{% if page_model.variant_name %}{{ page_model.variant_name }}{% else %}{% t "commerce.edition" %}{% endif %}</label>
           <select id="product-variant" class="product-option__select" data-product-variant>
             {% for variant in page_model.variants %}
             <option
@@ -85,20 +85,20 @@
               data-label="{{ variant.label|default:'' }}"
               data-note="{{ variant.note|default:'' }}"
             >
-              {{ variant.label|default:"Option" }}
+              {% if variant.label %}{{ variant.label }}{% else %}{% t "commerce.option" %}{% endif %}
             </option>
             {% endfor %}
           </select>
           <p class="product-option__note" data-product-variant-note>
             {% with first_variant=page_model.variants.0 %}
-            {{ first_variant.note|default:"Choose the finish that fits your table." }}
+            {% if first_variant.note %}{{ first_variant.note }}{% else %}{% t "product.variant_note" %}{% endif %}
             {% endwith %}
           </p>
         </div>
         {% endif %}
 
         <div class="product-option product-option--quantity">
-          <label class="product-option__label" for="product-quantity">Quantity</label>
+          <label class="product-option__label" for="product-quantity">{% t "commerce.quantity" %}</label>
           <input
             id="product-quantity"
             class="product-option__input"
@@ -134,27 +134,27 @@
           data-wg-failure-url="{% relative_url "/payment-not-completed/" %}"
           data-wg-status-url="{% relative_url "/order-status/" %}"
         >
-          <button type="button" class="button button--purchase">Buy now</button>
-          <a class="product-buy-panel__status-link" href="{% relative_url "/order-status/" %}">Track an order</a>
-          <p class="wg-commerce-checkout__feedback" data-checkout-feedback>Local mock checkout is ready.</p>
+          <button type="button" class="button button--purchase">{% t "commerce.buy_now" %}</button>
+          <a class="product-buy-panel__status-link" href="{% relative_url "/order-status/" %}">{% t "commerce.track_order" %}</a>
+          <p class="wg-commerce-checkout__feedback" data-checkout-feedback>{% t "product.checkout_ready" %}</p>
         </section>
 
         <dl class="product-aside-meta">
           {% if page_model.shipping_note %}
           <div>
-            <dt>Shipping</dt>
+            <dt>{% t "commerce.shipping" %}</dt>
             <dd>{{ page_model.shipping_note }}</dd>
           </div>
           {% endif %}
           {% if page_model.lead_time %}
           <div>
-            <dt>Lead time</dt>
+            <dt>{% t "commerce.lead_time" %}</dt>
             <dd>{{ page_model.lead_time }}</dd>
           </div>
           {% endif %}
           {% if page_model.checkout_provider %}
           <div>
-            <dt>Payment</dt>
+            <dt>{% t "commerce.payment" %}</dt>
             <dd>{{ page_model.checkout_provider }}</dd>
           </div>
           {% endif %}
@@ -164,7 +164,7 @@
 
     <section class="product-details-grid">
       <div class="product-details-card">
-        <h2>Product details</h2>
+        <h2>{% t "commerce.product_details" %}</h2>
         <dl class="product-specs">
           {% for key, value in page_model.attributes.items %}
           <div>
@@ -176,7 +176,7 @@
       </div>
 
       <div class="product-details-card product-details-card--story">
-        <h2>Why it belongs in the demo</h2>
+        <h2>{% t "product.story" %}</h2>
         <div class="prose">
           {{ content|safe }}
         </div>

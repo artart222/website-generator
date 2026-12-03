@@ -2,9 +2,9 @@
 
 {% block content %}
 <section class="zine-missing">
-  <p class="zine-missing__eyebrow">404 / lost signal</p>
-  <h1>This page slipped off the frequency.</h1>
-  <p>The story you wanted is not broadcasting right now.</p>
-  <a href="{% relative_url "/" %}" class="button">Back to the front page</a>
+  <p class="zine-missing__eyebrow">{% t "404.label" %}</p>
+  <h1>{% t "404.title" %}</h1>
+  <p>{% t "404.text" %}</p>
+  <a href="{% relative_url "/" %}" class="button">{% t "404.home" %}</a>
 </section>
 {% endblock %}

@@ -23,6 +23,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "digits": "auto",
         "calendar": "auto",
         "currency_display": "auto",
+        "translations": {},
         "author": "",
         "navigation": [],
     },

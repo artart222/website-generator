@@ -1,0 +1,22 @@
+{
+  "404.home": "Go home",
+  "404.label": "Lost page",
+  "404.title": "This link points nowhere.",
+  "collection.fallback": "collection",
+  "collection.label": "Mode",
+  "collection.text": "Technical archive for notes, posts, and reference material.",
+  "cta.label": "Next command",
+  "document.fallback": "journal",
+  "document.label": "Entry",
+  "footer.label": "Build",
+  "footer.text": "Theme: docs-basic. Built for developer blogs that want a crisp manual-like structure.",
+  "grid.first": "Overview",
+  "grid.item": "Module {number}",
+  "grid.label": "Sections",
+  "grid.link": "Open entry",
+  "header.badge": "Stable build",
+  "header.subtitle": "Field manual for projects, essays, and implementation notes",
+  "header.tagline": "Technical journal theme for changelogs, notes, and documentation-style posts",
+  "hero.label": "Quickstart",
+  "hero.text": "Pick an entry point and move through the site like a clean reference manual."
+}

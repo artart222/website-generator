@@ -28,6 +28,16 @@ All notable changes to this project are documented here. The format follows
   ZWNJ removal, Arabic -> Persian ی/ک and Latin digits.
   `content.slug_style: ascii` restores ASCII-only slugs.
 
+- String translation: theme and generated-page UI strings come from fa/en
+  JSON catalogs (`core/locales/`, `<theme>/locales/`, `<site-theme>/locales/`,
+  `<project>/locales/`, `site.translations`), printed with
+  `{% t "key" %}` in templates. All five themes ship Persian and English
+  catalogs; the islands script gets its messages (cart, checkout, order
+  status) from the same catalogs. The runtime has Django gettext
+  groundwork: `LANGUAGES` fa/en, `LocaleMiddleware`, `RUNTIME_LANGUAGE_CODE`,
+  translated status labels, and `scripts/compile_messages.py` to compile
+  `.po` files without GNU gettext.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

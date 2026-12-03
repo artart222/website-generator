@@ -65,6 +65,18 @@ python wg_runtime/manage.py runserver 127.0.0.1:8787
 
 The runtime admin UI is available at `http://127.0.0.1:8787/admin/`.
 
+### Languages
+
+The runtime is set up for Django's gettext: `LANGUAGES` is Persian and
+English, `LocaleMiddleware` picks the language from `Accept-Language`, and
+`RUNTIME_LANGUAGE_CODE` (default `en-us`) sets the default. Order, payment
+and event status labels are marked with `gettext_lazy` and translated in
+`wg_runtime/locale/fa/LC_MESSAGES/django.po`. After editing a `.po` file run
+`python scripts/compile_messages.py` (no GNU gettext needed); CI-style
+`--check` fails when a compiled `.mo` is stale. API field values such as
+`status: "paid"` stay untranslated codes; the storefront translates them
+with its `islands.status_*` strings.
+
 ## Runtime admin and order inspection
 
 The runtime companion includes a Django admin interface for inspecting order, payment, and catalog state.

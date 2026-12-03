@@ -3,7 +3,7 @@
 {% block content %}
 <article class="ledger-article page page--document" data-layout="{{ page_layout|default:'document' }}">
   <header class="ledger-article__header">
-    <div class="ledger-article__eyebrow">{{ page_type|default:"article" }}</div>
+    <div class="ledger-article__eyebrow">{% if page_type %}{{ page_type }}{% else %}{% t "document.fallback" %}{% endif %}</div>
     <h1 class="ledger-article__title">{{ page_title }}</h1>
     {% if page_summary %}
     <p class="ledger-article__deck">{{ page_summary }}</p>
@@ -12,7 +12,7 @@
   <div class="ledger-article__rail">
     <aside class="ledger-article__sidebar">
       <section class="ledger-sidebar-card">
-        <p class="ledger-sidebar-card__label">Filed</p>
+        <p class="ledger-sidebar-card__label">{% t "document.filed" %}</p>
         <div class="ledger-article__meta">
           {% if page_date %}<span><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></span>{% endif %}
           {% if collection %}<span>{{ collection }}</span>{% endif %}
@@ -21,7 +21,7 @@
       </section>
       {% if page_summary %}
       <section class="ledger-sidebar-card">
-        <p class="ledger-sidebar-card__label">Standfirst</p>
+        <p class="ledger-sidebar-card__label">{% t "document.standfirst" %}</p>
         <p class="ledger-sidebar-card__text">{{ page_summary }}</p>
       </section>
       {% endif %}

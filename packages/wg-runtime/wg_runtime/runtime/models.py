@@ -2,6 +2,7 @@ import uuid
 from decimal import Decimal
 
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class Product(models.Model):
@@ -93,14 +94,14 @@ class Order(models.Model):
     STATUS_CANCELLED = "cancelled"
     STATUS_FAILED = "failed"
     STATUS_CHOICES = [
-        (STATUS_DRAFT, "Draft"),
-        (STATUS_PENDING_PAYMENT, "Pending Payment"),
-        (STATUS_PAID, "Paid"),
-        (STATUS_FAILED, "Failed"),
-        (STATUS_CANCELLED, "Cancelled"),
-        (STATUS_FULFILLED, "Fulfilled"),
-        (STATUS_REFUNDED, "Refunded"),
-        (STATUS_PARTIALLY_REFUNDED, "Partially Refunded"),
+        (STATUS_DRAFT, _("Draft")),
+        (STATUS_PENDING_PAYMENT, _("Pending Payment")),
+        (STATUS_PAID, _("Paid")),
+        (STATUS_FAILED, _("Failed")),
+        (STATUS_CANCELLED, _("Cancelled")),
+        (STATUS_FULFILLED, _("Fulfilled")),
+        (STATUS_REFUNDED, _("Refunded")),
+        (STATUS_PARTIALLY_REFUNDED, _("Partially Refunded")),
     ]
 
     order_id = models.CharField(max_length=64, unique=True, default=_generate_unique_id)
@@ -148,10 +149,10 @@ class PaymentAttempt(models.Model):
     STATUS_FAILED = "failed"
     STATUS_CANCELLED = "cancelled"
     STATUS_CHOICES = [
-        (STATUS_PENDING, "Pending"),
-        (STATUS_PAID, "Paid"),
-        (STATUS_FAILED, "Failed"),
-        (STATUS_CANCELLED, "Cancelled"),
+        (STATUS_PENDING, _("Pending")),
+        (STATUS_PAID, _("Paid")),
+        (STATUS_FAILED, _("Failed")),
+        (STATUS_CANCELLED, _("Cancelled")),
     ]
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="payment_attempts")
@@ -228,11 +229,11 @@ class IntegrationOutboxEvent(models.Model):
     STATUS_FAILED = "failed"
     STATUS_DEAD_LETTER = "dead_letter"
     STATUS_CHOICES = [
-        (STATUS_PENDING, "Pending"),
-        (STATUS_PROCESSING, "Processing"),
-        (STATUS_SUCCEEDED, "Succeeded"),
-        (STATUS_FAILED, "Failed"),
-        (STATUS_DEAD_LETTER, "Dead Letter"),
+        (STATUS_PENDING, _("Pending")),
+        (STATUS_PROCESSING, _("Processing")),
+        (STATUS_SUCCEEDED, _("Succeeded")),
+        (STATUS_FAILED, _("Failed")),
+        (STATUS_DEAD_LETTER, _("Dead Letter")),
     ]
 
     event_type = models.CharField(max_length=120)

@@ -3,7 +3,7 @@
 {% block content %}
 <article class="notes-entry page page--document" data-layout="{{ page_layout|default:'document' }}">
   <header class="notes-entry__header">
-    <p class="notes-entry__eyebrow">{{ page_type|default:"journal" }}</p>
+    <p class="notes-entry__eyebrow">{% if page_type %}{{ page_type }}{% else %}{% t "document.fallback" %}{% endif %}</p>
     <h1 class="notes-entry__title">{{ page_title }}</h1>
     {% if page_summary %}
     <p class="notes-entry__summary">{{ page_summary }}</p>
@@ -12,7 +12,7 @@
   <div class="notes-entry__body">
     <aside class="notes-entry__aside">
       <section class="notes-sidecard">
-        <p class="notes-sidecard__label">Pinned</p>
+        <p class="notes-sidecard__label">{% t "document.label" %}</p>
         <div class="notes-entry__meta">
           {% if page_date %}<span><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></span>{% endif %}
           {% if collection %}<span>{{ collection }}</span>{% endif %}
@@ -21,7 +21,7 @@
       </section>
       {% if page_summary %}
       <section class="notes-sidecard">
-        <p class="notes-sidecard__label">Quick note</p>
+        <p class="notes-sidecard__label">{% t "document.quick" %}</p>
         <p class="notes-sidecard__text">{{ page_summary }}</p>
       </section>
       {% endif %}

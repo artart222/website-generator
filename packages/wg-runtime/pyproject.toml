@@ -24,3 +24,6 @@ dependencies = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["wg_runtime*"]
+
+[tool.setuptools.package-data]
+wg_runtime = ["locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo"]

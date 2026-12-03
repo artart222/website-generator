@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import l10n
+from core.i18n import build_translator
 from core.l10n import LocaleSettings
 from core.urls import absolute_url as _absolute_url
 from core.urls import with_base_path
@@ -92,3 +93,27 @@ def jalali(value: Any, language: str = "fa") -> str:
 def iso_date(value: Any) -> str:
     """``YYYY-MM-DD`` for ``<time datetime="...">``."""
     return l10n.iso_date(value)
+
+
+# -- string translation (Phase 1.10) -----------------------------------------------
+
+
+@register.simple_tag(takes_context=True)
+def t(context: Any, key: Any, **params: Any) -> str:
+    """``{% t "commerce.buy_now" %}`` -> ``خرید`` on a Persian site.
+
+    Keyword arguments fill ``{name}`` placeholders; numbers are shown in the
+    site's digits: ``{% t "grid.item" number=forloop.counter %}``. Use
+    ``{% t "key" as label %}`` to store the text in a variable.
+    """
+    translator = context.get("wg_translator")
+    if translator is None:
+        translator = build_translator(str(context.get("site_language", "en") or "en"), [])
+    digits = str(context.get("site_digits", "latin") or "latin")
+    localized = {
+        name: l10n.localize_digits(value, digits)
+        if isinstance(value, int) or (isinstance(value, str) and value.isdigit())
+        else value
+        for name, value in params.items()
+    }
+    return str(translator.gettext(str(key), **localized))

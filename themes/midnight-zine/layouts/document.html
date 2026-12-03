@@ -29,7 +29,7 @@
     </div>
     <aside class="zine-article__sidebar">
       <section class="zine-sidecard">
-        <p class="zine-sidecard__label">Broadcast</p>
+        <p class="zine-sidecard__label">{% t "document.label" %}</p>
         <ul class="zine-sidecard__list">
           {% if page_type %}<li>{{ page_type }}</li>{% endif %}
           {% if collection %}<li>{{ collection }}</li>{% endif %}
@@ -38,7 +38,7 @@
       </section>
       {% if page_summary %}
       <section class="zine-sidecard">
-        <p class="zine-sidecard__label">Pull quote</p>
+        <p class="zine-sidecard__label">{% t "document.quote" %}</p>
         <p class="zine-sidecard__text">{{ page_summary }}</p>
       </section>
       {% endif %}

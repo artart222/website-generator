@@ -59,6 +59,7 @@ class PageContextBuilder:
 
         context["site_base_path"] = base_path
         context.update(locale_settings_from_config(ctx.config).as_context())
+        context["wg_translator"] = ctx.theme_manager.get_translator()
         context["site_base_url"] = str(ctx.config.get("site.base_url", "") or "")
         context["page_image"] = with_base_path(context.get("page_image", ""), base_path)
         if base_path and not page.is_generated:

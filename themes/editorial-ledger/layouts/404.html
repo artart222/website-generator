@@ -3,8 +3,8 @@
 {% block content %}
 <section class="ledger-missing">
   <p class="ledger-missing__eyebrow">404</p>
-  <h1>That page missed the morning edition.</h1>
-  <p>The link may have moved, or the story has not been filed yet.</p>
-  <a href="{% relative_url "/" %}" class="button">Return home</a>
+  <h1>{% t "404.title" %}</h1>
+  <p>{% t "404.text" %}</p>
+  <a href="{% relative_url "/" %}" class="button">{% t "page.return_home" %}</a>
 </section>
 {% endblock %}

@@ -1,12 +1,12 @@
 <header class="zine-header zine-header--{{ theme_component_presets.header|default:'signal' }}">
   <div class="zine-header__signal">
-    <span class="zine-header__badge">Live</span>
-    <span class="zine-header__signal-text">Late-night essays, notes, and release dispatches</span>
+    <span class="zine-header__badge">{% t "header.badge" %}</span>
+    <span class="zine-header__signal-text">{% t "header.tagline" %}</span>
   </div>
   <div class="zine-header__inner">
     <a href="{% relative_url "/" %}" class="zine-brand">{{ site_name }}</a>
-    <p class="zine-header__issue">Vol. 01 / Night shift issue</p>
-    <nav class="zine-nav" aria-label="Primary navigation">
+    <p class="zine-header__issue">{% t "header.edition" %}</p>
+    <nav class="zine-nav" aria-label="{% t "nav.primary" %}">
       <ul class="zine-nav__list">
         {% for item in navigation_items %}
         <li class="zine-nav__item">

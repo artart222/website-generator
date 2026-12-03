@@ -5,7 +5,7 @@
     <p class="docs-hero__text">{{ block.content.text }}</p>
   </div>
   <aside class="docs-hero__panel">
-    <p class="docs-hero__label">Quickstart</p>
+    <p class="docs-hero__label">{% t "hero.label" %}</p>
     {% if block.content.actions %}
     <div class="docs-hero__actions">
       {% for action in block.content.actions %}
@@ -13,7 +13,7 @@
       {% endfor %}
     </div>
     {% else %}
-    <p class="docs-hero__copy">Pick an entry point and move through the site like a clean reference manual.</p>
+    <p class="docs-hero__copy">{% t "hero.text" %}</p>
     {% endif %}
   </aside>
 </section>

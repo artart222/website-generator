@@ -107,6 +107,27 @@ from `site.*` in `config.yaml`. Themes must:
 Product pages get the raw `page_price` and `page_compare_price` for
 `format_money`; `page_price_display` is kept for older themes.
 
+### Translatable strings
+
+Themes must not hard-code UI text. Put every label in `locales/en.json` and
+`locales/fa.json` next to `theme.yaml` (flat `{"key": "text"}` objects with
+the same keys) and print it with the `t` tag:
+
+```django
+<p class="hero__label">{% t "hero.label" %}</p>
+<nav aria-label="{% t "nav.primary" %}">...</nav>
+{% t "grid.item" number=forloop.counter %}   {# "Module {number}" -> "ماژول ۲" #}
+{% t "commerce.buy_now" as buy_label %}
+```
+
+Keys shared by all themes (`nav.primary`, `page.not_found`,
+`page.return_home`, `footer.generated_with`, `commerce.*`) come from wg's
+own catalog (`packages/wg-core/core/locales/`), so a theme only adds its own
+keys. Lookups go site language -> primary language -> English -> the key
+itself. Numbers passed to `t` use the site's digits. Output is escaped. The
+test suite fails when a theme template has literal UI text or a key that is
+missing from `en.json` or `fa.json`.
+
 ## Assets and static files
 
 Theme `assets/` are copied into the final build output.

@@ -4,6 +4,7 @@ from html import escape
 from pathlib import Path
 
 from core.config import Config
+from core.i18n import Translator, build_translator, translator_from_config
 from core.l10n import LocaleSettings, format_money, locale_settings_from_config
 from core.page import Page
 from core.site import Site
@@ -72,9 +73,10 @@ class CollectionIndexerPlugin(BasePlugin):
 
             commerce_enabled = is_commerce_enabled(config)
             locale = locale_settings_from_config(config)
+            translator = translator_from_config(config)
             list_items = "\n".join(
                 self._render_collection_item(
-                    p, commerce_enabled=commerce_enabled, locale=locale
+                    p, commerce_enabled=commerce_enabled, locale=locale, translator=translator
                 )
                 for p in collection_pages
             )
@@ -116,21 +118,28 @@ class CollectionIndexerPlugin(BasePlugin):
         *,
         commerce_enabled: bool = False,
         locale: LocaleSettings | None = None,
+        translator: Translator | None = None,
     ) -> str:
+        translate = translator or build_translator("en", [])
         # Every interpolated value is escaped: titles, summaries and metadata
         # come from content files and must not inject markup.
         summary_html = f"<p>{escape(page.summary)}</p>" if page.summary else ""
-        meta_html = self._render_collection_meta(page, locale or LocaleSettings()) if commerce_enabled else ""
+        meta_html = (
+            self._render_collection_meta(page, locale or LocaleSettings())
+            if commerce_enabled
+            else ""
+        )
         details_url = escape(page.get_root_rel_url())
         buy_html = ""
         if commerce_enabled and is_product_page(page):
             buy_html = (
                 "<a class='collection-index__action collection-index__action--secondary' "
-                f"href='{details_url}#purchase-panel'>Buy now</a>"
+                f"href='{details_url}#purchase-panel'>{escape(translate('commerce.buy_now'))}</a>"
             )
         actions_html = (
             "<div class='collection-index__actions'>"
-            f"<a class='collection-index__action' href='{details_url}'>View details</a>"
+            f"<a class='collection-index__action' href='{details_url}'>"
+            f"{escape(translate('collection.view_details'))}</a>"
             f"{buy_html}"
             "</div>"
         )

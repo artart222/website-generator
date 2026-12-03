@@ -1,6 +1,6 @@
 <section class="block block--hero ledger-hero block--{{ block.variant|default:'default' }}">
   <div class="ledger-hero__banner">
-    <span class="ledger-hero__banner-label">Lead story</span>
+    <span class="ledger-hero__banner-label">{% t "hero.label" %}</span>
     {% if block.content.eyebrow %}
     <span class="ledger-hero__eyebrow">{{ block.content.eyebrow }}</span>
     {% endif %}
@@ -15,7 +15,7 @@
       {% endif %}
     </div>
     <aside class="ledger-hero__actions">
-      <p class="ledger-hero__actions-label">Edition briefing</p>
+      <p class="ledger-hero__actions-label">{% t "hero.aside" %}</p>
       {% if block.content.actions %}
       <div class="block__actions ledger-hero__action-list">
         {% for action in block.content.actions %}
@@ -23,7 +23,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <p class="ledger-hero__actions-copy">Start with the latest dispatch, browse the archive, or open the source.</p>
+      <p class="ledger-hero__actions-copy">{% t "hero.text" %}</p>
       {% endif %}
     </aside>
   </div>

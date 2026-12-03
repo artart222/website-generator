@@ -1,14 +1,14 @@
 <header class="docs-header">
   <div class="docs-header__bar">
-    <span class="docs-header__status">Stable build</span>
-    <span class="docs-header__status-line">Technical journal theme for changelogs, notes, and documentation-style posts</span>
+    <span class="docs-header__status">{% t "header.badge" %}</span>
+    <span class="docs-header__status-line">{% t "header.tagline" %}</span>
   </div>
   <div class="docs-header__inner">
     <div class="docs-branding">
       <a href="{% relative_url "/" %}" class="docs-brand">{{ site_name }}</a>
-      <p class="docs-brand__caption">Field manual for projects, essays, and implementation notes</p>
+      <p class="docs-brand__caption">{% t "header.subtitle" %}</p>
     </div>
-    <nav aria-label="Primary navigation">
+    <nav aria-label="{% t "nav.primary" %}">
       <ul class="docs-nav">
         {% for item in navigation_items %}
         <li><a href="{{ item.url }}"><span class="docs-nav__index">{{ forloop.counter|stringformat:"02d" }}</span>{{ item.title }}</a></li>

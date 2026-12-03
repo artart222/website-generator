@@ -102,6 +102,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "wg_runtime.middleware.CORSMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -185,7 +186,15 @@ else:
         }
     }
 
-LANGUAGE_CODE = "en-us"
+# Translation groundwork: Persian and English. Messages live in
+# wg_runtime/locale/<lang>/LC_MESSAGES/django.po; compile them with
+# `python scripts/compile_messages.py` (no GNU gettext needed).
+LANGUAGE_CODE = os.environ.get("RUNTIME_LANGUAGE_CODE", "en-us")
+LANGUAGES = [
+    ("fa", "فارسی"),
+    ("en", "English"),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_L10N = True

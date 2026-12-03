@@ -1,0 +1,46 @@
+# Persian translations for the wg runtime.
+# Compile with: python scripts/compile_messages.py
+msgid ""
+msgstr ""
+"Project-Id-Version: wg-runtime\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Draft"
+msgstr "پیش‌نویس"
+
+msgid "Pending Payment"
+msgstr "در انتظار پرداخت"
+
+msgid "Paid"
+msgstr "پرداخت‌شده"
+
+msgid "Failed"
+msgstr "ناموفق"
+
+msgid "Cancelled"
+msgstr "لغوشده"
+
+msgid "Fulfilled"
+msgstr "ارسال‌شده"
+
+msgid "Refunded"
+msgstr "بازپرداخت‌شده"
+
+msgid "Partially Refunded"
+msgstr "بخشی بازپرداخت‌شده"
+
+msgid "Pending"
+msgstr "در انتظار"
+
+msgid "Processing"
+msgstr "در حال پردازش"
+
+msgid "Succeeded"
+msgstr "موفق"
+
+msgid "Dead Letter"
+msgstr "ناموفق نهایی"

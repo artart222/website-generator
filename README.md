@@ -196,6 +196,9 @@ With the order runtime installed, the runtime serves the studio at
 - **Products** (with the runtime): products, variants and stock; every stock
   change is recorded like in the admin, reserved stock changes only through
   orders, prices show in rial (Toman opt-in).
+- **Orders**: list and inspect orders; "Payment received" (card-to-card),
+  "Mark as sent" and "Cancel this unpaid order" go through the runtime's
+  state machine as POST actions. There is no way to set a status directly.
 
 ## Runtime Support
 

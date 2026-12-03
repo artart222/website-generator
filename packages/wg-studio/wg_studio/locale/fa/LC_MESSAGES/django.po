@@ -16,14 +16,29 @@ msgstr "فایلی با این نشانی از قبل وجود دارد. نام�
 msgid "Add a variant"
 msgstr "افزودن گونه"
 
+msgid "All"
+msgstr "همه"
+
 msgid "Available to sell"
 msgstr "موجودی قابل فروش"
 
 msgid "By"
 msgstr "توسط"
 
+msgid "Cancel this unpaid order"
+msgstr "لغو این سفارش پرداخت‌نشده"
+
+msgid "Cancelled"
+msgstr "لغوشده"
+
+msgid "Card-to-card: the customer transfers the money and you confirm it here."
+msgstr "کارت‌به‌کارت: مشتری پول را واریز می‌کند و شما اینجا آن را تأیید می‌کنید."
+
 msgid "Change"
 msgstr "تغییر"
+
+msgid "Check your bank account. Only when the money has arrived, record the payment:"
+msgstr "حساب بانکی خود را بررسی کنید. فقط وقتی پول رسیده است، پرداخت را ثبت کنید:"
 
 msgid "Choose a title with letters or digits."
 msgstr "عنوانی انتخاب کنید که حرف یا عدد داشته باشد."
@@ -39,6 +54,9 @@ msgstr "ساخته شد. متن را بنویسید و ذخیره کنید."
 
 msgid "Currency"
 msgstr "واحد پول"
+
+msgid "Customer details"
+msgstr "مشخصات مشتری"
 
 msgid "Dashboard"
 msgstr "پیشخوان"
@@ -64,8 +82,14 @@ msgstr "فایل"
 msgid "Fill in the title and choose a collection."
 msgstr "عنوان را بنویسید و یک مجموعه انتخاب کنید."
 
+msgid "Filter by status"
+msgstr "فیلتر بر اساس وضعیت"
+
 msgid "Hidden"
 msgstr "پنهان"
+
+msgid "History"
+msgstr "تاریخچه"
 
 msgid "IRR for rial, IRT for Toman, or another ISO code."
 msgstr "IRR برای ریال، IRT برای تومان، یا کد ISO دیگری."
@@ -73,11 +97,20 @@ msgstr "IRR برای ریال، IRT برای تومان، یا کد ISO دیگر
 msgid "In the currency's unit: IRR prices are in rial."
 msgstr "به واحد همان پول: قیمت‌های IRR به ریال است."
 
+msgid "Item"
+msgstr "کالا"
+
+msgid "Items"
+msgstr "اقلام"
+
 msgid "Latin letters, digits and dashes. Leave empty to make one from the name."
 msgstr "حروف لاتین، عدد و خط تیره. اگر خالی بماند از روی نام ساخته می‌شود."
 
 msgid "Like 2026-12-04."
 msgstr "مثل 2026-12-04 (میلادی)."
+
+msgid "Mark as sent"
+msgstr "ثبت ارسال"
 
 msgid "Name"
 msgstr "نام"
@@ -88,17 +121,38 @@ msgstr "صفحه یا مطلب تازه"
 msgid "New product"
 msgstr "محصول تازه"
 
+msgid "Newer"
+msgstr "جدیدتر"
+
 msgid "No config.yaml was found at %(path)s. Set WG_STUDIO_SITE_DIR to your site folder."
 msgstr "فایل config.yaml در %(path)s پیدا نشد. WG_STUDIO_SITE_DIR را روی پوشهٔ سایت خود تنظیم کنید."
+
+msgid "No orders yet."
+msgstr "هنوز سفارشی ندارید."
 
 msgid "No products yet."
 msgstr "هنوز محصولی ندارید."
 
+msgid "No status changes yet."
+msgstr "هنوز وضعیت تغییری نکرده است."
+
+msgid "Note (optional)"
+msgstr "یادداشت (اختیاری)"
+
 msgid "Nothing here yet."
 msgstr "هنوز چیزی اینجا نیست."
 
+msgid "Older"
+msgstr "قدیمی‌تر"
+
 msgid "Optional. Made from the title when empty."
 msgstr "اختیاری. اگر خالی بماند از روی عنوان ساخته می‌شود."
+
+msgid "Order"
+msgstr "سفارش"
+
+msgid "Orders"
+msgstr "سفارش‌ها"
 
 msgid "Other front matter (YAML)"
 msgstr "سایر فیلدهای سربرگ (YAML)"
@@ -106,8 +160,26 @@ msgstr "سایر فیلدهای سربرگ (YAML)"
 msgid "Pages and posts"
 msgstr "صفحه‌ها و مطالب"
 
+msgid "Paid"
+msgstr "پرداخت‌شده"
+
+msgid "Partly refunded"
+msgstr "بخشی بازپرداخت‌شده"
+
 msgid "Password"
 msgstr "گذرواژه"
+
+msgid "Payment"
+msgstr "پرداخت"
+
+msgid "Payment failed"
+msgstr "پرداخت ناموفق"
+
+msgid "Payment received"
+msgstr "پرداخت دریافت شد"
+
+msgid "Payment recorded. The order is paid."
+msgstr "پرداخت ثبت شد. سفارش پرداخت‌شده است."
 
 msgid "Preview"
 msgstr "پیش‌نمایش"
@@ -136,11 +208,20 @@ msgstr "منتشرشده (قابل خرید)"
 msgid "Published (shown in the shop)"
 msgstr "منتشرشده (در فروشگاه نمایش داده می‌شود)"
 
+msgid "Quantity"
+msgstr "تعداد"
+
 msgid "Reason"
 msgstr "دلیل"
 
 msgid "Reason (kept in the stock history)"
 msgstr "دلیل (در تاریخچهٔ موجودی می‌ماند)"
+
+msgid "Reference"
+msgstr "شمارهٔ پیگیری"
+
+msgid "Refunded"
+msgstr "بازپرداخت‌شده"
 
 msgid "Reserved by open orders: %(reserved)s. This number changes only through orders."
 msgstr "رزروشده برای سفارش‌های باز: %(reserved)s. این عدد فقط از راه سفارش‌ها تغییر می‌کند."
@@ -162,6 +243,15 @@ msgstr "ذخیره شد. برای دیدن آن در صفحه‌ها، سایت 
 
 msgid "Sections"
 msgstr "بخش‌ها"
+
+msgid "Sent"
+msgstr "ارسال‌شده"
+
+msgid "Shipping"
+msgstr "ارسال"
+
+msgid "Show"
+msgstr "نمایش"
 
 msgid "Sign in"
 msgstr "ورود"
@@ -193,8 +283,14 @@ msgstr "موجودی ذخیره شد."
 msgid "Studio"
 msgstr "استودیو"
 
+msgid "Subtotal"
+msgstr "جمع جزء"
+
 msgid "Summary"
 msgstr "خلاصه"
+
+msgid "Tax"
+msgstr "مالیات"
 
 msgid "Text (Markdown)"
 msgstr "متن (Markdown)"
@@ -204,6 +300,12 @@ msgstr "سربرگ این فایل YAML معتبر نیست. آن را در یک
 
 msgid "The last part of the address. Leave empty to use the file name."
 msgstr "بخش آخر نشانی صفحه. اگر خالی بماند نام فایل استفاده می‌شود."
+
+msgid "The order is cancelled."
+msgstr "سفارش لغو شد."
+
+msgid "The order is marked as sent."
+msgstr "ارسال سفارش ثبت شد."
 
 msgid "The price cannot be negative."
 msgstr "قیمت نمی‌تواند منفی باشد."
@@ -226,11 +328,29 @@ msgstr "این فایل پس از باز کردن شما جای دیگری تغ�
 msgid "This is not valid YAML."
 msgstr "این YAML معتبر نیست."
 
+msgid "This order cannot do that in its current status."
+msgstr "این کار در وضعیت فعلی سفارش ممکن نیست."
+
+msgid "This order was not paid by card-to-card, so it cannot be confirmed here."
+msgstr "پرداخت این سفارش کارت‌به‌کارت نیست، پس اینجا نمی‌توان آن را تأیید کرد."
+
 msgid "This site has no collection folders in config.yaml."
 msgstr "این سایت در config.yaml هیچ پوشهٔ مجموعه‌ای ندارد."
 
 msgid "Title"
 msgstr "عنوان"
+
+msgid "Total"
+msgstr "جمع کل"
+
+msgid "Transfer reference (optional)"
+msgstr "شمارهٔ پیگیری واریز (اختیاری)"
+
+msgid "Unknown action."
+msgstr "کار ناشناخته."
+
+msgid "Unpaid orders are never cancelled automatically. Cancel only when the customer will not pay."
+msgstr "سفارش‌های پرداخت‌نشده هرگز خودکار لغو نمی‌شوند. فقط وقتی لغو کنید که مشتری پرداخت نخواهد کرد."
 
 msgid "Use the fields above for: %(names)s"
 msgstr "برای این‌ها از فیلدهای بالا استفاده کنید: %(names)s"
@@ -249,6 +369,12 @@ msgstr "گونه ذخیره شد."
 
 msgid "Variants"
 msgstr "گونه‌ها"
+
+msgid "Waiting for payment"
+msgstr "در انتظار پرداخت"
+
+msgid "What to do next"
+msgstr "قدم بعدی"
 
 msgid "Write key: value lines (a YAML mapping)."
 msgstr "خط‌هایی به شکل key: value بنویسید (یک نگاشت YAML)."

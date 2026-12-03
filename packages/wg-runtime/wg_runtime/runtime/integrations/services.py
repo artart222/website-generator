@@ -595,3 +595,20 @@ def cancel_unpaid_order(*, order: Order, actor: str, reason: str = "") -> Order:
         )
     order.refresh_from_db()
     return order
+
+
+def mark_order_fulfilled(*, order: Order, actor: str, note: str = "") -> Order:
+    """The seller sent or handed over a paid order: paid -> fulfilled."""
+    with transaction.atomic():
+        order = _locked_order(order)
+        if order.status != Order.STATUS_PAID:
+            raise InvalidTransitionError(order.status, Order.STATUS_FULFILLED)
+        transition_order_status(
+            order=order,
+            next_status=Order.STATUS_FULFILLED,
+            actor=actor,
+            reason="fulfilled_by_seller",
+            metadata={"note": str(note or "")[:500]},
+        )
+    order.refresh_from_db()
+    return order

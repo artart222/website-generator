@@ -19,7 +19,7 @@ urlpatterns = [
 
 if shop_enabled():
     # The shop sections import wg-runtime models: only when the runtime is installed.
-    from . import shop_views
+    from . import order_views, shop_views
 
     urlpatterns += [
         path("products/", shop_views.product_list, name="products"),
@@ -27,4 +27,7 @@ if shop_enabled():
         path("products/<int:pk>/", shop_views.product_edit, name="product_edit"),
         path("products/<int:product_pk>/variants/new/", shop_views.variant_new, name="variant_new"),
         path("variants/<int:pk>/", shop_views.variant_edit, name="variant_edit"),
+        path("orders/", order_views.order_list, name="orders"),
+        path("orders/<str:order_id>/", order_views.order_detail, name="order_detail"),
+        path("orders/<str:order_id>/action/", order_views.order_action, name="order_action"),
     ]

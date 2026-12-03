@@ -115,6 +115,26 @@ With the order runtime installed, **Products** manages the shop database
 - Nothing is deleted from the studio; unpublish a product or variant
   instead. Build the site afterwards so the shop pages show the change.
 
+## Orders
+
+**Orders** lists the shop's orders (newest first, filter by status) with
+totals in rial and dates in the panel's time zone (`WG_STUDIO_TIME_ZONE`,
+Jalali in the Persian panel). An order page shows the items, totals,
+payment details, what the customer entered at checkout and the status
+history. The studio never edits an order's status directly; it offers only
+the moves the order's state machine allows, each as a POST button:
+
+- **Payment received**: for a card-to-card order waiting for payment. Check
+  your bank account first; you can add the transfer reference and a note.
+  This is the only way such an order becomes paid: the customer's browser,
+  a link or a payment callback cannot do it.
+- **Mark as sent**: a paid order becomes fulfilled.
+- **Cancel this unpaid order**: only for orders that are not paid. Unpaid
+  orders are never cancelled automatically.
+
+Each move is recorded in the order history and the audit log with your
+user name, exactly as when it is done from the Django admin.
+
 ## Settings
 
 All settings are environment variables; secrets are never stored in files.

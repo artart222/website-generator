@@ -191,6 +191,16 @@ All notable changes to this project are documented here. The format follows
   only with `site.currency_display: toman`); new variants on a Persian site
   default to `IRR`. Shop URLs exist only when the runtime is installed.
 
+- Studio orders (Phase 3.4, with `wg-runtime`): order list with a status
+  filter and order pages (items, totals in rial, payment instructions,
+  checkout details, status history; dates in `WG_STUDIO_TIME_ZONE`, Jalali
+  in Persian). The only status changes are POST actions through the
+  runtime services and state machine: "Payment received" for card-to-card
+  orders (`confirm_manual_payment`), "Mark as sent" (new
+  `mark_order_fulfilled`, paid -> fulfilled) and "Cancel this unpaid order"
+  (`cancel_unpaid_order`). No direct status edit, no GET that changes
+  anything, no automatic cancellation.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

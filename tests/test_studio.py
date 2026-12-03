@@ -18,6 +18,7 @@ from tests.site_factory import REPO_ROOT
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import studio_messages
+from core.l10n import LocaleSettings, format_money
 from wg_studio.auth import OWNER_GROUP, is_owner, make_owner
 
 PASSWORD = "a-long-owner-passphrase-42"
@@ -531,3 +532,129 @@ def test_admin_and_studio_share_the_inventory_record(owner):
 def test_shop_pages_need_the_owner(site_dir):
     _product()
     assert Client().get("/studio/products/").status_code == 302
+
+
+# -- 3.4: orders through the state machine -------------------------------------
+
+
+@pytest.fixture
+def manual_order(db, settings):
+    import json
+
+    from wg_runtime.runtime.models import Order
+
+    settings.WG_ALLOWED_REDIRECT_HOSTS = ["shop.example"]
+    _product()
+    response = Client().post(
+        "/checkout/session",
+        data=json.dumps(
+            {
+                "provider": "card_to_card",
+                "status_url": "https://shop.example/order-status/",
+                "lines": [{"sku": "LAMP-1", "quantity": 2}],
+                "metadata": {"customer_name": "سارا"},
+            }
+        ),
+        content_type="application/json",
+    )
+    assert response.status_code == 200, response.content
+    return Order.objects.get(order_id=response.json()["order_id"])
+
+
+@pytest.mark.django_db
+def test_order_list_and_detail_show_rial_totals_and_next_steps(site_dir, owner_client, manual_order):
+    html = owner_client.get("/studio/orders/").content.decode()
+    assert manual_order.order_id[:10] in html
+    fa = LocaleSettings(language="fa", digits="persian", currency_display="rial")
+    total = format_money(manual_order.total_amount, "IRR", fa)
+    assert total.endswith(" ریال") and total in html
+    assert "در انتظار پرداخت" in html
+    html = owner_client.get(f"/studio/orders/{manual_order.order_id}/").content.decode()
+    assert "پرداخت دریافت شد" in html and "لغو این سفارش" in html and "سارا" in html
+    assert "0000-0000-0000-0000" in html
+    filtered = owner_client.get("/studio/orders/?status=paid").content.decode()
+    assert manual_order.order_id[:10] not in filtered
+
+
+@pytest.mark.django_db
+def test_seller_confirms_a_card_to_card_payment_then_marks_it_sent(site_dir, owner_client, manual_order):
+    from wg_runtime.runtime.models import AuditEvent, Order
+
+    url = f"/studio/orders/{manual_order.order_id}/action/"
+    assert owner_client.get(url).status_code == 405
+    response = owner_client.post(url, {"action": "confirm_payment", "reference": "123456"})
+    assert response.status_code == 302
+    manual_order.refresh_from_db()
+    assert manual_order.status == Order.STATUS_PAID
+    attempt = manual_order.payment_attempts.get(status="paid")
+    assert attempt.reference == "123456" and attempt.metadata["confirmed_by"] == "owner"
+    owner_client.post(url, {"action": "fulfill"})
+    manual_order.refresh_from_db()
+    assert manual_order.status == Order.STATUS_FULFILLED
+    moves = list(
+        AuditEvent.objects.filter(action="order.status_transition", object_id=str(manual_order.pk))
+        .order_by("timestamp", "pk")
+        .values_list("metadata__to_status", flat=True)
+    )
+    assert moves == ["paid", "fulfilled"]
+    html = owner_client.get(f"/studio/orders/{manual_order.order_id}/").content.decode()
+    assert "ارسال‌شده" in html and "پرداخت دریافت شد" not in html
+
+
+@pytest.mark.django_db
+def test_invalid_moves_are_refused_by_the_state_machine(site_dir, owner_client, manual_order):
+    from wg_runtime.runtime.models import Order
+
+    url = f"/studio/orders/{manual_order.order_id}/action/"
+    response = owner_client.post(url, {"action": "fulfill"}, follow=True)
+    assert "در وضعیت فعلی سفارش ممکن نیست" in response.content.decode()
+    owner_client.post(url, {"action": "cancel"})
+    manual_order.refresh_from_db()
+    assert manual_order.status == Order.STATUS_CANCELLED
+    owner_client.post(url, {"action": "confirm_payment"})
+    manual_order.refresh_from_db()
+    assert manual_order.status == Order.STATUS_CANCELLED
+    owner_client.post(url, {"action": "status", "status": "paid"})
+    manual_order.refresh_from_db()
+    assert manual_order.status == Order.STATUS_CANCELLED
+
+
+@pytest.mark.django_db
+def test_gateway_orders_cannot_be_confirmed_by_hand(site_dir, owner_client, manual_order):
+    from wg_runtime.runtime.models import Order
+
+    manual_order.metadata = {}
+    manual_order.provider = "local_gateway"
+    manual_order.save()
+    response = owner_client.post(
+        f"/studio/orders/{manual_order.order_id}/action/", {"action": "confirm_payment"}, follow=True
+    )
+    manual_order.refresh_from_db()
+    assert manual_order.status == Order.STATUS_PENDING_PAYMENT
+    assert "کارت‌به‌کارت نیست" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_order_pages_need_the_owner(site_dir, manual_order):
+    from wg_runtime.runtime.models import Order
+
+    client = Client()
+    assert client.get("/studio/orders/").status_code == 302
+    client.post(f"/studio/orders/{manual_order.order_id}/action/", {"action": "confirm_payment"})
+    manual_order.refresh_from_db()
+    assert manual_order.status == Order.STATUS_PENDING_PAYMENT
+
+
+def test_panel_times_use_the_studio_time_zone(monkeypatch):
+    import datetime as dt
+
+    from django.utils import translation
+    from wg_studio.money import when
+
+    moment = dt.datetime(2026, 12, 3, 21, 0, tzinfo=dt.UTC)
+    with translation.override("en"):
+        assert when(moment) == "4 December 2026 00:30"
+        monkeypatch.setenv("WG_STUDIO_TIME_ZONE", "UTC")
+        assert when(moment).endswith("21:00")
+    with translation.override("fa"):
+        assert when(moment) == "۱۲ آذر ۱۴۰۵ ۲۱:۰۰"

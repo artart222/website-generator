@@ -1,0 +1,83 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Order" %}{% endblock %}
+{% block content %}
+<p><a href="{% url "wg_studio:orders" %}">{% translate "Orders" %}</a></p>
+<h1>{% translate "Order" %} <code dir="ltr">{{ order.order_id }}</code></h1>
+<p><span class="badge {{ status.badge }}">{{ status.label }}</span> · {{ created }}</p>
+
+{% if actions %}
+<section class="card">
+  <h2>{% translate "What to do next" %}</h2>
+  {% if "confirm_payment" in actions %}
+  <form method="post" action="{% url "wg_studio:order_action" order.order_id %}">
+    {% csrf_token %}
+    <p>{% translate "Check your bank account. Only when the money has arrived, record the payment:" %}</p>
+    {% include "wg_studio/_form_fields.html" with form=payment_form %}
+    <div class="actions"><button type="submit" name="action" value="confirm_payment">{% translate "Payment received" %}</button></div>
+  </form>
+  {% endif %}
+  {% if "fulfill" in actions %}
+  <form method="post" action="{% url "wg_studio:order_action" order.order_id %}">
+    {% csrf_token %}
+    <div class="actions"><button type="submit" name="action" value="fulfill">{% translate "Mark as sent" %}</button></div>
+  </form>
+  {% endif %}
+  {% if "cancel" in actions %}
+  <form method="post" action="{% url "wg_studio:order_action" order.order_id %}">
+    {% csrf_token %}
+    <p class="help">{% translate "Unpaid orders are never cancelled automatically. Cancel only when the customer will not pay." %}</p>
+    <div class="actions"><button type="submit" name="action" value="cancel" class="danger">{% translate "Cancel this unpaid order" %}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{% translate "Items" %}</h2>
+  <table>
+    <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col">SKU</th><th scope="col">{% translate "Quantity" %}</th><th scope="col">{% translate "Price" %}</th><th scope="col">{% translate "Total" %}</th></tr></thead>
+    <tbody>
+    {% for row in lines %}
+      <tr><td>{{ row.line.title }}</td><td dir="ltr"><code>{{ row.line.sku }}</code></td><td>{{ row.line.quantity }}</td><td>{{ row.price }}</td><td>{{ row.total }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <dl>
+    <dt>{% translate "Subtotal" %}</dt><dd>{{ totals.subtotal }}</dd>
+    <dt>{% translate "Shipping" %}</dt><dd>{{ totals.shipping }}</dd>
+    <dt>{% translate "Tax" %}</dt><dd>{{ totals.tax }}</dd>
+    <dt><strong>{% translate "Total" %}</strong></dt><dd><strong>{{ totals.total }}</strong></dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>{% translate "Payment" %}</h2>
+  <p>{% if manual %}{% translate "Card-to-card: the customer transfers the money and you confirm it here." %}{% else %}{{ order.provider }}{% endif %}</p>
+  {% if instructions %}
+  <dl>{% for key, value in instructions.items %}<dt dir="ltr">{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+  {% endif %}
+  {% if attempts %}
+  <table>
+    <thead><tr><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Reference" %}</th><th scope="col">{% translate "By" %}</th></tr></thead>
+    <tbody>{% for attempt in attempts %}<tr><td>{{ attempt.status }}</td><td dir="ltr">{{ attempt.reference }}</td><td>{{ attempt.metadata.confirmed_by }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</section>
+
+{% if details %}
+<section class="card">
+  <h2>{% translate "Customer details" %}</h2>
+  <dl>{% for key, value in details.items %}<dt dir="ltr">{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{% translate "History" %}</h2>
+  {% if timeline %}
+  <ol>{% for row in timeline %}<li>{{ row.when }}: {{ row.from }} → {{ row.to }} ({{ row.event.actor }})</li>{% endfor %}</ol>
+  {% else %}
+  <p class="help">{% translate "No status changes yet." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

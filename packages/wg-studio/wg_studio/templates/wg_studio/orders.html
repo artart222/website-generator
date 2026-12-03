@@ -1,0 +1,36 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Orders" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Orders" %}</h1>
+<form method="get" class="actions" aria-label="{% translate "Filter by status" %}">
+  <label for="status-filter" class="inline">{% translate "Status" %}</label>
+  <select id="status-filter" name="status" style="max-width:16rem">
+    {% for key, label in filters %}<option value="{{ key }}"{% if key == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="secondary">{% translate "Show" %}</button>
+</form>
+{% if rows %}
+<table>
+  <thead><tr><th scope="col">{% translate "Order" %}</th><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Total" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td dir="ltr"><a href="{% url "wg_studio:order_detail" row.order.order_id %}"><code>{{ row.order.order_id|truncatechars:14 }}</code></a></td>
+      <td>{{ row.created }}</td>
+      <td>{{ row.total }}</td>
+      <td><span class="badge {{ row.status.badge }}">{{ row.status.label }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if page.has_other_pages %}
+<p class="actions">
+  {% if page.has_previous %}<a class="button secondary" href="?status={{ status|urlencode }}&amp;page={{ page.previous_page_number }}">{% translate "Newer" %}</a>{% endif %}
+  {% if page.has_next %}<a class="button secondary" href="?status={{ status|urlencode }}&amp;page={{ page.next_page_number }}">{% translate "Older" %}</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p class="card">{% translate "No orders yet." %}</p>
+{% endif %}
+{% endblock %}

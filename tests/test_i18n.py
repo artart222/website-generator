@@ -145,7 +145,7 @@ def test_site_can_override_strings(tmp_path, monkeypatch):
     assert 'aria-label="فهرست"' in read(root, "output/index.html")
     blog = read(root, "output/blog/index.html")
     assert "همین حالا بخرید" in blog
-    assert "۳۲۹٬۰۰۰ تومان" in blog
+    assert "۳٬۲۹۰٬۰۰۰ ریال" in blog
 
 
 # -- islands ---------------------------------------------------------------------

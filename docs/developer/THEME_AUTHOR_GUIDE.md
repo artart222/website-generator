@@ -96,9 +96,9 @@ from `site.*` in `config.yaml`. Themes must:
 
 | Tag / filter | Persian site (`language: fa`) | English site |
 | --- | --- | --- |
-| `{% format_date page_date %}` | `۱۲ آذر ۱۴۰۵` | `3 December 2026` |
-| `<time datetime="{{ page_date\|iso_date }}">` | `2026-12-03` | `2026-12-03` |
-| `{% format_money page_price page_currency %}` | `۳۲۹٬۰۰۰ تومان` (IRR shown as Toman) | `IRR 3,290,000` |
+| `{% format_date page_date %}` | `۱۲ آذر ۱۴۰۵` or `۱۲ آذر ۱۴۰۵، ۱۴:۰۵:۳۰` | `3 December 2026` or with time |
+| `<time datetime="{{ page_date\|iso_date }}">` | `2026-12-03` or `2026-12-03T14:05:30` | same |
+| `{% format_money page_price page_currency %}` | `۳٬۲۹۰٬۰۰۰ ریال` (IRR shown as rial; `currency_display: toman` is opt-in) | `IRR 3,290,000` |
 | `{% format_number value %}` | `۱٬۲۳۴` | `1,234` |
 | `{% localize_digits value %}` | `۱۴۰۵` | `1405` |
 | `{{ value\|persian_digits }}`, `{{ value\|latin_digits }}` | always convert | |

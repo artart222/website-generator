@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date
 
 import pytest
 from core import l10n
@@ -14,7 +14,8 @@ from utils.fs_manager import FileSystemManager
 
 from tests.site_factory import REPO_ROOT, build_site, make_site, page, read
 
-FA = LocaleSettings("fa", "rtl", "fa-IR", "persian", "jalali", "toman")
+FA = LocaleSettings("fa", "rtl", "fa-IR", "persian", "jalali", "rial")
+TOMAN = LocaleSettings("fa", "rtl", "fa-IR", "persian", "jalali", "toman")
 EN = LocaleSettings()
 
 THEMES = sorted(p.name for p in (REPO_ROOT / "themes").iterdir() if (p / "theme.yaml").exists())
@@ -60,12 +61,12 @@ def test_format_number():
     assert l10n.format_number("n/a", FA) == "n/a"
 
 
-def test_format_money_shows_irr_as_toman_on_persian_sites():
-    assert l10n.format_money(3290000, "IRR", FA) == "۳۲۹٬۰۰۰ تومان"
-    assert l10n.format_money(329000, "IRT", FA) == "۳۲۹٬۰۰۰ تومان"
+def test_format_money_shows_irr_as_rial_on_persian_sites():
+    assert l10n.format_money(3290000, "IRR", FA) == "۳٬۲۹۰٬۰۰۰ ریال"
+    assert l10n.format_money(329000, "IRT", FA) == "۳٬۲۹۰٬۰۰۰ ریال"  # IRT stored as Toman
     assert l10n.format_money(3290000, "IRR", EN) == "IRR 3,290,000"
-    rial = LocaleSettings("fa", "rtl", "fa-IR", "persian", "jalali", "rial")
-    assert l10n.format_money(3290000, "IRR", rial) == "۳٬۲۹۰٬۰۰۰ ریال"
+    assert l10n.format_money(3290000, "IRR", TOMAN) == "۳۲۹٬۰۰۰ تومان"  # opt-in
+    assert l10n.format_money(329000, "IRT", TOMAN) == "۳۲۹٬۰۰۰ تومان"
     assert l10n.format_money(12, "USD", FA) == "۱۲ USD"
     assert l10n.format_money(None, "IRR", FA) == ""
 
@@ -88,8 +89,15 @@ def test_format_date():
     assert l10n.format_date("2026-12-03", FA) == "۱۲ آذر ۱۴۰۵"
     assert l10n.format_date(date(2026, 12, 3), EN) == "3 December 2026"
     assert l10n.format_date("2026-12-03", EN, calendar="jalali") == "12 Azar 1405"
+    assert l10n.format_date("2026-12-03 14:05:30", FA) == "۱۲ آذر ۱۴۰۵، ۱۴:۰۵:۳۰"
+    assert l10n.format_date("2026-12-03T14:05:30", EN) == "3 December 2026, 14:05:30"
     assert l10n.format_date("not a date", FA) == "not a date"
-    assert l10n.iso_date("2026-12-03T10:00:00") == "2026-12-03"
+    assert l10n.iso_date("2026-12-03") == "2026-12-03"
+    assert l10n.iso_date("2026-12-03T10:00:00") == "2026-12-03T10:00:00"
+    assert l10n.iso_date("2026-12-03T14:05:30+03:30") == "2026-12-03T10:35:30Z"
+    assert l10n.sitemap_lastmod("2026-12-03") == "2026-12-03"
+    assert l10n.sitemap_lastmod("2026-12-03 14:05:30") == "2026-12-03T14:05:30Z"
+    assert l10n.sitemap_lastmod("2026-12-03T14:05:30+03:30") == "2026-12-03T10:35:30Z"
 
 
 # -- config --------------------------------------------------------------------
@@ -101,6 +109,24 @@ def _config(site: dict) -> Config:
     return config
 
 
+
+def test_parse_datetime_accepts_space_iso_and_offsets():
+    from datetime import datetime, timedelta, timezone
+
+    assert l10n.parse_datetime("2026-12-03") == datetime(2026, 12, 3, 0, 0, 0)
+    assert l10n.parse_datetime("2026-12-03 14:05:30") == datetime(2026, 12, 3, 14, 5, 30)
+    assert l10n.parse_datetime("2026-12-03T14:05:30") == datetime(2026, 12, 3, 14, 5, 30)
+    assert l10n.parse_datetime("۲۰۲۶-۱۲-۰۳ ۱۴:۰۵:۳۰") == datetime(2026, 12, 3, 14, 5, 30)
+    zulu = l10n.parse_datetime("2026-12-03T14:05:30Z")
+    assert zulu == datetime(2026, 12, 3, 14, 5, 30, tzinfo=UTC)
+    tehran = l10n.parse_datetime("2026-12-03T14:05:30+03:30")
+    assert tehran == datetime(2026, 12, 3, 14, 5, 30, tzinfo=timezone(timedelta(hours=3, minutes=30)))
+    assert l10n.to_utc(tehran) == datetime(2026, 12, 3, 10, 35, 30, tzinfo=UTC)
+    assert l10n.parse_datetime("not a date") is None
+    assert l10n.is_date_only("2026-12-03") is True
+    assert l10n.is_date_only("2026-12-03 00:00:00") is False
+
+
 def test_locale_settings_auto_values():
     fa = locale_settings_from_config(_config({"language": "fa"}))
     assert (fa.direction, fa.locale, fa.digits, fa.calendar, fa.currency_display) == (
@@ -108,7 +134,7 @@ def test_locale_settings_auto_values():
         "fa-IR",
         "persian",
         "jalali",
-        "toman",
+        "rial",
     )
     en = locale_settings_from_config(_config({}))
     assert (en.language, en.direction, en.locale, en.digits, en.calendar) == (
@@ -127,8 +153,8 @@ def test_locale_settings_auto_values():
 def test_islands_settings_replace_hard_coded_en_us():
     settings = islands_settings(_config({"language": "fa"}))
     assert settings["numberLocale"] == "fa-IR-u-nu-arabext"
-    assert settings["currencyDisplay"] == "toman"
-    assert settings["currencyLabels"]["toman"] == "تومان"
+    assert settings["currencyDisplay"] == "rial"
+    assert settings["currencyLabels"]["rial"] == "ریال"
     assert settings["direction"] == "rtl"
     assert islands_settings(_config({}))["numberLocale"] == "en-US-u-nu-latn"
 
@@ -186,7 +212,7 @@ def test_template_tags_and_filters(tmp_path, monkeypatch):
     engine = DjangoTemplateEngine([str(tmp_path)])
     context = {**FA.as_context(), "d": "2026-12-03"}
     assert engine.render("t.html", context) == (
-        "۳۲۹٬۰۰۰ تومان|۱٬۵۰۰|۱۲ آذر ۱۴۰۵|۲۰۲۶|۱۲ آذر ۱۴۰۵|12 Azar 1405|2026-12-03"
+        "۳٬۲۹۰٬۰۰۰ ریال|۱٬۵۰۰|۱۲ آذر ۱۴۰۵|۲۰۲۶|۱۲ آذر ۱۴۰۵|12 Azar 1405|2026-12-03"
     )
 
 

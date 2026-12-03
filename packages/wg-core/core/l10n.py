@@ -8,7 +8,7 @@ The site's language settings live under ``site``::
       locale: auto          # auto | fa-IR | en-US ... (number/date formatting)
       digits: auto          # auto | persian | latin  (auto: persian for fa)
       calendar: auto        # auto | jalali | gregorian (auto: jalali for fa)
-      currency_display: auto  # auto | toman | rial | code (auto: toman for fa)
+      currency_display: auto  # auto | rial | toman | code (auto: rial for fa)
 
 Everything here is pure Python with no extra dependency (the Jalali
 conversion is the standard arithmetic algorithm), so it works offline on an
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -110,7 +110,7 @@ def locale_settings_from_config(config: Any) -> LocaleSettings:
     digits = pick("site.digits", "persian" if is_fa else "latin", {"persian", "latin"})
     calendar = pick("site.calendar", "jalali" if is_fa else "gregorian", {"jalali", "gregorian"})
     currency_display = pick(
-        "site.currency_display", "toman" if is_fa else "code", {"toman", "rial", "code"}
+        "site.currency_display", "rial" if is_fa else "code", {"toman", "rial", "code"}
     )
     return LocaleSettings(
         language=language,
@@ -200,9 +200,10 @@ def format_money(value: Any, currency: Any, settings: LocaleSettings) -> str:
     """Format an amount for display.
 
     Amounts are stored in the currency's unit (``IRR`` = rial, as the runtime
-    stores them). With ``currency_display: toman`` an ``IRR`` amount is shown
-    in Toman (divided by 10, the everyday unit in Iran); ``IRT`` amounts are
-    already Toman.
+    stores them). On a Persian site the default display is rial
+    (``۳٬۲۹۰٬۰۰۰ ریال``). ``currency_display: toman`` is an explicit opt-in
+    that shows an ``IRR`` amount in Toman (divided by 10). ``IRT`` amounts
+    are already Toman and are converted the other way when rial is shown.
     """
     number = _to_decimal(value)
     code = str(currency or "").strip().upper()
@@ -259,26 +260,62 @@ def gregorian_to_jalali(year: int, month: int, day: int) -> tuple[int, int, int]
     return jy, jm, jd
 
 
-def parse_date(value: Any) -> date | None:
+def parse_datetime(value: Any) -> datetime | None:
+    """Parse a date or datetime from page front matter.
+
+    Accepts ``datetime`` and ``date`` objects (what unquoted YAML becomes),
+    ``YYYY-MM-DD`` (treated as 00:00:00 with no timezone),
+    ``YYYY-MM-DD HH:MM[:SS][.ffffff]``, and ISO 8601 with a ``T`` separator
+    and an optional timezone (``Z``, ``+03:30``, ``-0400``). Persian and
+    Arabic digits are accepted. Values without a timezone are naive; they
+    are compared as UTC so listing order does not depend on the machine.
+    """
     if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
         return value
+    if isinstance(value, date):
+        return datetime.combine(value, time())
     text = to_latin_digits(str(value or "")).strip()
     if not text:
         return None
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
     try:
-        return date.fromisoformat(text[:10])
+        return datetime.fromisoformat(text)
     except ValueError:
         return None
+
+
+def parse_date(value: Any) -> date | None:
+    """The calendar date of ``value``, or ``None`` if it cannot be parsed."""
+    parsed = parse_datetime(value)
+    return parsed.date() if parsed else None
+
+
+def is_date_only(value: Any) -> bool:
+    """True when ``value`` is a calendar date with no time of day."""
+    if isinstance(value, datetime):
+        return False
+    if isinstance(value, date):
+        return True
+    text = to_latin_digits(str(value or "")).strip()
+    return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", text))
+
+
+def to_utc(value: datetime) -> datetime:
+    """Attach UTC to a naive datetime, or convert an aware one to UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 def format_date(value: Any, settings: LocaleSettings, *, calendar: str | None = None) -> str:
     """Format a date as ``day month year`` in the site's calendar and digits.
 
-    Unparseable values are returned unchanged.
+    When the value includes a time of day it is appended (``۱۴:۰۵:۳۰`` /
+    ``14:05:30``), using the authored clock time. Date-only values stay a
+    date with no time. Unparseable values are returned unchanged.
     """
-    parsed = parse_date(value)
+    parsed = parse_datetime(value)
     if parsed is None:
         return "" if value is None else str(value)
     calendar = calendar or settings.calendar
@@ -290,10 +327,35 @@ def format_date(value: Any, settings: LocaleSettings, *, calendar: str | None = 
         year, month, day = parsed.year, parsed.month, parsed.day
         months = GREGORIAN_MONTHS_FA if language == "fa" else GREGORIAN_MONTHS_EN
     text = f"{day} {months[month - 1]} {year}"
+    if not is_date_only(value):
+        clock = parsed.strftime("%H:%M:%S")
+        text = f"{text}، {clock}" if language == "fa" else f"{text}, {clock}"
     return localize_digits(text, settings.digits)
 
 
 def iso_date(value: Any) -> str:
-    """``YYYY-MM-DD`` for ``<time datetime>``, or ``""``."""
-    parsed = parse_date(value)
-    return parsed.isoformat() if parsed else ""
+    """A W3C datetime for ``<time datetime>``: ``YYYY-MM-DD``, or with time."""
+    parsed = parse_datetime(value)
+    if parsed is None:
+        return ""
+    if is_date_only(value):
+        return parsed.date().isoformat()
+    if parsed.tzinfo is not None:
+        parsed = to_utc(parsed)
+        return parsed.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return parsed.replace(microsecond=0).isoformat(timespec="seconds")
+
+
+def sitemap_lastmod(value: Any) -> str:
+    """``YYYY-MM-DD`` or ``YYYY-MM-DDTHH:MM:SSZ`` for sitemap ``<lastmod>``.
+
+    Date-only values stay a date. Datetimes are written in UTC with a ``Z``
+    (naive values are treated as UTC) so the file does not depend on the
+    build machine's timezone.
+    """
+    parsed = parse_datetime(value)
+    if parsed is None:
+        return ""
+    if is_date_only(value):
+        return parsed.date().isoformat()
+    return to_utc(parsed).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")

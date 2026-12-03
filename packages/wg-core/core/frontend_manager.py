@@ -113,8 +113,8 @@ def build_static_islands_bundle(
     }
   }
 
-  // Mirrors core.l10n.format_money: IRR amounts are shown in Toman on
-  // Persian sites (currency_display: toman).
+  // Mirrors core.l10n.format_money: IRR amounts are shown in rial on
+  // Persian sites (default currency_display: rial). Toman is opt-in.
   function formatMoney(value, currency) {
     var number = Number(value || 0);
     if (!Number.isFinite(number)) {

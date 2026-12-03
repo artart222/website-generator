@@ -5,7 +5,7 @@
 `site.language` (default `en`) drives `site.direction`, `site.locale`,
 `site.digits`, `site.calendar` and `site.currency_display`; each defaults to
 `auto` and is resolved by `core.l10n.locale_settings_from_config`
-(`fa` -> `rtl`, `fa-IR`, `persian`, `jalali`, `toman`; other right-to-left
+(`fa` -> `rtl`, `fa-IR`, `persian`, `jalali`, `rial`; other right-to-left
 languages such as `ar` and `he` -> `rtl`; anything else -> `ltr`,
 `latin`, `gregorian`, `code`; `locale` is `en-US` for `en`, else the language).
 `content.slug_style` (`auto`, `unicode`, `ascii`) controls `core.l10n.make_slug`.

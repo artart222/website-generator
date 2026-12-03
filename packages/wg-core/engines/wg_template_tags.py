@@ -53,7 +53,7 @@ def format_number(context: Any, value: Any) -> str:
 
 @register.simple_tag(takes_context=True)
 def format_money(context: Any, value: Any, currency: Any = "") -> str:
-    """``{% format_money 3290000 "IRR" %}`` -> ``۳۲۹٬۰۰۰ تومان`` on a fa site."""
+    """``{% format_money 3290000 "IRR" %}`` -> ``۳٬۲۹۰٬۰۰۰ ریال`` on a fa site."""
     return l10n.format_money(value, currency, _locale(context))
 
 

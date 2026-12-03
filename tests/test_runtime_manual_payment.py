@@ -9,7 +9,6 @@ import json
 import pytest
 from django.contrib.auth.models import User  # pylint: disable=imported-auth-user
 from django.test import Client
-
 from wg_runtime.runtime.models import Order, PaymentAttempt, Product, ProductVariant
 
 pytestmark = pytest.mark.django_db
@@ -46,7 +45,7 @@ def _manual_checkout(client: Client) -> dict:
 
 
 def _sign(order_id: str, status: str, reference: str) -> str:
-    message = f"{order_id}:{status}:{reference}".encode("utf-8")
+    message = f"{order_id}:{status}:{reference}".encode()
     return hmac.new(SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
@@ -138,7 +137,6 @@ def test_staff_can_cancel_unpaid_but_not_paid_orders(jwt_client):
 def test_unpaid_orders_are_never_cancelled_automatically():
     """The only periodic job is the outbox retry; it must not touch orders."""
     from django.conf import settings
-
     from wg_runtime.runtime.integrations.tasks import retry_due_outbox_events
 
     order_id = _manual_checkout(Client())["order_id"]

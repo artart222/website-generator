@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, cast
 
 from django.conf import settings
 from django.db import transaction
@@ -523,7 +523,7 @@ def apply_payment_callback(
 
 
 def _locked_order(order: Order) -> Order:
-    return Order.objects.select_for_update().get(pk=order.pk)
+    return cast(Order, Order.objects.select_for_update().get(pk=order.pk))
 
 
 def confirm_manual_payment(

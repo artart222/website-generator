@@ -247,7 +247,7 @@ class OrderAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     search_fields = ["order_id", "provider", "status"]
     list_filter = ["status", "currency", "provider", "created_at"]
     inlines = [OrderLineInline, PaymentAttemptInline]
-    actions = ["confirm_manual_payments", "cancel_unpaid_orders"]
+    actions = ("confirm_manual_payments", "cancel_unpaid_orders")  # type: ignore[assignment]
 
     def has_manage_payments_permission(self, request):
         return request.user.has_perm("runtime.change_order")

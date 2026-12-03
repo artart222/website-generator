@@ -5,9 +5,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-import pytest
-
 import plugins.keywords_extractor as kw
+import pytest
 from plugins.keywords_extractor import PageKeyWordExtractor, extract_keywords
 
 

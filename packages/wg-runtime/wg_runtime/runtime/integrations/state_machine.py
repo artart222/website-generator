@@ -5,6 +5,7 @@ from typing import Any
 from wg_runtime.runtime.audit import log_audit_event
 from wg_runtime.runtime.models import Order
 
+
 class InvalidTransitionError(ValueError):
     """Raised when an order cannot move from its current status to the target.
 

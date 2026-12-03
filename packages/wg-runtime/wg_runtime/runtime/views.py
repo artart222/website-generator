@@ -76,7 +76,7 @@ def _callback_is_trusted(
     if _callback_signature_is_valid(order.order_id, status, reference, signature):
         return True
     adapter, _ = resolve_payment_adapter(order)
-    return adapter_verifies_with_provider(adapter)
+    return bool(adapter_verifies_with_provider(adapter))
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -309,7 +309,7 @@ class OrderListAPIView(APIView):
 
 
 class _StaffOrderActionView(APIView):
-    permission_classes = [IsStaffUser]
+    permission_classes = (IsStaffUser,)
 
     @staticmethod
     def _actor(request: Request) -> str:

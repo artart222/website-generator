@@ -12,14 +12,14 @@
       <p class="zine-feature__number">{{ forloop.counter|stringformat:"02d" }}</p>
       <h3 class="zine-feature__title">
         {% if item.url %}
-        <a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.title }}</a>
+        <a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.title }}</a>
         {% else %}
         {{ item.title }}
         {% endif %}
       </h3>
       <p class="zine-feature__text">{{ item.text }}</p>
       {% if item.url %}
-      <p class="zine-feature__link"><a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.link_label|default:"Open project" }}</a></p>
+      <p class="zine-feature__link"><a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.link_label|default:"Open project" }}</a></p>
       {% endif %}
     </article>
     {% endfor %}

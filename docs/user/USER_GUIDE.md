@@ -209,6 +209,7 @@ site:
   name: My Site
   description: Portfolio and blog
   base_url: https://example.com
+  base_path: ""          # e.g. /repo for https://user.github.io/repo/
   author: Your Name
   navigation:
     - title: Home
@@ -249,6 +250,8 @@ experimental:
 Recommendations:
 
 1. Set `site.base_url` to the full deployed URL so absolute URLs and sitemap output are correct
+1. To serve the site under a sub-path (a GitHub Pages project site such as `https://user.github.io/repo/`), set `site.base_path: /repo`, or put the path in `site.base_url` (`https://user.github.io/repo`) and leave `base_path` empty. Every root-relative URL the build writes (pages, navigation, styles, scripts, images, root-relative links in your Markdown, sitemap) then starts with `/repo`. In theme templates use `{% relative_url "/path/" %}` and `{% absolute_url "/path/" %}` instead of writing `/path/` by hand. `wg serve` serves the site at `http://127.0.0.1:8000/repo/`.
+1. Relative paths in `config.yaml` are relative to the folder that holds `config.yaml`, so `wg build --config path/to/site/config.yaml` works from any folder.
 2. Prefer the v1 nested keys above for new projects
 3. Keep pages and posts in separate collections once the site grows
 4. Keep `build.output_directory` inside the project. A full build empties that folder first, so the build refuses an empty value, the project root or any of its parents, your home folder, `/`, and any folder that overlaps an input (`source`, themes, assets, `.git`). A folder outside the project is only accepted with `wg build --force` (also `wg serve --build-first --force` and `wg watch --force`).

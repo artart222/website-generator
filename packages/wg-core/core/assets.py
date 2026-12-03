@@ -22,7 +22,9 @@ class OutputPreparer:
 
     def prepare(self) -> None:
         raw_output = self.ctx.config.get("build.output_directory")
-        project_root = Path.cwd().resolve()
+        project_root = Path(
+            getattr(self.ctx.config, "project_root", None) or Path.cwd()
+        ).resolve()
         check_output_directory(
             raw_output,
             project_root=project_root,
@@ -62,8 +64,12 @@ class AssetCopier:
         ctx.extension_manager.copy_extension_assets(output_dir)
 
         asset_dirs = list(ctx.config.get("build.asset_dirs", []))
-        if "./styles" not in asset_dirs:
-            asset_dirs.insert(0, "./styles")
+        project_root = Path(getattr(ctx.config, "project_root", None) or Path.cwd())
+        styles_dir = "./styles"
+        if project_root.resolve() != Path.cwd().resolve():
+            styles_dir = str(project_root / "styles")
+        if styles_dir not in asset_dirs:
+            asset_dirs.insert(0, styles_dir)
 
         for asset_dir_value in asset_dirs:
             asset_dir = Path(asset_dir_value)

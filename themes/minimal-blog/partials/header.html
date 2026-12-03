@@ -1,6 +1,6 @@
 <header class="site-header site-header--{{ theme_component_presets.header|default:'default' }}">
   <div class="site-header__inner">
-    <a href="/" class="site-brand">{{ site_name }}</a>
+    <a href="{% relative_url "/" %}" class="site-brand">{{ site_name }}</a>
     <nav class="site-nav" aria-label="Primary navigation">
       <ul class="site-nav__list">
         {% for item in navigation_items %}

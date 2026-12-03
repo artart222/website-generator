@@ -12,14 +12,14 @@
       <p class="ledger-brief__index">{{ forloop.counter|stringformat:"02d" }}</p>
       <h3 class="ledger-brief__title">
         {% if item.url %}
-        <a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.title }}</a>
+        <a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.title }}</a>
         {% else %}
         {{ item.title }}
         {% endif %}
       </h3>
       <p class="ledger-brief__text">{{ item.text }}</p>
       {% if item.url %}
-      <p class="ledger-brief__link"><a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.link_label|default:"View project" }}</a></p>
+      <p class="ledger-brief__link"><a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.link_label|default:"View project" }}</a></p>
       {% endif %}
     </article>
     {% endfor %}

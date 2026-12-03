@@ -11,14 +11,14 @@
       <p class="docs-feature__tag">{% if forloop.first %}Overview{% else %}Module {{ forloop.counter|stringformat:"02d" }}{% endif %}</p>
       <h3 class="docs-feature__title">
         {% if item.url %}
-        <a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.title }}</a>
+        <a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.title }}</a>
         {% else %}
         {{ item.title }}
         {% endif %}
       </h3>
       <p class="docs-feature__text">{{ item.text }}</p>
       {% if item.url %}
-      <p class="docs-feature__link"><a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.link_label|default:"Open entry" }}</a></p>
+      <p class="docs-feature__link"><a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.link_label|default:"Open entry" }}</a></p>
       {% endif %}
     </article>
     {% endfor %}

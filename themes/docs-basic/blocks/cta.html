@@ -7,6 +7,6 @@
     </div>
   </div>
   {% if block.content.action %}
-  <a href="{{ block.content.action.url }}" class="button docs-command__button">{{ block.content.action.label }}</a>
+  <a href="{% relative_url block.content.action.url %}" class="button docs-command__button">{{ block.content.action.label }}</a>
   {% endif %}
 </section>

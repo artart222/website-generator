@@ -8,7 +8,6 @@ from typing import Any
 import yaml
 from utils.fs_manager import FileSystemManager
 
-from .config_schema import AppConfig, build_app_config
 from .errors import ConfigError
 
 DEFAULT_SETTINGS: dict[str, Any] = {
@@ -17,6 +16,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "name": "Website Generator",
         "description": "",
         "base_url": "",
+        "base_path": "",
         "author": "",
         "navigation": [],
     },
@@ -92,10 +92,13 @@ class Config:
 
     Configuration uses a single nested schema (``site``, ``content``, ``theme``,
     ``build``, ``frontend``, ``runtime``, ``integrations``, ``experimental``).
-    There is exactly one canonical representation: the normalized ``settings``
-    mapping. :attr:`schema` is a typed, read-only projection of that mapping for
-    ergonomic, autocompletion-friendly access from the SSG core; it never holds
-    independent state.
+    There is exactly one representation: the normalized ``settings`` mapping,
+    read with :meth:`get` (``config.get("build.output_directory")``).
+
+    Relative paths in the file are relative to the config file's folder
+    (:attr:`project_root`). When the build runs from another working
+    directory they are anchored to that folder, so ``wg build --config
+    site/config.yaml`` works from anywhere.
 
     Loading fails loudly: a missing or malformed config raises
     :class:`core.errors.ConfigError` rather than silently falling back to
@@ -107,7 +110,8 @@ class Config:
         self.fs_manager = fs_manager or FileSystemManager()
         self.settings: dict[str, Any] = deepcopy(DEFAULT_SETTINGS)
         self.warnings: list[str] = []
-        self.schema: AppConfig = build_app_config(self.settings)
+        self.config_path: Path | None = None
+        self.project_root: Path = Path.cwd().resolve()
 
     # -- loading -----------------------------------------------------------
 
@@ -135,7 +139,10 @@ class Config:
         self.settings = self._deep_merge_dicts(
             deepcopy(DEFAULT_SETTINGS), normalized_settings
         )
-        self._rebuild_schema()
+        self.config_path = Path(filepath).resolve()
+        self.project_root = self.config_path.parent
+        if self.project_root != Path.cwd().resolve():
+            self._anchor_paths(self.project_root)
 
         self.logger.info(
             "Config loaded from '%s' with keys: %s",
@@ -162,15 +169,73 @@ class Config:
     def set(self, key: str, value: Any) -> None:
         """Set or update a top-level configuration setting."""
         self.settings[key] = value
-        self._rebuild_schema()
         self.logger.debug("Config setting updated: %s = %s", key, value)
 
     def get_keys(self) -> list[str]:
         """Return all top-level configuration keys."""
         return list(self.settings.keys())
 
-    def _rebuild_schema(self) -> None:
-        self.schema = build_app_config(self.settings)
+    def resolve_path(self, value: str | Path) -> Path:
+        """Resolve a project-relative path against :attr:`project_root`."""
+        path = Path(value)
+        return path if path.is_absolute() else self.project_root / path
+
+    # -- path anchoring ----------------------------------------------------
+
+    _PATH_KEYS = (
+        "content.source_directory",
+        "content.data_dir",
+        "theme.settings",
+        "theme.site_theme_dir",
+        "build.output_directory",
+        "runtime.catalog_snapshot.output_dir",
+        "experimental.export_data.output_dir",
+        "experimental.react.app_dir",
+        "experimental.tailwind.input",
+        "experimental.tailwind.output",
+        "experimental.tailwind.config",
+        "experimental.tailwind.binary",
+    )
+    _PATH_LIST_KEYS = ("build.asset_dirs", "build.template_dirs", "extensions.local_paths")
+
+    def _anchor_paths(self, root: Path) -> None:
+        """Make relative path settings absolute against ``root``."""
+
+        def anchor(value: Any) -> Any:
+            if isinstance(value, str) and value.strip() and not Path(value).is_absolute():
+                return str(root / value)
+            return value
+
+        def set_dotted(key: str, value: Any) -> None:
+            cursor: Any = self.settings
+            parts = key.split(".")
+            for part in parts[:-1]:
+                cursor = cursor.get(part)
+                if not isinstance(cursor, dict):
+                    return
+            if parts[-1] in cursor:
+                cursor[parts[-1]] = value
+
+        for key in self._PATH_KEYS:
+            set_dotted(key, anchor(self.get(key)))
+        for key in self._PATH_LIST_KEYS:
+            values = self.get(key)
+            if isinstance(values, list):
+                set_dotted(key, [anchor(item) for item in values])
+
+        collections = self.get("content.collections", {})
+        if isinstance(collections, dict):
+            for collection in collections.values():
+                if isinstance(collection, dict) and "path" in collection:
+                    collection["path"] = anchor(collection["path"])
+
+        targets = self.get("frontend.targets", [])
+        if isinstance(targets, list):
+            for target in targets:
+                if isinstance(target, dict):
+                    for field in ("app_dir", "source_dir"):
+                        if field in target:
+                            target[field] = anchor(target[field])
 
     # -- validation --------------------------------------------------------
 

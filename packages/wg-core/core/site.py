@@ -8,6 +8,7 @@ from slugify import slugify
 
 from .config import Config
 from .page import Page
+from .urls import base_path_from_config, with_base_path
 
 
 class Site:
@@ -83,7 +84,7 @@ class Site:
     def _resolve_navigation_url(self, raw_item: dict[str, Any]) -> str:
         url = raw_item.get("url")
         if url:
-            return str(url)
+            return with_base_path(url, base_path_from_config(self.config))
 
         collection_index = raw_item.get("collection_index")
         if collection_index:

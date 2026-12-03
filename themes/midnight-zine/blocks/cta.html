@@ -13,7 +13,7 @@
     </div>
     {% if block.content.action %}
     <div class="zine-cta__action">
-      <a href="{{ block.content.action.url }}" class="button">{{ block.content.action.label }}</a>
+      <a href="{% relative_url block.content.action.url %}" class="button">{{ block.content.action.label }}</a>
     </div>
     {% endif %}
   </div>

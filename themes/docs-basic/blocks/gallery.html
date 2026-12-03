@@ -3,7 +3,7 @@
   <div class="docs-grid docs-gallery__grid">
     {% for item in block.items %}
     <article class="docs-grid__item docs-gallery__item">
-      <img src="{{ item.image }}" alt="{{ item.alt|default:item.title }}">
+      <img src="{% relative_url item.image %}" alt="{{ item.alt|default:item.title }}">
       <p>{{ item.title }}</p>
     </article>
     {% endfor %}

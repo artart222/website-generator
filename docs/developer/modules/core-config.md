@@ -2,7 +2,7 @@
 
 ## Overview
 
-The `core/config.py` module defines the `Config` class, responsible for loading, validating, and providing access to project configuration settings. It uses a single nested v2 schema validated through `core/config_schema.py`.
+The `core/config.py` module defines the `Config` class, responsible for loading, validating, and providing access to project configuration settings. It uses a single nested v2 mapping (`config.settings`), read with dotted `config.get(...)`.
 
 The Config class uses YAML files for configuration, provides dotted-notation access to nested settings, and includes comprehensive defaults for all features.
 
@@ -11,7 +11,8 @@ The Config class uses YAML files for configuration, provides dotted-notation acc
 Configuration is loaded from `config.yaml` and merged with defaults. The class provides:
 
 - Dotted access: `config.get("site.name")`
-- Typed schema: `config.schema` (`AppConfig` dataclass tree)
+- Project root: `config.project_root` (the config file's folder); relative paths in the file are relative to it
+- `config.resolve_path(value)` resolves a project-relative path
 - Fail-loud loading: missing files and invalid YAML raise `ConfigError`
 
 ## Key Classes
@@ -23,20 +24,21 @@ Configuration management class.
 #### Attributes
 
 - `settings: dict[str, Any]` - Nested configuration dictionary (single source of truth)
-- `schema: AppConfig` - Typed, frozen view of settings
+- `config_path: Path | None` - The loaded file
+- `project_root: Path` - Folder of the config file (the working directory before `load`)
 - `fs_manager: FileSystemPort` - File system operations
 
 #### Key Methods
 
 - `__init__(fs_manager: FileSystemPort | None = None)` - Initializes with defaults
-- `load(filepath: str)` - Loads and validates YAML config
+- `load(filepath: str | Path)` - Loads YAML config; when the working directory is not the config folder, relative paths are anchored to the config folder
 - `get(key: str, default: Any = None) -> Any` - Dotted-notation access
 
 ## Configuration Structure
 
 Nested v2 sections:
 
-- `site`: Site metadata and navigation
+- `site`: Site metadata and navigation; `site.base_path` (e.g. `/repo`) serves the site under a sub-path, defaulting to the path of `site.base_url`
 - `content`: Collections, models, source directories
 - `theme`: Theme settings and overrides
 - `build`: Output, templates, engines, `strict`, `incremental`
@@ -61,5 +63,5 @@ from core.config import Config
 config = Config()
 config.load("config.yaml")
 print(config.get("site.name"))
-print(config.schema.build.output_directory)
+print(config.get("build.output_directory"))
 ```

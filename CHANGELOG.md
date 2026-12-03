@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `site.base_path` (e.g. `/repo`) for sites served under a sub-path such as a
+  GitHub Pages project site. It defaults to the path of `site.base_url`.
+  Page URLs, navigation, theme styles and scripts, images, root-relative
+  links in Markdown, the islands script, the runtime manifest URL and the
+  sitemap all carry the prefix. Themes get the `{% relative_url %}` and
+  `{% absolute_url %}` tags, and `wg serve` serves the site under the prefix.
+
+### Changed
+
+- Relative paths in `config.yaml` are relative to the config file's folder
+  (`Config.project_root`), so `wg build --config other/config.yaml` works from
+  any working directory.
+- Removed the unused typed `Config.schema` (`AppConfig`, `core/config_schema.py`);
+  read settings with `config.get("a.b")`.
+- ruff and mypy report zero findings; CI has a strict `lint` job for both.
+
 ### Fixed
 
 - `wg runtime mock` (the stdlib development server) now follows the real
@@ -21,10 +39,6 @@ All notable changes to this project are documented here. The format follows
   itself as a failure (`distribution marked as editable`). The audit now
   exports third-party packages with `pip freeze --exclude-editable` and
   audits that file. Locally: `python scripts/audit_dependencies.py`.
-
-### Changed
-
-- ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ## [0.3.0] - 2026-12-03
 

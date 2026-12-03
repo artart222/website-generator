@@ -7,14 +7,14 @@
     <article class="feature-card feature-card--{{ theme_component_presets.cards|default:'default' }}">
       <h3>
         {% if item.url %}
-        <a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.title }}</a>
+        <a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.title }}</a>
         {% else %}
         {{ item.title }}
         {% endif %}
       </h3>
       <p>{{ item.text }}</p>
       {% if item.url %}
-      <p><a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.link_label|default:"View project" }}</a></p>
+      <p><a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.link_label|default:"View project" }}</a></p>
       {% endif %}
     </article>
     {% endfor %}

@@ -3,7 +3,9 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from core.config import Config
+from core.routing import to_abs_url
 from core.site import Site
+from core.urls import base_path_from_config, with_base_path
 
 from .base_plugin import BasePlugin
 
@@ -30,6 +32,7 @@ class SitemapPlugin(BasePlugin):
         sitemap_entries = []
 
         base_url = str(config.get("site.base_url", "")).rstrip("/")
+        home_url = with_base_path("/", base_path_from_config(config))
 
         for page in site.get_pages():
             self.logger.debug(
@@ -37,7 +40,7 @@ class SitemapPlugin(BasePlugin):
             )
             url = page.get_abs_url() or page.get_root_rel_url()
             if base_url and url.startswith("/"):
-                url = f"{base_url}{url}"
+                url = to_abs_url(base_url, url)
 
             # <lastmod> is optional in the sitemap protocol. Only emit it when
             # the page carries a real date, so builds stay reproducible (no
@@ -50,7 +53,7 @@ class SitemapPlugin(BasePlugin):
                 lastmod = last_modified.isoformat()[:10]
             else:
                 lastmod = ""
-            if page.get_root_rel_url() == "/":
+            if page.get_root_rel_url() == home_url:
                 priority = "1.0"
             else:
                 priority = "0.8"

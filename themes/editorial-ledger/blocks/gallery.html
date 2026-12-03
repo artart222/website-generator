@@ -5,7 +5,7 @@
   <div class="gallery-grid">
     {% for item in block.items %}
     <figure class="gallery-card">
-      <img src="{{ item.image }}" alt="{{ item.alt|default:item.title }}">
+      <img src="{% relative_url item.image %}" alt="{{ item.alt|default:item.title }}">
       {% if item.title %}<figcaption>{{ item.title }}</figcaption>{% endif %}
     </figure>
     {% endfor %}

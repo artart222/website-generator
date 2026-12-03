@@ -8,7 +8,7 @@
         <div class="product-gallery__frame">
           {% if page_model.images %}
           <img
-            src="{{ page_model.images.0 }}"
+            src="{% relative_url page_model.images.0 %}"
             alt="{{ page_title }}"
             class="product-gallery__main-image"
             data-product-main-image
@@ -27,10 +27,10 @@
             type="button"
             class="product-gallery__thumb{% if forloop.first %} is-active{% endif %}"
             data-product-thumb
-            data-image-src="{{ image }}"
+            data-image-src="{% relative_url image %}"
             data-image-alt="{{ page_title }} view {{ forloop.counter|stringformat:'s' }}"
           >
-            <img src="{{ image }}" alt="{{ page_title }} view {{ forloop.counter|stringformat:'s' }}">
+            <img src="{% relative_url image %}" alt="{{ page_title }} view {{ forloop.counter|stringformat:'s' }}">
           </button>
           {% endfor %}
         </div>
@@ -131,12 +131,12 @@
           data-wg-product-title="{{ page_title|stringformat:'s' }}"
           data-wg-variant-selector="#product-variant"
           data-wg-quantity-selector="#product-quantity"
-          data-wg-success-url="/order-confirmed/"
-          data-wg-failure-url="/payment-not-completed/"
-          data-wg-status-url="/order-status/"
+          data-wg-success-url="{% relative_url "/order-confirmed/" %}"
+          data-wg-failure-url="{% relative_url "/payment-not-completed/" %}"
+          data-wg-status-url="{% relative_url "/order-status/" %}"
         >
           <button type="button" class="button button--purchase">Buy now</button>
-          <a class="product-buy-panel__status-link" href="/order-status/">Track an order</a>
+          <a class="product-buy-panel__status-link" href="{% relative_url "/order-status/" %}">Track an order</a>
           <p class="wg-commerce-checkout__feedback" data-checkout-feedback>Local mock checkout is ready.</p>
         </section>
 

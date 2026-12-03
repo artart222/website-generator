@@ -13,6 +13,7 @@ import logging
 from .build_context import BuildContext
 from .errors import BuildError
 from .page import Page
+from .urls import base_path_from_config, rewrite_root_relative_urls, with_base_path
 
 
 class PageContextBuilder:
@@ -38,6 +39,10 @@ class PageContextBuilder:
         if bootstrap_script and bootstrap_script not in scripts:
             scripts.append(bootstrap_script)
 
+        base_path = base_path_from_config(ctx.config)
+        stylesheets = [with_base_path(url, base_path) for url in stylesheets]
+        scripts = [with_base_path(url, base_path) for url in scripts]
+
         context = page.get_context(
             header=header,
             site=ctx.site,
@@ -50,6 +55,16 @@ class PageContextBuilder:
             runtime_context=runtime_context,
             extensions_context=extensions_context,
         )
+
+        context["site_base_path"] = base_path
+        context["site_base_url"] = str(ctx.config.get("site.base_url", "") or "")
+        context["page_image"] = with_base_path(context.get("page_image", ""), base_path)
+        if base_path and not page.is_generated:
+            # Author-written Markdown links such as "/assets/a.png" mean the
+            # site root, which is "/<base_path>/..." for a sub-path deploy.
+            context["content"] = rewrite_root_relative_urls(
+                str(context.get("content", "")), base_path
+            )
 
         # Render blocks against the single context, then attach the result.
         context["rendered_blocks"] = ctx.theme_manager.render_blocks(

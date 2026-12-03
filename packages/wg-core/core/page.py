@@ -12,6 +12,7 @@ from utils.fs_manager import FileSystemManager
 from .config import Config
 from .presentation import DEFAULT_SHARE_IMAGE, format_price_display, safe_image_url
 from .routing import build_output_path, to_abs_url, to_root_relative_url
+from .urls import base_path_from_config, with_base_path
 
 if TYPE_CHECKING:
     from .site import Site
@@ -179,7 +180,10 @@ class Page:
 
     def generate_root_rel_url(self) -> str:
         output_dir = Path(self.config.get("build.output_directory", "./output"))
-        self.root_rel_url = to_root_relative_url(self.output_path, output_dir)
+        self.root_rel_url = with_base_path(
+            to_root_relative_url(self.output_path, output_dir),
+            base_path_from_config(self.config),
+        )
         return self.root_rel_url
 
     def calculate_output_path(

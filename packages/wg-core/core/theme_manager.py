@@ -21,7 +21,10 @@ class ThemeManager:
         self.config = config
         self.fs_manager = fs_manager
         self.theme_name = str(self.config.get("theme.name", "minimal-blog"))
+        project_root = Path(getattr(config, "project_root", None) or Path.cwd())
         self.theme_dir = Path("themes") / self.theme_name
+        if project_root.resolve() != Path.cwd().resolve():
+            self.theme_dir = project_root / "themes" / self.theme_name
         if not self.theme_dir.exists():
             package_theme_dir = Path(__file__).resolve().parent.parent / "themes" / self.theme_name
             if package_theme_dir.exists():

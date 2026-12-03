@@ -14,6 +14,7 @@ from wg_contracts.ports import CatalogSourcePort
 
 from .catalog_source import HttpCatalogSource
 from .errors import IntegrationError
+from .urls import base_path_from_config, with_base_path
 
 
 def _default_catalog_source_factory(url: str) -> CatalogSourcePort:
@@ -210,7 +211,9 @@ class RuntimeManager:
                     public_manifest.get("targets", [])
                     or configured_targets
                 ),
-                "manifest_url": "/runtime/manifest.json"
+                "manifest_url": with_base_path(
+                    "/runtime/manifest.json", base_path_from_config(self.config)
+                )
                 if has_targets
                 else "",
             }

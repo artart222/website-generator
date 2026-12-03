@@ -16,7 +16,7 @@
   {% if block.content.actions %}
   <div class="notes-hero__actions">
     {% for action in block.content.actions %}
-    <a href="{{ action.url }}" class="button notes-hero__chip">{{ action.label }}</a>
+    <a href="{% relative_url action.url %}" class="button notes-hero__chip">{{ action.label }}</a>
     {% endfor %}
   </div>
   {% else %}

@@ -100,14 +100,13 @@ The current public config format is the nested v1 schema:
 
 1. Loading YAML
 2. Merging defaults into a single nested v2 schema
-3. Validating into typed `AppConfig` via `core/config_schema.py`
+3. Anchoring relative paths to the config file's folder (`config.project_root`)
 4. Raising `ConfigError` on missing files or invalid YAML (no silent fallback)
 
 Configuration access:
 
 1. Use dotted paths: `config.get("build.output_directory")`
-2. Or typed access: `config.schema.build.output_directory`
-3. Legacy flat keys and compat aliases are **not** supported in v2
+2. Legacy flat keys and compat aliases are **not** supported in v2
 
 ## Plugin hooks
 

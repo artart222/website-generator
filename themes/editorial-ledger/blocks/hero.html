@@ -19,7 +19,7 @@
       {% if block.content.actions %}
       <div class="block__actions ledger-hero__action-list">
         {% for action in block.content.actions %}
-        <a href="{{ action.url }}" class="button">{{ forloop.counter|stringformat:"02d" }} / {{ action.label }}</a>
+        <a href="{% relative_url action.url %}" class="button">{{ forloop.counter|stringformat:"02d" }} / {{ action.label }}</a>
         {% endfor %}
       </div>
       {% else %}

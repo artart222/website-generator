@@ -1,7 +1,9 @@
 from pathlib import Path
 
 from core.page import Page
+from core.routing import to_abs_url
 from core.site import Site
+from core.urls import base_path_from_config, with_base_path
 
 from .base_plugin import BasePlugin
 
@@ -54,9 +56,10 @@ class SpecialPagesPlugin(BasePlugin):
 
             # Handle home/index page
             if ptype in ["index", "home"]:
+                home_url = with_base_path("/", base_path_from_config(site.config))
                 page.set_output_path(output_dir / "index.html")
-                page.set_rel_url("/")
-                page.abs_url = f"{base_url}/" if base_url else "/"
+                page.set_rel_url(home_url)
+                page.abs_url = to_abs_url(base_url, home_url)
 
             # Handle blog index page
             # elif ptype == "blog-indexer":

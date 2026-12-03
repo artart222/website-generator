@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .config import Config
 from .routing import build_output_path, to_abs_url, to_root_relative_url
+from .urls import base_path_from_config, with_base_path
 
 
 @dataclass
@@ -25,12 +26,15 @@ class Router:
         self.config = config
         self.output_dir = Path(self.config.get("build.output_directory"))
         self.base_url = str(self.config.get("site.base_url", "")).rstrip("/")
+        self.base_path = base_path_from_config(self.config)
 
     def assign(self, page) -> Route:
         output_path = page.get_output_path() or self._build_output_path(page)
         page.set_output_path(output_path)
 
-        root_rel_url = to_root_relative_url(output_path, self.output_dir)
+        root_rel_url = with_base_path(
+            to_root_relative_url(output_path, self.output_dir), self.base_path
+        )
         abs_url = to_abs_url(self.base_url, root_rel_url)
 
         page.set_rel_url(root_rel_url)

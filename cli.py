@@ -15,6 +15,7 @@ from core.composition import build_project as compose_project
 from core.project import Project
 from core.starters import STARTER_NAMES, scaffold_starter
 from core.theme_manager import ThemeManager
+from core.urls import base_path_from_config
 from slugify import slugify
 from utils.fs_manager import FileSystemManager
 from wg_runtime.mock_server import serve_mock_runtime
@@ -28,10 +29,45 @@ def build_project(
     config = bootstrap(config_path)
     if not strict:
         config.settings["build"]["strict"] = False
-        config._rebuild_schema()
     project = compose_project(config, allow_output_outside_project=force)
     project.build()
     return project
+
+
+class BasePathRequestHandler(SimpleHTTPRequestHandler):
+    """Static file handler that serves the site under ``site.base_path``.
+
+    With ``base_path: /repo`` the built pages link to ``/repo/...`` (as on
+    GitHub Pages), so the local server maps ``/repo/x`` to ``output/x`` and
+    redirects ``/`` to ``/repo/``.
+    """
+
+    def __init__(self, *args, base_path: str = "", **kwargs) -> None:
+        self.base_path = base_path
+        super().__init__(*args, **kwargs)
+
+    def _strip_base_path(self) -> bool:
+        if not self.base_path:
+            return True
+        path = self.path
+        if path == self.base_path or path.startswith(self.base_path + "/"):
+            self.path = path[len(self.base_path) :] or "/"
+            return True
+        if path in ("", "/"):
+            self.send_response(302)
+            self.send_header("Location", self.base_path + "/")
+            self.end_headers()
+            return False
+        self.send_error(404, "Outside site.base_path")
+        return False
+
+    def do_GET(self) -> None:
+        if self._strip_base_path():
+            super().do_GET()
+
+    def do_HEAD(self) -> None:
+        if self._strip_base_path():
+            super().do_HEAD()
 
 
 def cmd_build(args: argparse.Namespace) -> int:
@@ -59,9 +95,14 @@ def cmd_serve(args: argparse.Namespace) -> int:
     if not output_dir.is_dir():
         raise NotADirectoryError(f"Output path is not a directory: {output_dir}")
     resolved_output = output_dir.resolve()
-    handler = partial(SimpleHTTPRequestHandler, directory=str(resolved_output))
+    base_path = base_path_from_config(config)
+    handler = partial(
+        BasePathRequestHandler, directory=str(resolved_output), base_path=base_path
+    )
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
-    logger.info("Serving %s at http://127.0.0.1:%s", resolved_output, args.port)
+    logger.info(
+        "Serving %s at http://127.0.0.1:%s%s/", resolved_output, args.port, base_path
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

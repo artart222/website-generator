@@ -17,6 +17,7 @@ class DjangoTemplateEngine(TemplateEngine):
             dirs=self.template_dirs,
             app_dirs=False,
             debug=False,
+            builtins=["engines.wg_template_tags"],
         )
 
     def render(self, template_name: str, context: dict) -> str:

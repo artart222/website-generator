@@ -9,7 +9,7 @@
     {% if block.content.actions %}
     <div class="docs-hero__actions">
       {% for action in block.content.actions %}
-      <a href="{{ action.url }}" class="button docs-hero__button"><span>{{ forloop.counter|stringformat:"02d" }}</span>{{ action.label }}</a>
+      <a href="{% relative_url action.url %}" class="button docs-hero__button"><span>{{ forloop.counter|stringformat:"02d" }}</span>{{ action.label }}</a>
       {% endfor %}
     </div>
     {% else %}

@@ -12,6 +12,8 @@ from pathlib import Path
 
 from slugify import slugify
 
+from .urls import absolute_url
+
 
 def build_output_path(
     output_dir: Path,
@@ -77,6 +79,9 @@ def to_root_relative_url(output_path: Path | None, output_dir: Path) -> str:
 
 
 def to_abs_url(base_url: str, root_rel_url: str) -> str:
-    """Join a (possibly empty) base URL with a root-relative URL."""
-    normalized_base = str(base_url).rstrip("/")
-    return f"{normalized_base}{root_rel_url}" if normalized_base else root_rel_url
+    """Join the site origin with a root-relative URL.
+
+    ``root_rel_url`` already carries the site's base path (see
+    :mod:`core.urls`), so only the scheme and host of ``base_url`` are used.
+    """
+    return absolute_url(base_url, root_rel_url)

@@ -7,7 +7,7 @@
     <p class="block__text">{{ block.content.text }}</p>
     {% endif %}
     {% if block.content.action %}
-    <a href="{{ block.content.action.url }}" class="button">{{ block.content.action.label }}</a>
+    <a href="{% relative_url block.content.action.url %}" class="button">{{ block.content.action.label }}</a>
     {% endif %}
   </div>
 </section>

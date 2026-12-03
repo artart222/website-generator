@@ -17,16 +17,6 @@ def test_config_initialization_uses_v2_defaults():
     assert config.get("build.template_engine") == "django"
 
 
-def test_typed_schema_mirrors_settings():
-    config = Config()
-
-    assert config.schema.version == 2
-    assert config.schema.site.name == "Website Generator"
-    assert config.schema.theme.name == "minimal-blog"
-    assert config.schema.build.template_engine == "django"
-    assert config.schema.experimental.export_data.enabled is False
-
-
 def test_dotted_get_returns_nested_values():
     config = Config()
     assert config.get("theme.site_theme_dir") == "./site-theme"

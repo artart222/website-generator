@@ -11,14 +11,14 @@
       <p class="notes-card__label">Note {{ forloop.counter|stringformat:"s" }}</p>
       <h3 class="notes-card__title">
         {% if item.url %}
-        <a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.title }}</a>
+        <a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.title }}</a>
         {% else %}
         {{ item.title }}
         {% endif %}
       </h3>
       <p class="notes-card__text">{{ item.text }}</p>
       {% if item.url %}
-      <p class="notes-card__link"><a href="{{ item.url }}" target="_blank" rel="noreferrer">{{ item.link_label|default:"Open note" }}</a></p>
+      <p class="notes-card__link"><a href="{% relative_url item.url %}" target="_blank" rel="noreferrer">{{ item.link_label|default:"Open note" }}</a></p>
       {% endif %}
     </article>
     {% endfor %}

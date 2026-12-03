@@ -12,6 +12,7 @@ from typing import Any
 from utils.fs_manager import FileSystemManager
 
 from .output_guard import check_subdirectory
+from .urls import base_path_from_config
 
 FrontendTargetBuilder = Callable[..., dict[str, Any]]
 
@@ -49,6 +50,7 @@ def build_static_islands_bundle(
 
     bootstrap_js_path = asset_dir / "wg-islands.js"
     bootstrap_script = """(function () {
+  var WG_BASE_PATH = __WG_BASE_PATH__;
   var runtimeConfigPromise = null;
 
   function toProps(element) {
@@ -83,7 +85,7 @@ def build_static_islands_bundle(
 
   function getRuntimeConfig() {
     if (!runtimeConfigPromise) {
-      runtimeConfigPromise = fetch('/runtime/public-config.json', {
+      runtimeConfigPromise = fetch(WG_BASE_PATH + '/runtime/public-config.json', {
         credentials: 'same-origin'
       }).then(function (response) {
         if (!response.ok) {
@@ -289,9 +291,9 @@ def build_static_islands_bundle(
       };
 
       var payload = {
-        success_url: resolveUrl(element.dataset.wgSuccessUrl || '/order-confirmed/'),
-        failure_url: resolveUrl(element.dataset.wgFailureUrl || '/payment-not-completed/'),
-        status_url: resolveUrl(element.dataset.wgStatusUrl || '/order-status/'),
+        success_url: resolveUrl(element.dataset.wgSuccessUrl || WG_BASE_PATH + '/order-confirmed/'),
+        failure_url: resolveUrl(element.dataset.wgFailureUrl || WG_BASE_PATH + '/payment-not-completed/'),
+        status_url: resolveUrl(element.dataset.wgStatusUrl || WG_BASE_PATH + '/order-status/'),
         lines: [lineItem]
       };
 
@@ -449,6 +451,9 @@ def build_static_islands_bundle(
     document.querySelectorAll('[data-wg-island]').forEach(mountIsland);
   });
 })();"""
+    bootstrap_script = bootstrap_script.replace(
+        "__WG_BASE_PATH__", json.dumps(base_path_from_config(config))
+    )
     fs_manager.write_file(bootstrap_js_path, bootstrap_script)
 
     return {

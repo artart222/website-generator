@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from datetime import date
+from datetime import date, datetime
 
 from xml.sax.saxutils import escape
 
@@ -40,11 +40,17 @@ class SitemapPlugin(BasePlugin):
             if base_url and url.startswith("/"):
                 url = f"{base_url}{url}"
 
+            # <lastmod> is optional in the sitemap protocol. Only emit it when
+            # the page carries a real date, so builds stay reproducible (no
+            # dependency on the day the build runs).
             page_date = getattr(page, "date", None)
+            last_modified = getattr(page, "last_modified", None)
             if page_date:
                 lastmod = str(page_date)[:10]
+            elif isinstance(last_modified, (date, datetime)):
+                lastmod = last_modified.isoformat()[:10]
             else:
-                lastmod = getattr(page, "last_modified", date.today()).isoformat()
+                lastmod = ""
             if page.get_root_rel_url() == "/":
                 priority = "1.0"
             else:
@@ -53,16 +59,16 @@ class SitemapPlugin(BasePlugin):
             # Escape URL for XML safety
             url_escaped = escape(url)
 
+            lastmod_line = f"\n    <lastmod>{lastmod}</lastmod>" if lastmod else ""
             sitemap_entries.append(f"""
   <url>
-    <loc>{url_escaped}</loc>
-    <lastmod>{lastmod}</lastmod>
+    <loc>{url_escaped}</loc>{lastmod_line}
     <priority>{priority}</priority>
   </url>""")
 
         sitemap_content = "<?xml version='1.0' encoding='UTF-8'?>\n"
         sitemap_content += (
-            '<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         )
         sitemap_content += "\n".join(sitemap_entries)
         sitemap_content += "\n</urlset>"

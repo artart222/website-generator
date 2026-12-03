@@ -204,6 +204,8 @@ summary: Static product page.
 
         config = Config()
         config.settings["plugins"] = ["CollectionIndexerPlugin"]
+        # Prices and "Buy now" on the index are commerce UI (Phase 1.3).
+        config.settings["extensions"]["enabled"] = ["wg-commerce"]
         config.settings["build"]["output_directory"] = str(temp_path / "output")
         config.settings["content"]["collections"] = {
             "shop": {

@@ -44,6 +44,13 @@ All notable changes to this project are documented here. The format follows
   fall back to the theme's `document` layout with one warning per missing
   layout; a theme without `layouts/document.html` fails with a clear
   `TemplateError`. Unknown block types are skipped with a warning.
+- HTML built in Python (collection index, legacy blog index, navigation
+  header) escapes titles, summaries, URLs and metadata, so a title such as
+  `<script>` in front matter no longer injects markup.
+- The collection index shows "Buy now", prices and availability only when
+  the `wg-commerce` extension is enabled, and "Buy now" only for product
+  pages; blog and docs indexes no longer show it.
+- The minimal-blog footer no longer prints raw Markdown backticks.
 
 ## [0.3.0] - 2026-12-03
 

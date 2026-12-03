@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from html import escape
 from pathlib import Path
 
 from core.config import Config
@@ -8,6 +9,18 @@ from core.site import Site
 from utils.fs_manager import FileSystemManager
 
 from .base_plugin import BasePlugin
+
+COMMERCE_EXTENSION = "wg-commerce"
+
+
+def is_commerce_enabled(config: Config) -> bool:
+    """True when the commerce extension is enabled for this site."""
+    enabled = config.get("extensions.enabled", []) or []
+    return isinstance(enabled, list) and COMMERCE_EXTENSION in enabled
+
+
+def is_product_page(page: Page) -> bool:
+    return page.model_name == "product" or page.page_type == "product"
 
 
 class CollectionIndexerPlugin(BasePlugin):
@@ -56,8 +69,9 @@ class CollectionIndexerPlugin(BasePlugin):
             ]
             collection_pages.sort(key=lambda page: page.date or "", reverse=True)
 
+            commerce_enabled = is_commerce_enabled(config)
             list_items = "\n".join(
-                self._render_collection_item(p)
+                self._render_collection_item(p, commerce_enabled=commerce_enabled)
                 for p in collection_pages
             )
             html_list = f"<ul class='collection-index__list'>{list_items}</ul>"
@@ -92,21 +106,29 @@ class CollectionIndexerPlugin(BasePlugin):
 
             site.add_page(index_page)
 
-    def _render_collection_item(self, page: Page) -> str:
-        summary_html = f"<p>{page.summary}</p>" if page.summary else ""
-        meta_html = self._render_collection_meta(page)
-        details_url = page.get_root_rel_url()
+    def _render_collection_item(self, page: Page, *, commerce_enabled: bool = False) -> str:
+        # Every interpolated value is escaped: titles, summaries and metadata
+        # come from content files and must not inject markup.
+        summary_html = f"<p>{escape(page.summary)}</p>" if page.summary else ""
+        meta_html = self._render_collection_meta(page) if commerce_enabled else ""
+        details_url = escape(page.get_root_rel_url())
+        buy_html = ""
+        if commerce_enabled and is_product_page(page):
+            buy_html = (
+                "<a class='collection-index__action collection-index__action--secondary' "
+                f"href='{details_url}#purchase-panel'>Buy now</a>"
+            )
         actions_html = (
             "<div class='collection-index__actions'>"
             f"<a class='collection-index__action' href='{details_url}'>View details</a>"
-            f"<a class='collection-index__action collection-index__action--secondary' href='{details_url}#purchase-panel'>Buy now</a>"
+            f"{buy_html}"
             "</div>"
         )
 
         return (
             "<li class='collection-index__item'>"
             "<article>"
-            f"<a href='{details_url}'>{page.title}</a>"
+            f"<a href='{details_url}'>{escape(page.title)}</a>"
             f"{summary_html}"
             f"{meta_html}"
             f"{actions_html}"
@@ -124,13 +146,15 @@ class CollectionIndexerPlugin(BasePlugin):
         if price_text:
             currency_label = f"{currency} " if currency else ""
             meta_parts.append(
-                f"<span class='collection-index__price'>{currency_label}{price_text}</span>"
+                "<span class='collection-index__price'>"
+                f"{escape(currency_label + price_text)}</span>"
             )
 
         if availability:
             availability_label = availability.replace("_", " ")
             meta_parts.append(
-                f"<span class='collection-index__availability'>{availability_label}</span>"
+                "<span class='collection-index__availability'>"
+                f"{escape(availability_label)}</span>"
             )
 
         if not meta_parts:

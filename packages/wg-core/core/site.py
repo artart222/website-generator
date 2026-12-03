@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
+from html import escape
 from typing import Any
 
 from slugify import slugify
@@ -76,7 +77,7 @@ class Site:
 
         self.navigation_items = navigation_items
         self.header = "\n".join(
-            f"<li><a href='{item['url']}'>{item['title']}</a></li>"
+            f"<li><a href='{escape(item['url'])}'>{escape(item['title'])}</a></li>"
             for item in self.navigation_items
         )
         return navigation_items
@@ -115,7 +116,7 @@ class Site:
                 return self.header
 
         return "\n".join(
-            f"<li><a href='{item['url']}'>{item['title']}</a></li>"
+            f"<li><a href='{escape(item['url'])}'>{escape(item['title'])}</a></li>"
             for item in self.navigation_items
         )
 

@@ -75,6 +75,12 @@ site-theme/templates/layouts/document.html
 - Use `page_title`, `page_description`, and `page_url` from the generated page context
 - Add theme-specific template blocks for optional sections such as `hero`, `sidebar`, or `footer`
 
+### Escaping
+
+Django autoescaping is on for every theme template. Keep it: use `|safe` only for HTML the site author wrote on purpose (`content`, `rendered_blocks`, a rich-text block's `html`). Titles, summaries, navigation labels, product metadata and other front-matter values are plain text and are escaped, both in templates and in the HTML that plugins such as the collection indexer generate.
+
+Commerce UI belongs behind the commerce extension: the collection index shows prices and a "Buy now" link only when `wg-commerce` is enabled and only for product pages.
+
 ## Assets and static files
 
 Theme `assets/` are copied into the final build output.

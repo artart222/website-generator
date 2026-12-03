@@ -1,3 +1,4 @@
+from html import escape
 from pathlib import Path
 
 from core.config import Config
@@ -42,7 +43,8 @@ class BlogIndexerPlugin(BasePlugin):
 
         # Build simple HTML list
         list_items = "\n".join(
-            f"<li><article><a href='{p.get_root_rel_url()}'>{p.title}</a></article></li>"
+            f"<li><article><a href='{escape(p.get_root_rel_url())}'>"
+            f"{escape(p.title)}</a></article></li>"
             for p in blog_pages
         )
         html_list = f"<ul>{list_items}</ul>"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from core import discovery as discovery_module
 from core.runtime_manager import RuntimeManager
@@ -26,8 +27,9 @@ def test_runtime_manifest_is_written_once_per_build(tmp_path, monkeypatch):
     monkeypatch.chdir(root)
     build_site(root)
 
-    assert sum(p.endswith("runtime/manifest.json") for p in writes) == 1
-    assert sum(p.endswith("runtime/public-config.json") for p in writes) == 1
+    written = [Path(p).as_posix() for p in writes]
+    assert sum(p.endswith("runtime/manifest.json") for p in written) == 1
+    assert sum(p.endswith("runtime/public-config.json") for p in written) == 1
     manifest = json.loads((root / "output/runtime/manifest.json").read_text(encoding="utf-8"))
     assert isinstance(manifest, dict)
 

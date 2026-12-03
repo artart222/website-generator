@@ -7,7 +7,6 @@ import urllib.error
 import urllib.request
 from functools import partial
 from http.server import ThreadingHTTPServer
-from pathlib import Path
 
 import pytest
 from core.config import Config
@@ -166,4 +165,9 @@ def test_config_paths_resolve_against_project_root(tmp_path):
     config = Config()
     config.load(config_file)
     assert config.resolve_path("source") == tmp_path.resolve() / "source"
-    assert config.resolve_path(Path("/abs")) == Path("/abs")
+    # A real absolute path (tmp_path), not POSIX-only "/abs": on Windows
+    # Path("/abs") has no drive, so is_absolute() is False and join()
+    # would produce "C:/abs".
+    absolute = (tmp_path / "abs").resolve()
+    assert config.resolve_path(absolute) == absolute
+    assert config.resolve_path(str(absolute)) == absolute

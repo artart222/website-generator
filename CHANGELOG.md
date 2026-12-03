@@ -89,6 +89,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute
+  path in `resolve_path` is now asserted with `tmp_path`, and write counts
+  compare paths via `Path.as_posix()`.
 - Persian sites display `IRR` prices in rial (`۳٬۲۹۰٬۰۰۰ ریال`) by
   default; Toman is only shown when `site.currency_display: toman`.
 

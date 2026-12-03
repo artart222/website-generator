@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from .build_cache import compute_build_signature
 from .build_context import BuildContext
 from .errors import BuildError, TemplateError
 from .feeds import feed_links
@@ -216,15 +217,21 @@ class PageRenderer:
         header = ctx.site.populate_header()
 
         cache = ctx.build_cache if ctx.incremental else None
+        site_fingerprint = ""
         if cache is not None:
             cache.load()
+            site_fingerprint = self._site_fingerprint(header, navigation_items)
 
         for page in ctx.site.pages:
             output_path = page.get_output_path()
             if output_path is None:
                 raise BuildError(f"No output path assigned for page '{page.title}'")
 
-            if cache is not None and self._skip_unchanged(page, output_path, cache):
+            if cache is not None:
+                cache.record_output(output_path)
+            if cache is not None and self._skip_unchanged(
+                page, output_path, cache, site_fingerprint
+            ):
                 self.logger.debug("Skipping unchanged page: %s", page.source_filepath)
                 continue
 
@@ -253,16 +260,43 @@ class PageRenderer:
                 page=page,
             )
 
-        if cache is not None:
-            cache.save()
+    def _site_fingerprint(self, header: str, navigation_items: list[dict]) -> str:
+        """Hash of what every page may show about the others (nav, listings)."""
+        pages = sorted(
+            (
+                str(p.get_root_rel_url()),
+                str(p.title),
+                str(p.date),
+                str(p.summary),
+                list(p.tags),
+                list(p.categories),
+                str(p.page_type),
+            )
+            for p in self.ctx.site.pages
+        )
+        return compute_build_signature(
+            {"header": header, "navigation": navigation_items, "pages": pages}
+        )
 
-    def _skip_unchanged(self, page, output_path, cache) -> bool:
+    def _skip_unchanged(self, page, output_path, cache, site_fingerprint: str = "") -> bool:
         """Return True (and record the hash) when a page can be reused as-is."""
         key = str(output_path)
         page_hash = cache.page_hash(
             raw_content=page.raw_content,
             metadata=page.metadata,
             layout=page.layout,
+            extra={
+                "content": page.processed_content,
+                "model": page.model_data,
+                "model_name": page.model_name,
+                "blocks": page.blocks,
+                "url": page.get_root_rel_url(),
+                "abs_url": page.get_abs_url(),
+                "collection": page.collection,
+                "taxonomy_links": page.taxonomy_links,
+                "pagination": page.pagination.as_context() if page.pagination else None,
+                "site": site_fingerprint,
+            },
         )
         cache.record(key, page_hash)
         return cache.is_unchanged(key, page_hash) and output_path.exists()  # type: ignore[no-any-return]  # cache API is untyped

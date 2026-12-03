@@ -82,6 +82,7 @@ class JsonExporter:
                 json_output_path,
                 json.dumps(page_payload, ensure_ascii=False, indent=2, sort_keys=True),
             )
+            self._record_output(json_output_path)
 
             try:
                 data_rel_dir = data_dir.relative_to(output_dir)
@@ -107,6 +108,12 @@ class JsonExporter:
             site_index_path,
             json.dumps(site_payload, ensure_ascii=False, indent=2, sort_keys=True),
         )
+        self._record_output(site_index_path)
+
+    def _record_output(self, path: Path) -> None:
+        cache = self.ctx.build_cache if self.ctx.incremental else None
+        if cache is not None:
+            cache.record_output(path)
 
     def _make_json_safe(self, value):
         if isinstance(value, dict):

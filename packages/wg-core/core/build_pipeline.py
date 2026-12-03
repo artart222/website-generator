@@ -67,6 +67,7 @@ class BuildPipeline:
             BuildStep("build_tailwind", self._build_tailwind),
             BuildStep("copy_assets", self.asset_copier.copy),
             BuildStep("after_build_hooks", self._after_build_hooks),
+            BuildStep("finalize_build_cache", self._finalize_build_cache),
         ]
 
     def run(self) -> None:
@@ -121,6 +122,14 @@ class BuildPipeline:
 
     # -- work steps --------------------------------------------------------
 
+    def _finalize_build_cache(self) -> None:
+        """Incremental builds: delete outputs no longer produced, save the manifest."""
+        cache = self.ctx.build_cache if self.ctx.incremental else None
+        if cache is None:
+            return
+        cache.remove_orphans()
+        cache.save()
+
     def _fetch_runtime_catalog(self) -> None:
         ctx = self.ctx
         snapshot_data, output_path = ctx.runtime_manager.fetch_catalog_snapshot()
@@ -157,7 +166,9 @@ class BuildPipeline:
         if not data_dir_value:
             return
 
-        data_dir = Path(data_dir_value)
+        # Resolved: list_files returns absolute paths, and relative_to() below
+        # needs both sides absolute (a relative data_dir used to crash).
+        data_dir = Path(data_dir_value).resolve()
         if not data_dir.exists():
             self.logger.info("Data directory does not exist: %s", data_dir)
             return

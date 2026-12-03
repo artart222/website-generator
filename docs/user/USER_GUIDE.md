@@ -198,6 +198,26 @@ With that setup:
 2. The blog landing page renders to `output/blog/index.html`
 3. A page with `type: index` becomes the site homepage at `output/index.html`
 
+## Incremental Builds
+
+Set `build.incremental: true` to keep the output folder between builds and
+re-render only what changed. The build stores its manifest in
+`output/.wg-build-cache.json`.
+
+- Editing the body of a page re-renders that page only.
+- Adding, removing or renaming a page, or changing a title, date, summary,
+  tag or category, re-renders every page (navigation and listings may show
+  it).
+- Changing `config.yaml`, the theme settings, any template, partial or
+  block, a translation catalog (`locales/`), a site data file, or upgrading
+  wg re-renders everything.
+- Pages and `data/` JSON files that the build no longer produces (a deleted
+  post, a changed slug) are deleted from the output folder, and empty
+  folders are removed. Nothing outside the output folder is ever touched.
+
+Assets are copied on every build; a deleted asset file stays in the output
+folder until the next full build (`build.incremental: false`).
+
 ## Pagination, Tags, Categories and Feeds
 
 - **Pagination.** A collection index shows 10 entries per page:

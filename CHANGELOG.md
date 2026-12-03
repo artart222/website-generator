@@ -85,6 +85,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Incremental builds (`build.incremental`) are correct: template, partial,
+  block, translation, theme settings, data file and config changes
+  re-render pages; adding or renaming a page refreshes listings; HTML and
+  `data/` JSON outputs of deleted or renamed pages are removed (manifest
+  version 2 lists every output).
+- Site data files in a relative `content.data_dir` failed to load
+  (`relative_to` on an absolute path).
 - The Markdown processor no longer carries front matter from one page into
   the next page when it is reused.
 - `wg runtime mock` (the stdlib development server) now follows the real

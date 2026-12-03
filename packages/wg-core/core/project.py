@@ -9,7 +9,12 @@ from engines.factory import create_template_engine
 from utils.fs_manager import FileSystemManager
 from wg_contracts.ports import FileSystemPort
 
-from .build_cache import BuildCache, compute_build_signature
+from .build_cache import (
+    TEMPLATE_SUFFIXES,
+    BuildCache,
+    compute_build_signature,
+    hash_files,
+)
 from .build_context import BuildContext
 from .build_pipeline import BuildPipeline
 from .config import Config
@@ -84,7 +89,9 @@ class Project:
         )
 
         self.incremental: bool = bool(config.get("build.incremental", False))
-        build_cache = self._create_build_cache() if self.incremental else None
+        build_cache = (
+            self._create_build_cache(deduped_template_dirs) if self.incremental else None
+        )
 
         self.context = BuildContext(
             config=self.config,
@@ -105,16 +112,24 @@ class Project:
         )
         self.pipeline = BuildPipeline(self.context)
 
-    def _create_build_cache(self) -> BuildCache:
+    def _create_build_cache(self, template_dirs: list[str]) -> BuildCache:
         from pathlib import Path
 
+        from .i18n import CORE_LOCALES_DIR, project_locale_dir
+
         output_dir = Path(self.config.get("build.output_directory"))
+        theme_settings = self.config.get("theme.settings", "")
+        data_dir = self.config.get("content.data_dir", "")
         signature = compute_build_signature(
             {
+                "wg_version": _wg_version(),
+                "config": self.config.settings,
                 "theme_tokens": self.theme_manager.get_resolved_tokens(),
-                "site": self.config.get("site", {}),
-                "template_engine": self.config.get("build.template_engine"),
-                "plugins": self.config.get("plugins", []),
+                "theme_presets": self.theme_manager.get_component_presets(),
+                "theme_settings_file": hash_files([theme_settings] if theme_settings else []),
+                "templates": hash_files([Path(d) for d in template_dirs], TEMPLATE_SUFFIXES),
+                "locales": hash_files([CORE_LOCALES_DIR, project_locale_dir(self.config)]),
+                "data": hash_files([data_dir] if data_dir else []),
             }
         )
         return BuildCache(output_dir, signature)
@@ -154,3 +169,12 @@ class Project:
 
     def _assign_routes(self) -> None:
         self.pipeline._assign_routes()
+
+
+def _wg_version() -> str:
+    try:
+        from importlib.metadata import version
+
+        return version("wg-core")
+    except Exception:  # noqa: BLE001 - not installed (source checkout)
+        return "dev"

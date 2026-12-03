@@ -117,3 +117,5 @@ files = ["packages/wg-themes/wg_themes", "packages/wg-core/core", "packages/wg-r
 "packages/wg-runtime/wg_runtime/runtime/admin.py" = ["RUF012"]
 "packages/wg-runtime/wg_runtime/runtime/models.py" = ["RUF012"]
 "packages/wg-runtime/wg_runtime/runtime/migrations/*.py" = ["RUF012"]
+"packages/wg-studio/wg_studio/models.py" = ["RUF012"]
+"packages/wg-studio/wg_studio/migrations/*.py" = ["RUF012"]

@@ -10,8 +10,14 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+msgid "%(seconds)s seconds"
+msgstr "%(seconds)s ثانیه"
+
 msgid "A file with this address already exists. Choose another slug."
 msgstr "فایلی با این نشانی از قبل وجود دارد. نامک دیگری انتخاب کنید."
+
+msgid "A run is in progress. See its log."
+msgstr "یک اجرا در جریان است. گزارش آن را ببینید."
 
 msgid "Add a variant"
 msgstr "افزودن گونه"
@@ -19,8 +25,23 @@ msgstr "افزودن گونه"
 msgid "All"
 msgstr "همه"
 
+msgid "Another build or publish is still running. Wait for it to finish."
+msgstr "یک بیلد یا انتشار دیگر هنوز در جریان است. صبر کنید تا تمام شود."
+
 msgid "Available to sell"
 msgstr "موجودی قابل فروش"
+
+msgid "Build"
+msgstr "بیلد"
+
+msgid "Build and publish"
+msgstr "بیلد و انتشار"
+
+msgid "Build now"
+msgstr "همین حالا بیلد کن"
+
+msgid "Builds the whole site from your pages, posts, products and theme into the output folder, like wg build."
+msgstr "کل سایت را از صفحه‌ها، مطالب، محصولات و قالب شما در پوشهٔ خروجی می‌سازد، مثل wg build."
 
 msgid "By"
 msgstr "توسط"
@@ -88,6 +109,9 @@ msgstr "پیش‌نویس (منتشر نمی‌شود)"
 msgid "Every product needs at least one variant with a price and stock to be sold."
 msgstr "هر محصول برای فروش دست‌کم یک گونه با قیمت و موجودی لازم دارد."
 
+msgid "Failed"
+msgstr "ناموفق"
+
 msgid "File"
 msgstr "فایل"
 
@@ -118,6 +142,9 @@ msgstr "IRR برای ریال، IRT برای تومان، یا کد ISO دیگر
 msgid "In the currency's unit: IRR prices are in rial."
 msgstr "به واحد همان پول: قیمت‌های IRR به ریال است."
 
+msgid "It failed. The last lines of the log below say why; fix the problem and try again."
+msgstr "ناموفق بود. خط‌های آخر گزارش زیر دلیلش را می‌گویند؛ مشکل را برطرف کنید و دوباره تلاش کنید."
+
 msgid "Item"
 msgstr "کالا"
 
@@ -132,6 +159,9 @@ msgstr "چپ به راست"
 
 msgid "Like 2026-12-04."
 msgstr "مثل 2026-12-04 (میلادی)."
+
+msgid "Log"
+msgstr "گزارش"
 
 msgid "Mark as sent"
 msgstr "ثبت ارسال"
@@ -165,6 +195,9 @@ msgstr "هنوز وضعیت تغییری نکرده است."
 
 msgid "Note (optional)"
 msgstr "یادداشت (اختیاری)"
+
+msgid "Nothing has been built from the studio yet."
+msgstr "هنوز چیزی از استودیو بیلد نشده است."
 
 msgid "Nothing here yet."
 msgstr "هنوز چیزی اینجا نیست."
@@ -229,6 +262,9 @@ msgstr "محصولات"
 msgid "Products live in the shop database. Build the site to update the shop pages."
 msgstr "محصولات در پایگاه دادهٔ فروشگاه نگه داشته می‌شوند. برای به‌روز شدن صفحه‌های فروشگاه سایت را بیلد کنید."
 
+msgid "Publish"
+msgstr "انتشار"
+
 msgid "Published"
 msgstr "منتشرشده"
 
@@ -238,6 +274,9 @@ msgstr "منتشرشده (قابل خرید)"
 msgid "Published (shown in the shop)"
 msgstr "منتشرشده (در فروشگاه نمایش داده می‌شود)"
 
+msgid "Published."
+msgstr "منتشر شد."
+
 msgid "Quantity"
 msgstr "تعداد"
 
@@ -246,6 +285,9 @@ msgstr "دلیل"
 
 msgid "Reason (kept in the stock history)"
 msgstr "دلیل (در تاریخچهٔ موجودی می‌ماند)"
+
+msgid "Recent runs"
+msgstr "اجراهای اخیر"
 
 msgid "Reference"
 msgstr "شمارهٔ پیگیری"
@@ -264,6 +306,12 @@ msgstr "ریال"
 
 msgid "Right to left"
 msgstr "راست به چپ"
+
+msgid "Run"
+msgstr "اجرا"
+
+msgid "Running"
+msgstr "در حال اجرا"
 
 msgid "SKU (stock code)"
 msgstr "SKU (کد کالا)"
@@ -343,6 +391,9 @@ msgstr "استودیو"
 msgid "Subtotal"
 msgstr "جمع جزء"
 
+msgid "Succeeded"
+msgstr "موفق"
+
 msgid "Summary"
 msgstr "خلاصه"
 
@@ -372,6 +423,9 @@ msgstr "ارسال سفارش ثبت شد."
 
 msgid "The price cannot be negative."
 msgstr "قیمت نمی‌تواند منفی باشد."
+
+msgid "The site was built. You can publish it now."
+msgstr "سایت ساخته شد. اکنون می‌توانید آن را منتشر کنید."
 
 msgid "The site's config.yaml could not be read. Fix it in a text editor, then reload this page."
 msgstr "فایل config.yaml سایت خوانده نشد. آن را در یک ویرایشگر متن درست کنید و این صفحه را دوباره باز کنید."
@@ -405,6 +459,9 @@ msgstr "این کار در وضعیت فعلی سفارش ممکن نیست."
 
 msgid "This order was not paid by card-to-card, so it cannot be confirmed here."
 msgstr "پرداخت این سفارش کارت‌به‌کارت نیست، پس اینجا نمی‌توان آن را تأیید کرد."
+
+msgid "This page refreshes itself until the run ends."
+msgstr "این صفحه تا پایان اجرا خودش به‌روز می‌شود."
 
 msgid "This site has no collection folders in config.yaml."
 msgstr "این سایت در config.yaml هیچ پوشهٔ مجموعه‌ای ندارد."
@@ -447,6 +504,9 @@ msgstr "گونه ذخیره شد."
 
 msgid "Variants"
 msgstr "گونه‌ها"
+
+msgid "Waiting"
+msgstr "در انتظار"
 
 msgid "Waiting for payment"
 msgstr "در انتظار پرداخت"

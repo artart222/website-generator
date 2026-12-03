@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views
+from . import run_views, views
 from .nav import shop_enabled
 
 app_name = "wg_studio"
@@ -16,6 +16,9 @@ urlpatterns = [
     path("content/new/", views.content_new, name="content_new"),
     path("content/edit/", views.content_edit, name="content_edit"),
     path("theme/", views.theme_settings, name="theme"),
+    path("build/", run_views.build_page, name="build"),
+    path("build/start/", run_views.build_start, name="build_start"),
+    path("runs/<int:pk>/", run_views.run_detail, name="run"),
 ]
 
 if shop_enabled():

@@ -752,3 +752,79 @@ def test_eject_theme_file_refuses_paths_outside_the_theme(tmp_path):
 
     with pytest.raises(ValueError):
         eject_theme_file(tmp_path / "theme", tmp_path / "site-theme", "../secret")
+
+
+# -- 3.6: build button ---------------------------------------------------------
+
+
+@pytest.fixture
+def sync_runs(monkeypatch):
+    from wg_studio import jobs
+
+    monkeypatch.setattr(jobs, "start_in_background", lambda work: work())
+
+
+@pytest.mark.django_db
+def test_build_button_runs_the_pipeline_and_keeps_a_log(site_dir, owner_client, sync_runs):
+    from wg_studio.models import StudioRun
+
+    assert owner_client.get("/studio/build/start/").status_code == 405
+    response = owner_client.post("/studio/build/start/")
+    run = StudioRun.objects.get()
+    assert response["Location"] == f"/studio/runs/{run.pk}/"
+    assert run.status == StudioRun.STATUS_SUCCEEDED, run.log
+    assert "Building the site" in run.log and "Built" in run.log
+    assert (site_dir / "output" / "index.html").is_file()
+    html = owner_client.get(f"/studio/runs/{run.pk}/").content.decode()
+    assert "موفق" in html and 'http-equiv="refresh"' not in html
+    assert "بیلد #" in owner_client.get("/studio/build/").content.decode()
+
+
+@pytest.mark.django_db
+def test_a_failed_build_says_so_with_the_reason(site_dir, owner_client, sync_runs):
+    from wg_studio.models import StudioRun
+
+    (site_dir / "source" / "broken.md").write_text("---\n- not: a mapping\n---\n", encoding="utf-8")
+    owner_client.post("/studio/build/start/")
+    run = StudioRun.objects.get()
+    assert run.status == StudioRun.STATUS_FAILED
+    assert "ERROR" in run.log
+    html = owner_client.get(f"/studio/runs/{run.pk}/").content.decode()
+    assert "ناموفق" in html and 'role="alert"' in html
+
+
+@pytest.mark.django_db
+def test_only_one_run_at_a_time_and_stale_runs_expire(site_dir, owner_client):
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from wg_studio.models import StudioRun
+
+    running = StudioRun.objects.create(status=StudioRun.STATUS_RUNNING)
+    response = owner_client.post("/studio/build/start/", follow=True)
+    assert "هنوز در جریان است" in response.content.decode()
+    assert StudioRun.objects.count() == 1
+    html = owner_client.get(f"/studio/runs/{running.pk}/").content.decode()
+    assert 'http-equiv="refresh"' in html
+    StudioRun.objects.filter(pk=running.pk).update(created_at=timezone.now() - timedelta(hours=2))
+    owner_client.get("/studio/build/")
+    running.refresh_from_db()
+    assert running.status == StudioRun.STATUS_FAILED
+
+
+def test_worker_builds_without_django(site_dir, tmp_path):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("DJANGO_", "PYTEST_"))}
+    result = subprocess.run(
+        [sys.executable, "-m", "wg_studio.worker", "build", "--config", str(site_dir / "config.yaml")],
+        cwd=site_dir, env=env, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip().splitlines()[-1].startswith('WG_RESULT {"ok": true')
+    assert "django" not in result.stdout.lower()
+
+
+@pytest.mark.django_db
+def test_build_pages_need_the_owner(site_dir):
+    client = Client()
+    assert client.get("/studio/build/").status_code == 302
+    assert client.post("/studio/build/start/").status_code == 302

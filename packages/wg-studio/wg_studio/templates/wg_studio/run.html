@@ -1,0 +1,18 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{{ item.kind }} #{{ item.run.pk }}{% endblock %}
+{% block head %}{% if item.run.is_active %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% url "wg_studio:build" %}">{% translate "Build and publish" %}</a></p>
+<h1>{{ item.kind }} #{{ item.run.pk }}</h1>
+<p role="status"><span class="badge {{ item.badge }}">{{ item.status }}</span> · {{ item.when }}{% if item.seconds is not None %} · {% blocktranslate with seconds=item.seconds %}{{ seconds }} seconds{% endblocktranslate %}{% endif %}</p>
+{% if item.run.is_active %}
+<p class="help">{% translate "This page refreshes itself until the run ends." %}</p>
+{% elif item.run.status == "succeeded" %}
+<p class="card">{% if item.run.kind == "publish" %}{% translate "Published." %}{% if item.run.url %} <a href="{{ item.run.url }}" rel="noopener" dir="ltr">{{ item.run.url }}</a>{% endif %}{% else %}{% translate "The site was built. You can publish it now." %}{% endif %}</p>
+{% elif item.run.status == "failed" %}
+<p class="card" role="alert">{% translate "It failed. The last lines of the log below say why; fix the problem and try again." %}</p>
+{% endif %}
+<h2>{% translate "Log" %}</h2>
+<pre class="log">{{ item.run.log|default:"…" }}</pre>
+{% endblock %}

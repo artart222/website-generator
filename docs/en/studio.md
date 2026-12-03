@@ -115,6 +115,26 @@ The YAML files are rewritten without their comments. Before each save the
 previous file is copied to `<data dir>/backups/` (`.wg-studio/backups/`
 by default). Build the site to apply the changes.
 
+## Build
+
+**Build and publish → Build now** builds the whole site, the same as
+`wg build`: the studio starts `python -m wg_studio.worker build` in the
+site folder, which runs the normal build pipeline. The request returns at
+once; the run page shows the log as it grows (it refreshes itself) and ends
+with **Succeeded** or **Failed**. A failed run keeps the error and the
+traceback at the end of the log.
+
+```bash
+# the same build by hand, from the site folder
+python -m wg_studio.worker build --config config.yaml
+```
+
+Only one build or publish runs at a time. Runs are kept in the studio
+database (the last 200 KB of each log); a run that never finished, for
+example because the server restarted, is marked failed after an hour. The
+worker is a separate process, so a crash in a build never takes the panel
+down; no Celery or Redis is needed.
+
 ## Products and stock
 
 With the order runtime installed, **Products** manages the shop database

@@ -1,0 +1,39 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Build and publish" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Build and publish" %}</h1>
+<section class="card">
+  <h2>{% translate "Build" %}</h2>
+  <p>{% translate "Builds the whole site from your pages, posts, products and theme into the output folder, like wg build." %}</p>
+  {% if active %}
+  <p><a href="{% url "wg_studio:run" active.pk %}">{% translate "A run is in progress. See its log." %}</a></p>
+  {% else %}
+  <form method="post" action="{% url "wg_studio:build_start" %}">
+    {% csrf_token %}
+    <button type="submit">{% translate "Build now" %}</button>
+  </form>
+  {% endif %}
+</section>
+{% block publish %}{% endblock %}
+<section class="card">
+  <h2>{% translate "Recent runs" %}</h2>
+  {% if runs %}
+  <table>
+    <thead><tr><th scope="col">{% translate "Run" %}</th><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "By" %}</th></tr></thead>
+    <tbody>
+    {% for item in runs %}
+      <tr>
+        <td><a href="{% url "wg_studio:run" item.run.pk %}">{{ item.kind }} #{{ item.run.pk }}</a>{% if item.run.target %} <span dir="ltr">({{ item.run.target }})</span>{% endif %}</td>
+        <td>{{ item.when }}</td>
+        <td><span class="badge {{ item.badge }}">{{ item.status }}</span></td>
+        <td>{{ item.run.actor }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="help">{% translate "Nothing has been built from the studio yet." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

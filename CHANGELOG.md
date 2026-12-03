@@ -211,6 +211,14 @@ All notable changes to this project are documented here. The format follows
   the theme. YAML saves drop comments, so the previous file is copied to
   `<data dir>/backups/` first.
 
+- Studio build button (Phase 3.6): **Build now** starts
+  `python -m wg_studio.worker build` (the normal `Project.build()` /
+  `BuildPipeline`, no Django in the worker) in the site folder from a
+  background thread; the run page streams the log, refreshes itself and
+  ends with succeeded or failed. Runs are stored in a new `StudioRun` model
+  (migration `wg_studio 0001`); one run at a time; runs left running by a
+  restart are marked failed after an hour.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

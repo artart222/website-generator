@@ -196,6 +196,9 @@ With the order runtime installed, the runtime serves the studio at
 - **Site and theme**: site name, language/direction, rial/Toman display,
   theme, preset and design tokens (`theme.settings.yaml`), and copying theme
   files into `site-theme/`; each YAML save keeps a backup first.
+- **Build**: one button runs the normal build pipeline in a separate
+  process (`python -m wg_studio.worker build`), with a live log and a
+  succeeded/failed result; one run at a time.
 - **Products** (with the runtime): products, variants and stock; every stock
   change is recorded like in the admin, reserved stock changes only through
   orders, prices show in rial (Toman opt-in).

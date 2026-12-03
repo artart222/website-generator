@@ -13,6 +13,7 @@ from . import jobs
 from .auth import owner_required
 from .models import StudioRun
 from .money import when
+from .publishing import targets_from_data
 from .sitefiles import load_site_config
 from .views import studio_context
 
@@ -28,6 +29,12 @@ STATUS_BADGES = {
     StudioRun.STATUS_SUCCEEDED: "ok",
     StudioRun.STATUS_FAILED: "fail",
 }
+ADAPTER_LABELS = {
+    "same_server": gettext_lazy("A folder on this server"),
+    "github_pages": gettext_lazy("GitHub Pages"),
+    "cloudflare_pages": gettext_lazy("Cloudflare Pages"),
+    "git_push": gettext_lazy("A Git repository"),
+}
 KIND_LABELS = {StudioRun.KIND_BUILD: gettext_lazy("Build"), StudioRun.KIND_PUBLISH: gettext_lazy("Publish")}
 
 
@@ -42,12 +49,33 @@ def describe(run: StudioRun) -> dict[str, object]:
     }
 
 
+def publish_targets() -> dict[str, dict[str, object]]:
+    site = load_site_config()
+    return targets_from_data(site.data) if not site.error else {}
+
+
 @owner_required
 def build_page(request: HttpRequest) -> HttpResponse:
     jobs.expire_stale_runs()
     runs = [describe(run) for run in StudioRun.objects.all()[:20]]
     active = StudioRun.objects.filter(status__in=[StudioRun.STATUS_QUEUED, StudioRun.STATUS_RUNNING]).first()
-    return render(request, "wg_studio/build.html", studio_context(request, runs=runs, active=active))
+    targets = [
+        {"name": name, "adapter": str(cfg.get("adapter", "")), "label": ADAPTER_LABELS.get(str(cfg.get("adapter", "")), "")}
+        for name, cfg in publish_targets().items()
+    ]
+    return render(
+        request, "wg_studio/build.html", studio_context(request, runs=runs, active=active, targets=targets)
+    )
+
+
+@owner_required
+@require_POST
+def publish_start(request: HttpRequest) -> HttpResponse:
+    target = request.POST.get("target", "")
+    if target not in publish_targets():
+        messages.error(request, _("Choose one of the publish targets."))
+        return redirect("wg_studio:build")
+    return _start(request, StudioRun.KIND_PUBLISH, target)
 
 
 def _start(request: HttpRequest, kind: str, target: str = "") -> HttpResponse:

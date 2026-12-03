@@ -332,3 +332,32 @@ def test_ensure_admin_creates_only_the_first_superuser():
     assert container.ensure_admin("admin", "correct-horse-battery-staple") is True
     assert container.ensure_admin("other", "correct-horse-battery-staple") is False
     assert container.ensure_admin("", "x") is False
+
+
+def test_compose_studio_override_shares_the_site_and_web_root():
+    studio = yaml.safe_load((REPO_ROOT / "compose.studio.yaml").read_text(encoding="utf-8"))
+    runtime = studio["services"]["runtime"]
+    assert runtime["environment"]["WG_STUDIO_ENABLED"] == "True"
+    assert runtime["environment"]["WG_STUDIO_PUBLISH_DIR"] == "/var/lib/wg/www/current"
+    assert runtime["environment"]["WG_STUDIO_OWNER_PASSWORD_FILE"].startswith("/var/lib/wg-secrets/")
+    assert "site-source:/srv/site" in runtime["volumes"]
+    assert "site-www:/var/lib/wg/www" in runtime["volumes"]
+    assert "site-www:/usr/share/nginx/html:ro" in studio["services"]["web"]["volumes"]
+    assert _compose()["services"]["runtime"]["environment"]["WG_STUDIO_ENABLED"].endswith(":-False}")
+    assert "root /usr/share/nginx/html/current;" in NGINX.read_text(encoding="utf-8")
+    dockerfile = DOCKERFILE.read_text(encoding="utf-8")
+    assert "./packages/wg-studio" in dockerfile
+    assert "/srv/www /var/lib/wg/www/current" in dockerfile and "/srv/www /usr/share/nginx/html/current" in dockerfile
+
+
+@pytest.mark.django_db
+def test_container_creates_the_studio_owner_once(settings):
+    from django.contrib.auth import get_user_model
+
+    settings.WG_STUDIO_ENABLED = True
+    assert container.ensure_studio_owner("owner", "correct-horse-battery-staple") is True
+    assert container.ensure_studio_owner("owner", "another-long-password-1") is False
+    user = get_user_model().objects.get(username="owner")
+    assert user.check_password("correct-horse-battery-staple")
+    settings.WG_STUDIO_ENABLED = False
+    assert container.ensure_studio_owner("second", "correct-horse-battery-staple") is False

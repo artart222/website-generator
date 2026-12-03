@@ -13,8 +13,14 @@ msgstr ""
 msgid "%(seconds)s seconds"
 msgstr "%(seconds)s ثانیه"
 
+msgid "A Git repository"
+msgstr "یک مخزن گیت"
+
 msgid "A file with this address already exists. Choose another slug."
 msgstr "فایلی با این نشانی از قبل وجود دارد. نامک دیگری انتخاب کنید."
+
+msgid "A folder on this server"
+msgstr "یک پوشه روی همین سرور"
 
 msgid "A run is in progress. See its log."
 msgstr "یک اجرا در جریان است. گزارش آن را ببینید."
@@ -40,6 +46,9 @@ msgstr "بیلد و انتشار"
 msgid "Build now"
 msgstr "همین حالا بیلد کن"
 
+msgid "Builds the site again and sends it to the chosen place, like wg deploy. Passwords and tokens are read from the server's environment, never from the panel."
+msgstr "سایت را دوباره بیلد می‌کند و به جای انتخاب‌شده می‌فرستد، مثل wg deploy. گذرواژه‌ها و توکن‌ها از متغیرهای محیطی سرور خوانده می‌شوند، هرگز از پنل."
+
 msgid "Builds the whole site from your pages, posts, products and theme into the output folder, like wg build."
 msgstr "کل سایت را از صفحه‌ها، مطالب، محصولات و قالب شما در پوشهٔ خروجی می‌سازد، مثل wg build."
 
@@ -63,6 +72,12 @@ msgstr "حساب بانکی خود را بررسی کنید. فقط وقتی پ�
 
 msgid "Choose a title with letters or digits."
 msgstr "عنوانی انتخاب کنید که حرف یا عدد داشته باشد."
+
+msgid "Choose one of the publish targets."
+msgstr "یکی از مقصدهای انتشار را انتخاب کنید."
+
+msgid "Cloudflare Pages"
+msgstr "Cloudflare Pages"
 
 msgid "Collection"
 msgstr "مجموعه"
@@ -130,6 +145,9 @@ msgstr "بر اساس زبان"
 msgid "From the language (rial for Persian)"
 msgstr "بر اساس زبان (برای فارسی ریال)"
 
+msgid "GitHub Pages"
+msgstr "GitHub Pages"
+
 msgid "Hidden"
 msgstr "پنهان"
 
@@ -189,6 +207,9 @@ msgstr "هنوز فایلی بازنویسی نشده است."
 
 msgid "No products yet."
 msgstr "هنوز محصولی ندارید."
+
+msgid "No publish targets yet. Add deploy.targets to config.yaml (see the deploy guide)."
+msgstr "هنوز مقصد انتشاری ندارید. deploy.targets را به config.yaml اضافه کنید (راهنمای انتشار را ببینید)."
 
 msgid "No status changes yet."
 msgstr "هنوز وضعیت تغییری نکرده است."
@@ -264,6 +285,9 @@ msgstr "محصولات در پایگاه دادهٔ فروشگاه نگه داش
 
 msgid "Publish"
 msgstr "انتشار"
+
+msgid "Publish now"
+msgstr "همین حالا منتشر کن"
 
 msgid "Published"
 msgstr "منتشرشده"
@@ -513,6 +537,9 @@ msgstr "در انتظار پرداخت"
 
 msgid "What to do next"
 msgstr "قدم بعدی"
+
+msgid "Where to publish"
+msgstr "محل انتشار"
 
 msgid "Write key: value lines (a YAML mapping)."
 msgstr "خط‌هایی به شکل key: value بنویسید (یک نگاشت YAML)."

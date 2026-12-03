@@ -52,6 +52,9 @@ def run(kind: str, config_path: str, target: str = "") -> int:
 
     from core.deploy import DeployError, deploy
 
+    from .publishing import add_studio_target
+
+    add_studio_target(config)
     try:
         result = deploy(config, target or None, build=build)
     except DeployError as exc:

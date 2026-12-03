@@ -122,3 +122,23 @@ WG_CELERY_EAGER=False
 - `WG_SITE_ORIGIN` را مبدأ Pages بگذارید (مثلاً `https://you.github.io`)
   تا مرورگر بتواند runtime را صدا بزند؛
 - برای VPS مقدارهای `WG_RUNTIME_ORIGIN`، `WG_ALLOWED_HOSTS` و `WG_HTTPS=True` را تنظیم کنید.
+
+## استودیو در کامپوز
+
+برای اجرای استودیو داخل مجموعه، `compose.studio.yaml` را اضافه کنید
+(runtime آن را در `http://localhost:8787/studio/` ارائه می‌دهد):
+
+```bash
+docker compose -f compose.yaml -f compose.studio.yaml up -d
+docker compose exec runtime cat /var/lib/wg-secrets/studio_owner_password
+```
+
+مالک (`WG_STUDIO_OWNER`، پیش‌فرض `owner`) در اولین اجرا با گذرواژه‌ای
+تصادفی در volume رازها ساخته می‌شود. منبع سایت و سایت منتشرشده به
+volumeهای `site-source` و `site-www` می‌روند، پس ویرایش‌ها و انتشارهای
+استودیو پس از راه‌اندازی دوباره می‌مانند؛ nginx پوشهٔ
+`/usr/share/nginx/html/current` را ارائه می‌دهد که مقصد **this_server**
+استودیو آن را یک‌جا جایگزین می‌کند. volumeها فقط هنگام ساخته شدن از image
+پر می‌شوند: پس از آن image بازسازی‌شده جای فایل‌های استودیو را نمی‌گیرد
+(برای شروع دوباره از مخزن، volumeها را حذف کنید). بدون فایل override
+مجموعه مثل قبل کار می‌کند و استودیو خاموش است.

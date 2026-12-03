@@ -8,6 +8,10 @@
 #
 #   COMPOSE_PROFILES=worker   also start Redis + Celery (set WG_CELERY_EAGER=False)
 #   WG_DATABASE_URL=sqlite:////var/lib/wg/data/db.sqlite3   use SQLite instead
+#
+# The studio (web panel at http://localhost:8787/studio/) needs the site
+# source and the published site on volumes: add compose.studio.yaml, e.g.
+#   docker compose -f compose.yaml -f compose.studio.yaml up -d
 
 name: website-generator
 
@@ -53,6 +57,8 @@ x-runtime-env: &runtime-env
   WG_ADMIN_EMAIL: ${WG_ADMIN_EMAIL:-}
   WG_ADMIN_PASSWORD_FILE: /var/lib/wg-secrets/admin_password
   WG_GUNICORN_WORKERS: ${WG_GUNICORN_WORKERS:-2}
+  # The studio is off unless compose.studio.yaml is added (see the top).
+  WG_STUDIO_ENABLED: ${WG_STUDIO_ENABLED:-False}
 
 services:
   # One-shot: create missing secrets in the `secrets` volume, then exit.

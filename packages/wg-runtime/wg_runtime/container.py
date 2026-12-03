@@ -8,7 +8,8 @@ Commands:
     Nothing is hard-coded; existing files are never overwritten.
 ``serve``
     Wait for the database, migrate, collect static files, create the role
-    groups and the first admin user, then ``exec`` gunicorn.
+    groups, the first admin user and (with the studio on) the studio owner,
+    then ``exec`` gunicorn.
 ``worker`` / ``beat``
     ``exec`` a Celery worker or the beat scheduler (the ``worker`` profile).
 ``manage <args>``
@@ -38,6 +39,7 @@ SECRET_FILES: dict[str, int] = {
     "payment_callback_secret": 0o600,
     "postgres_password": 0o644,
     "admin_password": 0o600,
+    "studio_owner_password": 0o600,
 }
 
 
@@ -133,6 +135,21 @@ def ensure_admin(username: str, password: str, email: str = "") -> bool:
     return True
 
 
+def ensure_studio_owner(username: str, password: str) -> bool:
+    """Create the studio owner once (when the studio is installed and enabled)."""
+    from django.conf import settings
+
+    if not username or not password or not getattr(settings, "WG_STUDIO_ENABLED", False):
+        return False
+    from django.contrib.auth import get_user_model
+    from wg_studio.auth import make_owner
+
+    if get_user_model().objects.filter(username=username).exists():
+        return False
+    make_owner(username, password)
+    return True
+
+
 def _django_setup() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "wg_runtime.settings")
     import django
@@ -168,6 +185,14 @@ def prepare(environ: Mapping[str, str]) -> None:
             "docker compose exec runtime cat %s",
             username,
             hint or "<WG_ADMIN_PASSWORD_FILE>",
+        )
+    owner = environ.get("WG_STUDIO_OWNER_USERNAME", "")
+    if ensure_studio_owner(owner, env_secret("WG_STUDIO_OWNER_PASSWORD", environ)):
+        logger.warning(
+            "Created the studio owner '%s' (/studio/). Read its password with: "
+            "docker compose exec runtime cat %s",
+            owner,
+            environ.get("WG_STUDIO_OWNER_PASSWORD_FILE", "") or "<WG_STUDIO_OWNER_PASSWORD_FILE>",
         )
 
 

@@ -219,6 +219,17 @@ All notable changes to this project are documented here. The format follows
   (migration `wg_studio 0001`); one run at a time; runs left running by a
   restart are marked failed after an hour.
 
+- Studio publish button (Phase 3.7): **Publish now** builds and deploys
+  through the `core.deploy` API (the same adapters and checks as
+  `wg deploy`; secrets only from the environment) in the studio worker,
+  with the same run log. `WG_STUDIO_PUBLISH_DIR` adds a `this_server`
+  (`same_server`) target for the run without writing `config.yaml`.
+  New `compose.studio.yaml` turns the studio on in Docker Compose: site
+  source and published site on volumes, nginx serves `html/current`, the
+  runtime image includes `wg-studio`, and the studio owner is created on
+  first start with a generated password (`studio_owner_password` secret).
+  Without the override the stack is unchanged and the studio is off.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

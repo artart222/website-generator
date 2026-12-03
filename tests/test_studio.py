@@ -828,3 +828,68 @@ def test_build_pages_need_the_owner(site_dir):
     client = Client()
     assert client.get("/studio/build/").status_code == 302
     assert client.post("/studio/build/start/").status_code == 302
+
+
+# -- 3.7: publish button (the 2.3 deploy API) ----------------------------------
+
+
+def _add_target(site_dir: Path, name: str, target: dict) -> None:
+    config = yaml.safe_load((site_dir / "config.yaml").read_text(encoding="utf-8"))
+    config.setdefault("deploy", {}).setdefault("targets", {})[name] = target
+    (site_dir / "config.yaml").write_text(yaml.safe_dump(config, allow_unicode=True), encoding="utf-8")
+
+
+@pytest.mark.django_db
+def test_publish_targets_come_from_config_and_the_compose_folder(site_dir, owner_client, monkeypatch, tmp_path):
+    html = owner_client.get("/studio/build/").content.decode()
+    assert "هنوز مقصد انتشاری ندارید" in html
+    _add_target(site_dir, "pages", {"adapter": "github_pages", "repository": "me/site"})
+    monkeypatch.setenv("WG_STUDIO_PUBLISH_DIR", str(tmp_path / "www" / "current"))
+    html = owner_client.get("/studio/build/").content.decode()
+    assert 'value="pages"' in html and 'value="this_server"' in html and "GitHub Pages" in html
+
+
+@pytest.mark.django_db
+def test_publish_builds_and_copies_the_site_with_same_server(site_dir, owner_client, sync_runs, tmp_path, monkeypatch):
+    from wg_studio.models import StudioRun
+
+    web_root = tmp_path / "www" / "current"
+    monkeypatch.setenv("WG_STUDIO_PUBLISH_DIR", str(web_root))
+    assert owner_client.get("/studio/publish/start/").status_code == 405
+    response = owner_client.post("/studio/publish/start/", {"target": "this_server"})
+    run = StudioRun.objects.get()
+    assert response["Location"] == f"/studio/runs/{run.pk}/"
+    assert run.kind == "publish" and run.status == StudioRun.STATUS_SUCCEEDED, run.log
+    assert (web_root / "index.html").is_file()
+    assert run.url == "https://example.com" and "Copied" in run.log
+    html = owner_client.get(f"/studio/runs/{run.pk}/").content.decode()
+    assert "منتشر شد" in html and "https://example.com" in html
+    config = yaml.safe_load((site_dir / "config.yaml").read_text(encoding="utf-8"))
+    assert "deploy" not in config  # the Compose target is never written to config.yaml
+
+
+@pytest.mark.django_db
+def test_publish_refuses_unknown_targets_and_secrets_in_config(site_dir, owner_client, sync_runs, tmp_path):
+    from wg_studio.models import StudioRun
+
+    response = owner_client.post("/studio/publish/start/", {"target": "nowhere"}, follow=True)
+    assert "یکی از مقصدهای انتشار" in response.content.decode() and not StudioRun.objects.exists()
+    _add_target(site_dir, "leaky", {"adapter": "same_server", "root": str(tmp_path / "w"), "token": "abc"})
+    owner_client.post("/studio/publish/start/", {"target": "leaky"})
+    run = StudioRun.objects.get()
+    assert run.status == StudioRun.STATUS_FAILED and "looks like a secret" in run.log
+    assert not (tmp_path / "w").exists()
+
+
+def test_studio_target_is_added_only_for_the_run():
+    from types import SimpleNamespace
+
+    from wg_studio.publishing import add_studio_target, targets_from_data
+
+    config = SimpleNamespace(settings={"deploy": {"targets": {"live": {"adapter": "same_server", "root": "/x"}}}})
+    add_studio_target(config, {"WG_STUDIO_PUBLISH_DIR": "/srv/www/current"})
+    assert config.settings["deploy"]["targets"]["this_server"] == {"adapter": "same_server", "root": "/srv/www/current"}
+    assert list(targets_from_data({}, {})) == []
+    assert targets_from_data({"deploy": {"targets": {"this_server": {"adapter": "x"}}}}, {"WG_STUDIO_PUBLISH_DIR": "/a"}) == {
+        "this_server": {"adapter": "x"}
+    }

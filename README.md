@@ -199,6 +199,10 @@ With the order runtime installed, the runtime serves the studio at
 - **Build**: one button runs the normal build pipeline in a separate
   process (`python -m wg_studio.worker build`), with a live log and a
   succeeded/failed result; one run at a time.
+- **Publish**: the `wg deploy` adapters (same server, GitHub Pages,
+  Cloudflare Pages, Git) from `deploy.targets`, secrets from the
+  environment only; `WG_STUDIO_PUBLISH_DIR` adds a `this_server` target
+  (Compose: `docker compose -f compose.yaml -f compose.studio.yaml up -d`).
 - **Products** (with the runtime): products, variants and stock; every stock
   change is recorded like in the admin, reserved stock changes only through
   orders, prices show in rial (Toman opt-in).

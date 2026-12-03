@@ -18,6 +18,7 @@ urlpatterns = [
     path("theme/", views.theme_settings, name="theme"),
     path("build/", run_views.build_page, name="build"),
     path("build/start/", run_views.build_start, name="build_start"),
+    path("publish/start/", run_views.publish_start, name="publish_start"),
     path("runs/<int:pk>/", run_views.run_detail, name="run"),
 ]
 

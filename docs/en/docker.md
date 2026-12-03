@@ -123,3 +123,23 @@ Iran. Run this stack on the VPS, then:
 - set `WG_SITE_ORIGIN` to the Pages origin (for example
   `https://you.github.io`) so the browser may call the runtime;
 - set `WG_RUNTIME_ORIGIN`, `WG_ALLOWED_HOSTS`, `WG_HTTPS=True` for the VPS.
+
+## Studio in Compose
+
+Add `compose.studio.yaml` to run the studio inside the stack (the runtime
+serves it at `http://localhost:8787/studio/`):
+
+```bash
+docker compose -f compose.yaml -f compose.studio.yaml up -d
+docker compose exec runtime cat /var/lib/wg-secrets/studio_owner_password
+```
+
+The owner (`WG_STUDIO_OWNER`, default `owner`) is created on the first
+start with a generated password in the secrets volume. The site source and
+the published site move to the `site-source` and `site-www` volumes, so
+studio edits and publishes survive restarts; nginx serves
+`/usr/share/nginx/html/current`, which the studio's **this_server** target
+replaces in one step. The volumes are filled from the image only when they
+are created: after that a rebuilt image does not replace the studio's files
+(remove the volumes to start again from the repository). Without the
+override file the stack behaves as before and the studio is off.

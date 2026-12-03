@@ -2,7 +2,8 @@
 #
 # Images for `docker compose up` (see compose.yaml and docs/en/docker.md):
 #   web      nginx serving the built static site and proxying the runtime
-#   runtime  the Django commerce runtime (gunicorn), also used for Celery
+#   runtime  the Django commerce runtime (gunicorn), also used for Celery;
+#            it serves the studio at /studio/ with compose.studio.yaml
 #
 # Nothing is downloaded at build or run time except pinned Python wheels
 # (from PyPI, a mirror via PIP_INDEX_URL, or docker/wheelhouse/ offline).
@@ -43,7 +44,7 @@ COPY pyproject.toml README.md cli.py main.py dev.py ./
 # already in the venv: no build isolation, no index.
 RUN /opt/wg/bin/pip install --no-deps --no-index --no-build-isolation \
       ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-commerce \
-      ./packages/wg-runtime . \
+      ./packages/wg-runtime ./packages/wg-studio . \
  && /opt/wg/bin/pip check
 
 # ---------------------------------------------------------------------------
@@ -61,7 +62,9 @@ FROM ${NGINX_IMAGE} AS web
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     NGINX_ENVSUBST_FILTER=^NGINX_
 COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
-COPY --from=site /srv/www /usr/share/nginx/html
+# The site lives in html/current so the studio can publish a new version by
+# swapping that folder (compose.studio.yaml shares it with the runtime).
+COPY --from=site /srv/www /usr/share/nginx/html/current
 EXPOSE 80 8787
 
 # ---------------------------------------------------------------------------
@@ -69,12 +72,14 @@ FROM base AS runtime
 ARG WG_SITE_CONFIG=config.yaml
 RUN groupadd --system --gid 10001 wg \
  && useradd --system --uid 10001 --gid wg --home-dir /var/lib/wg --shell /usr/sbin/nologin wg \
- && mkdir -p /var/lib/wg/static /var/lib/wg/media /var/lib/wg/data /var/lib/wg-secrets \
+ && mkdir -p /var/lib/wg/static /var/lib/wg/media /var/lib/wg/data /var/lib/wg/www /var/lib/wg-secrets \
  && chown -R wg:wg /var/lib/wg /var/lib/wg-secrets \
  && chmod 0755 /var/lib/wg-secrets
 COPY --from=python-deps /opt/wg /opt/wg
 # The runtime reads the integrations (payments, tax, ...) from the site config.
 COPY --from=site --chown=wg:wg /srv/site /srv/site
+# The published site, for the studio's "this server" target (compose.studio.yaml).
+COPY --from=site --chown=wg:wg /srv/www /var/lib/wg/www/current
 ENV DJANGO_SETTINGS_MODULE=wg_runtime.settings \
     WG_CONFIG_PATH=/srv/site/${WG_SITE_CONFIG} \
     WG_SECRETS_DIR=/var/lib/wg-secrets \

@@ -15,7 +15,24 @@
   </form>
   {% endif %}
 </section>
-{% block publish %}{% endblock %}
+<section class="card">
+  <h2>{% translate "Publish" %}</h2>
+  <p>{% translate "Builds the site again and sends it to the chosen place, like wg deploy. Passwords and tokens are read from the server's environment, never from the panel." %}</p>
+  {% if targets %}
+  {% if not active %}
+  <form method="post" action="{% url "wg_studio:publish_start" %}">
+    {% csrf_token %}
+    <label for="publish-target">{% translate "Where to publish" %}</label>
+    <select id="publish-target" name="target">
+      {% for target in targets %}<option value="{{ target.name }}">{{ target.name }}{% if target.label %} — {{ target.label }}{% endif %}</option>{% endfor %}
+    </select>
+    <div class="actions"><button type="submit">{% translate "Publish now" %}</button></div>
+  </form>
+  {% endif %}
+  {% else %}
+  <p class="help">{% translate "No publish targets yet. Add deploy.targets to config.yaml (see the deploy guide)." %}</p>
+  {% endif %}
+</section>
 <section class="card">
   <h2>{% translate "Recent runs" %}</h2>
   {% if runs %}

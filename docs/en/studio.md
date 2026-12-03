@@ -135,6 +135,21 @@ example because the server restarted, is marked failed after an hour. The
 worker is a separate process, so a crash in a build never takes the panel
 down; no Celery or Redis is needed.
 
+## Publish
+
+**Publish now** builds the site again and sends it to a target with the
+same deploy adapters as `wg deploy` (`same_server`, `github_pages`,
+`cloudflare_pages`, `git_push`). Targets come from `deploy.targets` in
+`config.yaml`; tokens and passwords are read from the server's environment
+(`token_env: ...`), never typed into the panel or stored in the database,
+and a target that holds a secret in `config.yaml` is refused. The run page
+shows the log and, when done, the site address.
+
+When `WG_STUDIO_PUBLISH_DIR` is set, a **this_server** target publishes
+into that folder (a `same_server` target that is not written to
+`config.yaml`). Docker Compose with `compose.studio.yaml` sets it to the
+folder nginx serves; see [Docker Compose](docker.md).
+
 ## Products and stock
 
 With the order runtime installed, **Products** manages the shop database

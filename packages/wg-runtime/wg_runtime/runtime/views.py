@@ -34,7 +34,7 @@ from .serializers import (
 
 
 def _request_base_url(request: Request) -> str:
-    return request.build_absolute_uri("/").rstrip("/")
+    return request.build_absolute_uri("/").rstrip("/")  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 class ThrottledTokenObtainPairView(TokenObtainPairView):
@@ -289,7 +289,7 @@ class CatalogSnapshotAPIView(APIView):
 class OrderListAPIView(APIView):
     """Staff-only order listing (requires JWT from ``/token/obtain/``)."""
 
-    permission_classes = [IsStaffUser]
+    permission_classes = (IsStaffUser,)
 
     def get(self, request: Request) -> Response:
         orders = []

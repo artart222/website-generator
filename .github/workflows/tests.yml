@@ -26,6 +26,24 @@ jobs:
       - name: Run tests
         run: python -m pytest
 
+  lint:
+    name: Lint and types (ruff, mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python scripts/install_editable.py
+          python -m pip install "ruff>=0.17,<0.18" "mypy>=2.4,<3"
+      - name: Ruff (any finding fails the build)
+        run: ruff check .
+      - name: Mypy (any error fails the build)
+        run: mypy
+
   audit:
     name: Dependency audit (pip-audit)
     runs-on: ubuntu-latest

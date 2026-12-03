@@ -17,7 +17,7 @@ class Product(models.Model):
         ordering = ["name"]
 
     def __str__(self) -> str:
-        return self.name
+        return self.name  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 class ProductVariant(models.Model):
@@ -122,7 +122,7 @@ class Order(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self) -> str:
-        return self.order_id
+        return self.order_id  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 class OrderLine(models.Model):
@@ -187,7 +187,7 @@ class Refund(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self) -> str:
-        return self.refund_id
+        return self.refund_id  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 class AuditEvent(models.Model):
@@ -218,7 +218,7 @@ class MediaAsset(models.Model):
         ordering = ["title"]
 
     def __str__(self) -> str:
-        return self.title
+        return self.title  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 class IntegrationOutboxEvent(models.Model):

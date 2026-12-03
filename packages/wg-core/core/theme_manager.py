@@ -38,7 +38,9 @@ class ThemeManager:
         raw_content = self.fs_manager.read_file(path)
         parsed = yaml.safe_load(raw_content) or {}
         if not isinstance(parsed, dict):
-            raise ValueError(f"YAML file must contain a mapping: {path}")
+            raise ValueError(  # noqa: TRY004 - callers catch ValueError
+                f"YAML file must contain a mapping: {path}"
+            )
         return parsed
 
     def _load_theme_manifest(self) -> dict[str, Any]:
@@ -170,7 +172,7 @@ class ThemeManager:
         if isinstance(project_tokens, dict):
             tokens = self._deep_merge_dicts(tokens, deepcopy(project_tokens))
 
-        return tokens
+        return tokens  # type: ignore[no-any-return]  # _deep_merge_dicts returns plain dicts
 
     def get_layout_options(self, page) -> dict[str, Any]:
         layout_options: dict[str, Any] = {}

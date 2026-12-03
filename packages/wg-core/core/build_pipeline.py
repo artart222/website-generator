@@ -181,9 +181,9 @@ class BuildPipeline:
                 for part in parts[:-1]:
                     cursor = cursor.setdefault(part, {})
                 cursor[parts[-1]] = parsed
-            except Exception as exc:
-                self.logger.error(
-                    "Failed to load data file %s: %s", data_file, exc, exc_info=True
+            except Exception:
+                self.logger.exception(
+                    "Failed to load data file %s", data_file
                 )
                 if ctx.strict:
                     raise

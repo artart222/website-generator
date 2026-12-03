@@ -70,3 +70,10 @@ warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true
 files = ["packages/wg-core/core", "packages/wg-runtime/wg_runtime", "packages/wg-commerce/wg_commerce", "packages/wg-core/plugins"]
+
+[tool.ruff.lint.per-file-ignores]
+# Django declares admin options, Meta, and migration lists as plain class
+# attributes by convention; RUF012 (ClassVar) is a false positive there.
+"packages/wg-runtime/wg_runtime/runtime/admin.py" = ["RUF012"]
+"packages/wg-runtime/wg_runtime/runtime/models.py" = ["RUF012"]
+"packages/wg-runtime/wg_runtime/runtime/migrations/*.py" = ["RUF012"]

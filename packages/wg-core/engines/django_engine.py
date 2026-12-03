@@ -22,7 +22,7 @@ class DjangoTemplateEngine(TemplateEngine):
     def render(self, template_name: str, context: dict) -> str:
         try:
             template = self.engine.get_template(template_name)
-            return template.render(Context(context))
+            return str(template.render(Context(context)))
         except exceptions.TemplateDoesNotExist as exc:
             msg = f"Template '{template_name}' does not exist."
             self.logger.error(msg)
@@ -34,4 +34,4 @@ class DjangoTemplateEngine(TemplateEngine):
 
     def render_from_string(self, template_string: str, context: dict) -> str:
         template = Template(template_string, engine=self.engine)
-        return template.render(Context(context))
+        return str(template.render(Context(context)))

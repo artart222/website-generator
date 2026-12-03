@@ -95,7 +95,7 @@ ROLE_PERMISSIONS = {
 
 def _permission_codenames(model_key: str, operations: Iterable[str]) -> set[str]:
     model_cls = MODEL_REGISTRY[model_key]
-    model_name = model_cls._meta.model_name
+    model_name = model_cls._meta.model_name  # type: ignore[attr-defined]  # MODEL_REGISTRY values are Django models
     return {f"{operation}_{model_name}" for operation in operations}
 
 

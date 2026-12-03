@@ -307,7 +307,9 @@ def _create_content_file(
     collection_name = args.collection or default_collection
     collection_cfg = collections.get(collection_name)
     if not isinstance(collection_cfg, dict):
-        raise ValueError(f"Collection '{collection_name}' is not configured.")
+        raise ValueError(  # noqa: TRY004 - callers catch ValueError
+            f"Collection '{collection_name}' is not configured."
+        )
 
     collection_path = Path(collection_cfg.get("path", "./source"))
     fs_manager = FileSystemManager()

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from copy import deepcopy
+from pathlib import Path
 from typing import Any
 
 import yaml
@@ -110,13 +111,13 @@ class Config:
 
     # -- loading -----------------------------------------------------------
 
-    def load(self, filepath: str) -> None:
+    def load(self, filepath: str | Path) -> None:
         """Load configuration from a YAML file, failing loudly on errors."""
         self.logger.debug("Loading config from '%s'", filepath)
         self.warnings = []
 
         try:
-            file_content = self.fs_manager.read_file(filepath)
+            file_content = self.fs_manager.read_file(Path(filepath))
         except FileNotFoundError as exc:
             raise ConfigError(f"Config file not found: {filepath}") from exc
         except OSError as exc:
@@ -190,8 +191,8 @@ class Config:
         template_engine = self.get("build.template_engine", "django")
         if template_engine != "django":
             raise ConfigError(
-                "Unsupported template engine: '%s'. The only supported engine is 'django'."
-                % template_engine
+                f"Unsupported template engine: '{template_engine}'. "
+                "The only supported engine is 'django'."
             )
 
         runtime_targets = self.get("runtime.targets", [])
@@ -208,9 +209,9 @@ class Config:
                     )
                 elif target_type and target_type not in allowed_runtime_types:
                     self.warnings.append(
-                        "runtime.targets[].type '%s' is not recognized; "
-                        "supported values are 'django_service', 'fastapi_service', and 'mock_runtime'."
-                        % target_type
+                        f"runtime.targets[].type '{target_type}' is not recognized; "
+                        "supported values are 'django_service', "
+                        "'fastapi_service', and 'mock_runtime'."
                     )
         elif runtime_targets is not None:
             self.warnings.append(
@@ -256,8 +257,8 @@ class Config:
             target_name = str(catalog_snapshot.get("target", "")).strip()
             if target_name and target_name not in named_targets:
                 self.warnings.append(
-                    "runtime.catalog_snapshot.target '%s' was not found in runtime.targets[].name."
-                    % target_name
+                    f"runtime.catalog_snapshot.target '{target_name}' was not found "
+                    "in runtime.targets[].name."
                 )
 
         self._validate_integration_provider_maps()

@@ -44,5 +44,5 @@ class CORSMiddleware:
         origin = request.headers.get("Origin", "")
         allowed = getattr(settings, "WG_CORS_ALLOWED_ORIGINS", [])
         if origin and origin in allowed:
-            return origin
+            return str(origin)
         return None

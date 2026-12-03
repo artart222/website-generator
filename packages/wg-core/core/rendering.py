@@ -183,4 +183,4 @@ class PageRenderer:
             layout=page.layout,
         )
         cache.record(key, page_hash)
-        return cache.is_unchanged(key, page_hash) and output_path.exists()
+        return cache.is_unchanged(key, page_hash) and output_path.exists()  # type: ignore[no-any-return]  # cache API is untyped

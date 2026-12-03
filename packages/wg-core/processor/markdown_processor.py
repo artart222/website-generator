@@ -25,7 +25,7 @@ class MarkdownProcessor(ContentProcessor):
         self.logger = logging.getLogger(__name__)
         self.extensions = extensions if extensions is not None else []
         self._converter = markdown.Markdown(extensions=self.extensions)
-        self.meta = {}
+        self.meta: dict[str, Any] = {}
         self.front_matter: dict[str, Any] = {}
 
     def process(self, raw_content: str) -> str:
@@ -58,7 +58,7 @@ class MarkdownProcessor(ContentProcessor):
                 self.logger.debug("Extracted metadata from Markdown.")
             if self.front_matter:
                 self.meta = self._merge_metadata(self.meta, self.front_matter)
-            return html_string
+            return html_string  # type: ignore[no-any-return]  # markdown has no type stubs
         except ImportError as e:
             msg = "Markdown extension not found"
             self.logger.error(msg)
@@ -99,7 +99,9 @@ class MarkdownProcessor(ContentProcessor):
         body = "\n".join(lines[end_index + 1 :])
         parsed = yaml.safe_load(yaml_block) or {}
         if not isinstance(parsed, dict):
-            raise RuntimeError("Markdown front matter must be a YAML mapping.")
+            raise RuntimeError(  # noqa: TRY004 - callers catch RuntimeError
+                "Markdown front matter must be a YAML mapping."
+            )
         return body, parsed
 
     def _merge_metadata(

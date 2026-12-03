@@ -24,4 +24,4 @@ class HttpCatalogSource:
         request = Request(self.url, headers={"Accept": "application/json"})
         with urlopen(request, timeout=self.timeout) as response:
             payload = response.read()
-        return json.loads(payload.decode("utf-8"))
+        return json.loads(payload.decode("utf-8"))  # type: ignore[no-any-return]  # JSON payload is dict or None

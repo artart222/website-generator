@@ -28,9 +28,9 @@ class JsonExporter:
         output_dir = Path(ctx.config.get("build.output_directory"))
         data_dir = Path(export_data.get("output_dir", "./output/data"))
         include_collections = export_data.get("include_collections")
-        filter_collections = (
-            isinstance(include_collections, list) and len(include_collections) > 0
-        )
+        if not isinstance(include_collections, list):
+            include_collections = []
+        filter_collections = len(include_collections) > 0
 
         site_payload: dict = {
             "site": {

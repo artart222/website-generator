@@ -154,12 +154,10 @@ class ExtensionManager:
                 loaded_extension = self._load_extension(str(extension_name))
                 if loaded_extension is not None:
                     self.loaded_extensions.append(loaded_extension)
-            except Exception as exc:
-                self.logger.error(
-                    "Failed to load extension '%s': %s",
+            except Exception:
+                self.logger.exception(
+                    "Failed to load extension '%s'",
                     extension_name,
-                    exc,
-                    exc_info=True,
                 )
 
         configured_models = self.config.get("content.models", {})
@@ -253,13 +251,13 @@ class ExtensionManager:
     def _find_entry_point(self, extension_name: str):
         try:
             discovered = metadata.entry_points()
-        except Exception:
+        except Exception:  # noqa: BLE001 - metadata backends vary; treat as none
             return None
 
         if hasattr(discovered, "select"):
             candidates = discovered.select(group="wg.extensions")
         else:
-            candidates = discovered.get("wg.extensions", [])  # pylint: disable=no-member
+            candidates = discovered.get("wg.extensions", [])  # type: ignore[attr-defined]  # pylint: disable=no-member
 
         for candidate in candidates:
             if candidate.name == extension_name:
@@ -302,7 +300,7 @@ class ExtensionManager:
         attr_name = attr_name or "get_extension"
         module = importlib.import_module(module_name)
         obj = getattr(module, attr_name)
-        module_root = Path(module.__file__).resolve().parent if getattr(module, "__file__", None) else None
+        module_root = Path(module.__file__).resolve().parent if module.__file__ else None
 
         if inspect.isclass(obj):
             return obj(), module_root

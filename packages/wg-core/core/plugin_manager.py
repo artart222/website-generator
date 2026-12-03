@@ -62,7 +62,7 @@ class PluginManager:
             return []
 
         plugin_package = importlib.import_module("plugins")
-        plugin_dir = Path(plugin_package.__file__).resolve().parent
+        plugin_dir = Path(str(plugin_package.__file__)).resolve().parent
         plugin_files = [
             path.name
             for path in plugin_dir.iterdir()
@@ -75,19 +75,22 @@ class PluginManager:
             try:
                 module = importlib.import_module(module_name)
                 plugin_modules.append(module)
-            except ImportError as e:
-                self.logger.error(
-                    f"Failed to import module {module_name}: {e}", exc_info=True
+            except ImportError:
+                self.logger.exception(
+                    f"Failed to import module {module_name}"
                 )
 
         discovered_plugins: dict[str, type[BasePlugin]] = {}
         for module in plugin_modules:
             for _, obj in inspect.getmembers(module):
                 # Check if it's a class
-                if inspect.isclass(obj):
-                    # Check if it inherits from BasePlugin and isn't the base class itself
-                    if issubclass(obj, BasePlugin) and obj is not BasePlugin:
-                        discovered_plugins[obj.__name__] = obj
+                # Keep classes that inherit from BasePlugin (but not the base itself)
+                if (
+                    inspect.isclass(obj)
+                    and issubclass(obj, BasePlugin)
+                    and obj is not BasePlugin
+                ):
+                    discovered_plugins[obj.__name__] = obj
 
         plugins_to_load: list[BasePlugin] = []
         for plugin_name in plugins_list:
@@ -126,7 +129,7 @@ class PluginManager:
             if method and callable(method):
                 try:
                     method(*args, **kwargs)
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - plugin isolation boundary
                     self._handle_hook_error(plugin, hook_name, exc)
 
     def run_hook_collect(self, hook_name: str, *args, **kwargs) -> list:
@@ -150,7 +153,7 @@ class PluginManager:
                     result = method(*args, **kwargs)
                     if result is not None:
                         results.append(result)
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - plugin isolation boundary
                     self._handle_hook_error(plugin, hook_name, exc)
         return results
 
@@ -159,4 +162,4 @@ class PluginManager:
         message = f"Plugin '{plugin_name}' failed on hook '{hook_name}': {exc}"
         if self.strict:
             raise PluginError(message) from exc
-        self.logger.error(message, exc_info=True)
+        self.logger.error(message, exc_info=exc)

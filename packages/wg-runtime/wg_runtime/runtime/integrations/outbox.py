@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any
 
@@ -11,6 +12,8 @@ from wg_contracts.integrations import AdapterResult, is_error_result
 from wg_runtime.runtime.models import IntegrationOutboxEvent
 
 from .context import IntegrationResolutionError, get_runtime_integration_context
+
+logger = logging.getLogger(__name__)
 
 RETRYABLE_DOMAINS = {"notifications", "shipping", "accounting"}
 
@@ -36,7 +39,7 @@ def enqueue_integration_event(
             idempotency_key=event_idempotency_key
         ).first()
         if existing is not None:
-            return existing
+            return existing  # type: ignore[no-any-return]  # untyped Django ORM
 
     event = IntegrationOutboxEvent.objects.create(
         event_type=str(event_type),
@@ -52,7 +55,7 @@ def enqueue_integration_event(
     # Dispatch only after the surrounding transaction commits, so a worker
     # never picks up an event whose row (or order state) was rolled back.
     transaction.on_commit(lambda: _dispatch_best_effort(event.id), robust=True)
-    return event
+    return event  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 def _dispatch_best_effort(event_id: int) -> None:
@@ -63,7 +66,7 @@ def _dispatch_best_effort(event_id: int) -> None:
         dispatch_outbox_event.delay(event_id)
     except Exception:  # pylint: disable=broad-exception-caught
         # Best effort enqueue: processing is retried by scanner task.
-        pass
+        logger.debug("Could not enqueue outbox event %s", event_id, exc_info=True)
 
 
 def _dispatch_with_adapter(
@@ -111,7 +114,7 @@ def process_outbox_event(event_id: int) -> IntegrationOutboxEvent:
         raise ValueError(f"Outbox event '{event_id}' was not found.")
 
     if event.status == IntegrationOutboxEvent.STATUS_SUCCEEDED:
-        return event
+        return event  # type: ignore[no-any-return]  # untyped Django ORM
 
     event.status = IntegrationOutboxEvent.STATUS_PROCESSING
     event.save(update_fields=["status", "updated_at"])
@@ -123,7 +126,7 @@ def process_outbox_event(event_id: int) -> IntegrationOutboxEvent:
             payload=dict(event.payload or {}),
             provider_name=event.provider_name,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - adapter failures are recorded
         result = {
             "status": "error",
             "provider": event.provider_name,
@@ -161,7 +164,7 @@ def process_outbox_event(event_id: int) -> IntegrationOutboxEvent:
                 "updated_at",
             ]
         )
-        return event
+        return event  # type: ignore[no-any-return]  # untyped Django ORM
 
     event.status = IntegrationOutboxEvent.STATUS_SUCCEEDED
     event.last_error = ""
@@ -175,7 +178,7 @@ def process_outbox_event(event_id: int) -> IntegrationOutboxEvent:
             "updated_at",
         ]
     )
-    return event
+    return event  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 def requeue_dead_letter_event(event_id: int) -> IntegrationOutboxEvent:
@@ -186,7 +189,7 @@ def requeue_dead_letter_event(event_id: int) -> IntegrationOutboxEvent:
     event.last_error = ""
     event.next_attempt_at = timezone.now()
     event.save(update_fields=["status", "last_error", "next_attempt_at", "updated_at"])
-    return event
+    return event  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 def list_due_outbox_event_ids(*, limit: int = 100) -> list[int]:

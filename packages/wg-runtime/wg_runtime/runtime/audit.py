@@ -25,7 +25,7 @@ def log_audit_event(
     description: str = "",
     metadata: dict[str, Any] | None = None,
 ) -> AuditEvent:
-    return AuditEvent.objects.create(
+    return AuditEvent.objects.create(  # type: ignore[no-any-return]  # untyped Django ORM
         actor=actor[:192],
         action=action[:120],
         model_name=model_name[:120],

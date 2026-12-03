@@ -6,7 +6,7 @@ from .base_plugin import BasePlugin
 try:
     from bs4 import BeautifulSoup
 except ImportError:  # pragma: no cover - fallback when bs4 is absent
-    BeautifulSoup = None
+    BeautifulSoup = None  # type: ignore[assignment,misc]  # optional dependency
 
 # Emphasis-carrying tags whose text becomes a keyword, in priority order.
 KEYWORD_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6", "b", "strong", "i", "em")

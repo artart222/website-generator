@@ -50,7 +50,7 @@ def _reset_runtime_integration_cache():
         from wg_runtime.runtime.integrations import (
             reset_runtime_integration_context_cache,
         )
-    except Exception:
+    except Exception:  # noqa: BLE001 - runtime extras may be absent
         yield
         return
 

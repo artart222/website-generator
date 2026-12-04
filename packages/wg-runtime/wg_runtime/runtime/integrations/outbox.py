@@ -12,6 +12,7 @@ from wg_contracts.integrations import AdapterResult, is_error_result
 from wg_runtime.runtime.models import IntegrationOutboxEvent
 
 from .context import IntegrationResolutionError, get_runtime_integration_context
+from .registry import site_private_paths
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +100,9 @@ def _dispatch_with_adapter(
             return adapter.create_shipment(payload, provider_cfg)
         return adapter.quote_shipping(payload, provider_cfg)
     if domain == "accounting":
+        # Server-side files stay out of the published site (item 4.10).
+        for key, value in site_private_paths().items():
+            provider_cfg.setdefault(key, value)
         return adapter.export_record(payload, provider_cfg)
     raise IntegrationResolutionError(f"Unsupported outbox domain '{domain}'.")
 

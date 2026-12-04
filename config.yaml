@@ -151,8 +151,9 @@ integrations:
     default: local_export
     providers:
       local_export:
+        # Written to runtime-data/accounting/ (or WG_RUNTIME_DATA_DIR), never
+        # into ./output: everything in the build output is published.
         adapter: commerce.accounting.jsonl_exporter
-        output_file: ./output/runtime/accounting-export.jsonl
   tax:
     default: simple_vat
     providers:

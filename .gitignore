@@ -27,6 +27,9 @@ pip-wheel-metadata/
 # Studio database and build logs (wg studio)
 .wg-studio/
 
+# Private runtime files (accounting export)
+runtime-data/
+
 # Tooling caches
 .mypy_cache/
 .ruff_cache/

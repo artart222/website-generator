@@ -405,6 +405,25 @@ class Config:
                         self.warnings.append(
                             f"integrations.{domain}.providers.{provider_name}.adapter is required."
                         )
+                    self._refuse_published_server_file(
+                        f"integrations.{domain}.providers.{provider_name}.output_file",
+                        provider_cfg.get("output_file"),
+                    )
+
+    def _refuse_published_server_file(self, key: str, value: Any) -> None:
+        """Server-side files (e.g. the accounting export) must not be inside the
+        build output, which is published as-is."""
+        if not isinstance(value, str) or not value.strip():
+            return
+        output_dir = self.get("build.output_directory", "./output") or "./output"
+        output = self.resolve_path(str(output_dir)).resolve()
+        target = self.resolve_path(value.strip()).resolve()
+        if target == output or output in target.parents:
+            raise ConfigError(
+                f"{key} ('{value}') is inside build.output_directory, which is published. "
+                "Financial and other server-side files must stay private: use a path "
+                "outside it (the default is runtime-data/ next to config.yaml)."
+            )
 
     # -- normalization -----------------------------------------------------
 

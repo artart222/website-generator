@@ -142,8 +142,10 @@ def _store_base_files() -> dict[Path, str]:
             default: local_export
             providers:
               local_export:
+                # Written by the runtime to runtime-data/accounting/ next to
+                # this file (or WG_RUNTIME_DATA_DIR), never into ./output:
+                # everything in the build output is published.
                 adapter: commerce.accounting.jsonl_exporter
-                output_file: ./output/runtime/accounting-export.jsonl
           tax:
             default: simple_vat
             providers:

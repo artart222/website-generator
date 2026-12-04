@@ -37,6 +37,9 @@ x-runtime-env: &runtime-env
   RUNTIME_DATABASE_URL: ${WG_DATABASE_URL:-postgres://wg@postgres:5432/wg}
   RUNTIME_DATABASE_PASSWORD_FILE: /var/lib/wg-secrets/postgres_password
   RUNTIME_DATABASE_CONN_MAX_AGE: ${WG_DATABASE_CONN_MAX_AGE:-60}
+  # Private runtime files (accounting export) on the runtime-data volume,
+  # never in the published site.
+  WG_RUNTIME_DATA_DIR: /var/lib/wg/data
   DJANGO_ALLOWED_HOSTS: ${WG_ALLOWED_HOSTS:-localhost,127.0.0.1}
   DJANGO_CSRF_TRUSTED_ORIGINS: ${WG_RUNTIME_ORIGIN:-http://localhost:8787}
   WG_CORS_ALLOWED_ORIGINS: ${WG_SITE_ORIGIN:-http://localhost:8000}

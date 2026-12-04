@@ -124,6 +124,25 @@ def integrations_config_path() -> str:
     )
 
 
+def site_private_paths() -> dict[str, Any]:
+    """``base_dir`` (folder of config.yaml) and ``public_output_dirs`` of the site.
+
+    Adapters that write server-side files (the accounting export) get these
+    so they resolve relative paths like the generator does and refuse to
+    write anything into what gets published: ``build.output_directory`` and
+    ``WG_STUDIO_PUBLISH_DIR``.
+    """
+    path = integrations_config_path()
+    base_dir = os.path.dirname(os.path.abspath(path)) if path else os.getcwd()
+    build = load_yaml_config(path).get("build", {}) if path else {}
+    output_dir = build.get("output_directory") if isinstance(build, dict) else None
+    public = [str(output_dir or "./output")]
+    publish_dir = os.environ.get("WG_STUDIO_PUBLISH_DIR", "").strip()
+    if publish_dir:
+        public.append(publish_dir)
+    return {"base_dir": base_dir, "public_output_dirs": public}
+
+
 def integrations_config_stamp() -> tuple[str, int]:
     """``(path, mtime_ns)`` of the integrations file, to notice edits (e.g. from the studio)."""
     path = integrations_config_path()

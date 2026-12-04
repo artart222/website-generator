@@ -182,6 +182,10 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   the studio and the order e-mails; Toman only with
   `site.currency_display: toman`. See
   [Prices and dates](docs/en/commerce.md#prices-and-dates).
+- The accounting export is private: it is written to
+  `runtime-data/accounting/` (or `WG_RUNTIME_DATA_DIR`), never into the
+  build output, and an `output_file` inside the output is refused. See
+  [Accounting export](docs/en/commerce.md#accounting-export).
 - Payments: the store starters use card-to-card. The order status page
   shows the amount and your card details, the shopper enters nothing, and
   only the seller marks the order paid (studio or admin). The bundled

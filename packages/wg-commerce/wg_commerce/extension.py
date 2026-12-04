@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from abc import ABC, abstractmethod
 from decimal import Decimal
 from pathlib import Path
@@ -274,16 +275,64 @@ class FlatRateShippingAdapter:
         )
 
 
+ACCOUNTING_EXPORT_NAME = "accounting-export.jsonl"
+
+
+def _inside(path: Path, directory: Path) -> bool:
+    return path == directory or directory in path.parents
+
+
+def accounting_export_path(provider_config: dict[str, Any]) -> Path:
+    """Where the accounting export goes; never inside a published directory.
+
+    ``WG_ACCOUNTING_EXPORT_FILE`` (environment) wins, then the provider's
+    ``output_file``, else ``accounting/accounting-export.jsonl`` in the
+    runtime's data directory (``WG_RUNTIME_DATA_DIR``, default
+    ``./runtime-data`` next to ``config.yaml``). Relative paths are resolved
+    against ``base_dir`` (the folder of ``config.yaml``, given by the
+    runtime). Raises :class:`ValueError` when the file would land in one of
+    ``public_output_dirs`` (the site's ``build.output_directory`` and the
+    publish folder), because everything there is put on the public web.
+    """
+    base = Path(str(provider_config.get("base_dir") or ".")).expanduser()
+    explicit = os.environ.get("WG_ACCOUNTING_EXPORT_FILE", "").strip() or str(
+        provider_config.get("output_file") or ""
+    ).strip()
+    if explicit:
+        path = Path(explicit).expanduser()
+    else:
+        data_dir = os.environ.get("WG_RUNTIME_DATA_DIR", "").strip() or "runtime-data"
+        path = Path(data_dir).expanduser() / "accounting" / ACCOUNTING_EXPORT_NAME
+    if not path.is_absolute():
+        path = base / path
+    resolved = path.resolve()
+    for public in provider_config.get("public_output_dirs") or []:
+        public_dir = Path(str(public)).expanduser()
+        if not public_dir.is_absolute():
+            public_dir = base / public_dir
+        if _inside(resolved, public_dir.resolve()):
+            raise ValueError(
+                f"The accounting export '{resolved}' is inside the published folder "
+                f"'{public_dir.resolve()}'. Financial records must stay private: set "
+                "output_file (or WG_ACCOUNTING_EXPORT_FILE) to a path outside it."
+            )
+    return resolved
+
+
 class JsonlAccountingExporterAdapter:
+    """Appends one JSON line per order event to a private file (never the site output)."""
+
     name = "commerce.accounting.jsonl_exporter"
 
     def export_record(
         self, payload: dict[str, Any], provider_config: dict[str, Any]
     ) -> AdapterResult:
-        output_file = str(
-            provider_config.get("output_file", "./output/runtime/accounting-export.jsonl")
-        )
-        output_path = Path(output_file).expanduser().resolve()
+        try:
+            output_path = accounting_export_path(provider_config)
+        except ValueError as exc:
+            return error_result(
+                provider=self.name, code="export_path_is_public", message=str(exc), retryable=False
+            )
         output_path.parent.mkdir(parents=True, exist_ok=True)
         with output_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(payload, ensure_ascii=False) + "\n")

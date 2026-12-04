@@ -424,6 +424,16 @@ All notable changes to this project are documented here. The format follows
   format amounts and dates without wg-core; `core.l10n` re-exports them
   unchanged and keeps the slug helpers.
 
+- The accounting export no longer goes into the published output (4.10).
+  The default is `runtime-data/accounting/accounting-export.jsonl` next to
+  `config.yaml` (`WG_RUNTIME_DATA_DIR` moves it, Compose sets it to the
+  `runtime-data` volume; `WG_ACCOUNTING_EXPORT_FILE` names the file). An
+  integration `output_file` inside `build.output_directory` is a
+  configuration error, and the runtime refuses to write the export inside
+  the build output or the studio's publish folder. The starters and the
+  demo config drop `output_file: ./output/runtime/accounting-export.jsonl`;
+  `runtime-data/` is git-ignored.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

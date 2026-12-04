@@ -62,7 +62,9 @@ WG_DATABASE_URL=sqlite:////var/lib/wg/data/db.sqlite3
 ```
 
 The database file lives in the `runtime-data` volume. The `postgres`
-container still starts but is not used.
+container still starts but is not used. The accounting export
+(`accounting/accounting-export.jsonl`) is written to the same volume
+(`WG_RUNTIME_DATA_DIR=/var/lib/wg/data`), never to the published site.
 
 ### Redis + Celery
 

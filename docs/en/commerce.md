@@ -66,6 +66,22 @@ Every change is written to the stock history with the order number.
 Variants that have no stock record are not stock-tracked and are never
 limited.
 
+## Accounting export
+
+The `commerce.accounting.jsonl_exporter` adapter appends one JSON line per
+order event (created, paid, refunded) for your bookkeeping. These are
+financial records, so they never go into the build output, which is
+published as-is:
+
+- by default the file is `runtime-data/accounting/accounting-export.jsonl`
+  next to `config.yaml`; `WG_RUNTIME_DATA_DIR` moves the folder (Compose
+  uses the `runtime-data` volume) and `WG_ACCOUNTING_EXPORT_FILE` names the
+  file directly;
+- an `output_file` inside `build.output_directory` (or the studio's publish
+  folder) is refused: `wg build` stops with a configuration error and the
+  runtime does not write it (the event is not retried);
+- `runtime-data/` is in `.gitignore`.
+
 ## Commerce is optional
 
 `wg-core` knows nothing about prices, carts or payments. Everything shop

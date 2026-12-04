@@ -61,7 +61,9 @@ WG_DATABASE_URL=sqlite:////var/lib/wg/data/db.sqlite3
 ```
 
 فایل پایگاه‌داده در ولوم `runtime-data` است. کانتینر `postgres` همچنان
-اجرا می‌شود ولی استفاده نمی‌شود.
+اجرا می‌شود ولی استفاده نمی‌شود. خروجی حسابداری
+(`accounting/accounting-export.jsonl`) هم در همین ولوم نوشته می‌شود
+(`WG_RUNTIME_DATA_DIR=/var/lib/wg/data`)، هرگز در سایت منتشرشده.
 
 ### Redis و Celery
 

@@ -1,5 +1,7 @@
 # Theme Author Guide
 
+[فارسی](THEME_AUTHOR_GUIDE.fa.md)
+
 This guide describes how to author a theme package for the website generator.
 
 ## Theme structure

@@ -1,5 +1,7 @@
 # Launch Kit
 
+[فارسی](LAUNCH_KIT.fa.md)
+
 Use this file as the copy bank for your GitHub repo, profile, and launch posts.
 
 ## Positioning

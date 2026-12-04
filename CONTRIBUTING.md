@@ -1,5 +1,7 @@
 # Contributing to Website Generator
 
+[فارسی](CONTRIBUTING.fa.md)
+
 Thank you for your interest in contributing to the Website Generator! This document provides guidelines for contributors.
 
 ## Ways to Contribute
@@ -18,9 +20,9 @@ Thank you for your interest in contributing to the Website Generator! This docum
    python -m venv .venv
    # Activate (.venv\Scripts\Activate.ps1 on Windows)
    ```
-3. Install dependencies:
+3. Install the seven packages in editable mode, in dependency order:
    ```bash
-   pip install -e .[dev]
+   python scripts/install_editable.py
    ```
 4. Run tests:
    ```bash
@@ -29,12 +31,15 @@ Thank you for your interest in contributing to the Website Generator! This docum
 
 ## Documentation in two languages
 
-The user guides live in `docs/en/` and `docs/fa/` with the same file names
-and the same sections. When you change a chapter, change it in both
-languages (code examples stay identical; only the prose is translated).
-`tests/test_docs_parity.py` fails when the two trees drift apart: a
-missing chapter, a different number of `##` sections or code blocks, or a
-missing link to the other language.
+Every document exists in English and Persian. The user guides live in
+`docs/en/` and `docs/fa/` with the same file names. The reference
+documents (`CHANGELOG`, `CONTRIBUTING`, `ARCHITECTURE` and everything in
+`docs/user/`, `docs/developer/`, `docs/api/` and `docs/examples/`) have a
+Persian twin next to them: `NAME.fa.md` beside `NAME.md`. When you change a
+document, change it in both languages (code examples stay identical; only
+the prose is translated). `tests/test_docs_parity.py` fails when the two
+drift apart: a missing translation, a different number of `##` sections or
+code blocks, or a missing link to the other language.
 
 ## Code Style
 
@@ -47,7 +52,8 @@ missing link to the other language.
 ## Testing
 
 - Write unit tests for new features
-- Ensure all tests pass: `pytest`
+- Ensure all tests pass: `pytest` (CI also runs `ruff check .`, `mypy`,
+  pylint and `python scripts/audit_dependencies.py`)
 - Test edge cases and error conditions
 - Use descriptive test names
 

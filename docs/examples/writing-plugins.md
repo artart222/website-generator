@@ -1,5 +1,7 @@
 # Writing Custom Plugins
 
+[فارسی](writing-plugins.fa.md)
+
 This tutorial shows how to create custom plugins for the Website Generator.
 
 ## Plugin Basics

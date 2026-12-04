@@ -1,5 +1,7 @@
 # Creating Custom Themes
 
+[فارسی](creating-themes.fa.md)
+
 This tutorial shows how to create a custom theme for the Website Generator.
 
 ## Theme Structure
@@ -9,7 +11,7 @@ ship in the `wg-themes` package). Each theme is a directory containing:
 
 ```
 themes/my-theme/
-├── manifest.yaml          # Theme metadata
+├── theme.yaml             # Theme metadata
 ├── layouts/               # Template layouts
 │   ├── document.html
 │   └── page.html
@@ -31,7 +33,7 @@ cd themes/my-theme
 
 ## Step 2: Create Manifest
 
-Create `manifest.yaml`:
+Create `theme.yaml`:
 
 ```yaml
 name: my-theme
@@ -59,12 +61,12 @@ styles:
 
 ## Step 3: Create Layouts
 
-Layouts define the overall page structure.
+Layouts define the overall page structure. Take `lang` and `dir` from the site settings so Persian sites render right-to-left.
 
 `layouts/document.html`:
 ```html
 <!DOCTYPE html>
-<html>
+<html lang="{{ site_language }}" dir="{{ site_direction }}">
 <head>
     <title>{{ page.title }}</title>
     {% include 'partials/header.html' %}
@@ -178,7 +180,7 @@ wg serve --build-first
 
 ### Theme Settings
 
-Add customizable settings in `manifest.yaml`:
+Add customizable settings in `theme.yaml`:
 
 ```yaml
 settings:

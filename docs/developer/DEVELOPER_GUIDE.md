@@ -1,5 +1,7 @@
 # Developer Guide
 
+[فارسی](DEVELOPER_GUIDE.fa.md)
+
 This guide explains how the current codebase works, where extension points live, and which legacy compatibility paths still exist.
 
 ## Overview
@@ -22,10 +24,12 @@ The codebase is a **monorepo** of installable Python packages under `packages/`:
 
 | Package | Path | Role |
 |---------|------|------|
-| `wg-contracts` | `packages/wg-contracts/` | Shared ports, adapter types, `BaseExtension` |
+| `wg-contracts` | `packages/wg-contracts/` | Shared ports, adapter types, `BaseExtension`, sign-in limits |
+| `wg-themes` | `packages/wg-themes/` | The bundled themes |
 | `wg-core` | `packages/wg-core/` | SSG build pipeline, config, themes, plugins |
-| `wg-runtime` | `packages/wg-runtime/` | Django commerce runtime |
 | `wg-commerce` | `packages/wg-commerce/` | Commerce extension (blocks, checkout UI) |
+| `wg-runtime` | `packages/wg-runtime/` | Django commerce runtime |
+| `wg-studio` | `packages/wg-studio/` | The web panel (studio) |
 
 Install for development: `python scripts/install_editable.py` (or install each `packages/*` package with `pip install -e` before the repo root).
 
@@ -93,7 +97,7 @@ The current public config format is the nested v1 schema:
 2. `content`
 3. `theme`
 4. `build`
-5. `plugins`
+5. `extensions`
 6. `experimental`
 
 `core/config.py` is responsible for:
@@ -134,11 +138,11 @@ Storefront endpoints remain public (`AllowAny`): checkout, payment callback, cat
 
 Additional repository documentation is available in the `docs/` folder:
 
-- `docs/MIGRATION_GUIDE.md`
-- `docs/EXTENSION_AUTHOR_GUIDE.md`
-- `docs/THEME_AUTHOR_GUIDE.md`
-- `docs/RUNTIME_INTEGRATION_GUIDE.md`
-- `docs/RELEASE_CHECKLIST.md`
+- `docs/user/MIGRATION_GUIDE.md`
+- `docs/developer/EXTENSION_AUTHOR_GUIDE.md`
+- `docs/developer/THEME_AUTHOR_GUIDE.md`
+- `docs/developer/RUNTIME_INTEGRATION_GUIDE.md`
+- `docs/developer/RELEASE_CHECKLIST.md`
 
 ## Build Lifecycle
 
@@ -345,7 +349,7 @@ Legacy note:
 
 ## Plugins
 
-Plugins are discovered by scanning `plugins/*.py`, importing modules, and instantiating only the classes whose names appear in `config.plugins`.
+Built-in plugins are discovered by scanning `plugins/*.py`, importing modules, and instantiating only the classes whose names appear in `extensions.enabled` (a `module:Class` reference loads a plugin from anywhere).
 
 Plugin order follows the order listed in config.
 
@@ -505,9 +509,7 @@ When `experimental.react.enabled` is true and `experimental.export_data.enabled`
 1. The build exports JSON data for configured collections
 2. `FrontendManager` wires the React app build and copies output into the site `output/` tree
 
-See `config.yaml` `experimental.react` and `frontend.targets` for paths and env wiring.
-3. `NEXT_PUBLIC_COLLECTION`
-4. `NEXT_PUBLIC_DATA_URL`
+See `config.yaml` `experimental.react` and `frontend.targets` for paths and env wiring. The React build receives `NEXT_PUBLIC_COLLECTION` and `NEXT_PUBLIC_DATA_URL` among its environment variables.
 
 This keeps the React app consuming the same build-generated JSON contract as the rest of the system.
 

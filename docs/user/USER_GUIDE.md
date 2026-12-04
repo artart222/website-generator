@@ -1,5 +1,7 @@
 # User Guide
 
+[فارسی](USER_GUIDE.fa.md)
+
 This guide is for people using the generator to build a site. It focuses on the current workflow, current config format, and the current theme system.
 
 ## What You Get
@@ -25,7 +27,7 @@ cd website-generator
 python scripts/install_editable.py
 ```
 
-This installs `wg-contracts`, `wg-core`, `wg-runtime`, `wg-commerce`, and the root `website-generator` CLI. A plain `pip install -e .` will not work until those packages are installed; they are not published to PyPI.
+This installs `wg-contracts`, `wg-themes`, `wg-core`, `wg-commerce`, `wg-runtime`, `wg-studio` and the root `website-generator` CLI. A plain `pip install -e .` will not work until those packages are installed; they are not published to PyPI.
 
 3. Optional for Tailwind or React export:
    Node.js and npm
@@ -98,7 +100,7 @@ Launch the Django runtime companion:
 wg runtime django
 ```
 
-## Content Files
+## Creating Content Files
 
 Create content files:
 

@@ -1,5 +1,7 @@
 # Website Generator Architecture (v1)
 
+[فارسی](ARCHITECTURE.fa.md)
+
 > **Note:** This document describes the v1 architecture. The current implementation (v2) maintains most of these principles but has evolved with additional managers, extension system, and runtime integration. See [Developer Guide](docs/developer/DEVELOPER_GUIDE.md) for current architecture details.
 
 > User guides (install, configuration, deploy, Docker, running in Iran) are in [docs/en](docs/en/README.md) and [docs/fa](docs/fa/README.md).
@@ -28,8 +30,7 @@ The system will be built around the following core classes:
         * `config: Configuration` - Holds all project settings.
         * `site: Site` - The main site object to be built.
         * `plugin_manager: PluginManager` - Manages active plugins.
-        * `fs_manager
-        * : FileSystemManager` - Utility for file operations.
+        * `fs_manager: FileSystemManager` - Utility for file operations.
         * `template_engine_instance: TemplateEngine` - The chosen template engine.
     * **Methods:**
         * `__init__(config_path: str)`: Initializes the project by loading configuration.

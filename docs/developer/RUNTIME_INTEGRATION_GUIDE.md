@@ -1,5 +1,7 @@
 # Runtime Integration Guide
 
+[فارسی](RUNTIME_INTEGRATION_GUIDE.fa.md)
+
 This guide describes the supported runtime integration patterns for the website generator.
 
 ## Supported runtime target
@@ -84,6 +86,9 @@ The runtime companion includes a Django admin interface for inspecting order, pa
 - Orders are read-only for audit purposes
 - Inventory adjustments and product edits remain operational
 - Runtime events can be replayed or requeued through admin tooling
+- Sign-in is limited per account and per IP address (`WG_ADMIN_LOGIN_*`);
+  `manage.py admin_unlock --user NAME` lifts a lockout (see
+  [Admin sign-in limit](../en/commerce.md#admin-sign-in-limit))
 
 ## Adding a payment gateway
 

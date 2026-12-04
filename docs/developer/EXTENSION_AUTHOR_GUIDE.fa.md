@@ -1,0 +1,119 @@
+# راهنمای نویسندگان افزونه
+
+[English](EXTENSION_AUTHOR_GUIDE.md)
+
+این راهنما توضیح می‌دهد چطور برای تولیدکنندهٔ سایت یک افزونه (extension) بسازید و ثبت کنید.
+
+## ساختار بستهٔ افزونه
+
+بستهٔ افزونهٔ محلی باید زیر `extensions/<name>/` باشد و می‌تواند این‌ها را داشته باشد:
+
+- `wg-extension.yaml` — مانیفست افزونه
+- `extension.py` — ماژول نقطهٔ ورود پایتون
+- `templates/` — قالب‌هایی که افزونه فراهم می‌کند
+- `assets/` — فایل‌های ایستایی که در خروجی ساخت کپی می‌شوند
+- `islands/*.js` — کد مرورگر که در اسکریپت islands (`wg-islands.js`) گنجانده می‌شود
+
+## قالب مانیفست
+
+یک `wg-extension.yaml` حداقلی:
+
+```yaml
+name: my-extension
+version: 1
+python:
+  entrypoint: extensions.my_extension.extension:get_extension
+```
+
+اگر `python.entrypoint` نیامده باشد، تولیدکننده یک نقطهٔ ورود پیش‌فرض را از نام نرمال‌شدهٔ بسته پیدا می‌کند.
+
+## نقطهٔ ورود پایتون
+
+نقطهٔ ورود می‌تواند یکی از این‌ها را در اختیار بگذارد:
+
+- یک تابع که نمونهٔ افزونه را برمی‌گرداند
+- یک کلاس که سازنده‌اش نمونهٔ افزونه را برمی‌گرداند
+
+نمونهٔ افزونه باید متدهای ثبت اختیاری مانند این‌ها را پیاده کند:
+
+- `register_models(registry)`
+- `register_frontend_targets(registry)`
+- `register_runtime_adapters(registry)`
+- `register_build_hooks(registry)`
+- `register_cli_commands(registry)`
+
+نمونه:
+
+```python
+from wg_contracts import BaseExtension
+
+class MyExtension(BaseExtension):
+    def register_build_hooks(self, registry):
+        registry.register("after_build", self.on_after_build)
+
+    def on_after_build(self, **kwargs):
+        print("Extension after_build hook")
+
+
+def get_extension():
+    return MyExtension()
+```
+
+## متدهای کمکی ثبت
+
+برای گسترش رفتار هسته از registryهای فراهم‌شده استفاده کنید.
+
+- `registry.register(name, value, metadata=...)` برای تعریف‌های نام‌دار
+- `registry.register_many(...)` وقتی چند تعریف مدل یا آداپتور فراهم می‌کنید
+- `BuildHookRegistry.register(hook_name, func)` برای اجرای hookهای چرخهٔ عمر
+
+## کشف قالب‌ها و فایل‌های ایستا
+
+وقتی افزونه بارگذاری شود، تولیدکننده پوشه‌های `templates/` و `assets/` آن را در بر می‌گیرد.
+
+- فایل‌های `templates/` به مسیر جست‌وجوی قالب فعال افزوده می‌شوند
+- `assets/` در `output/assets/extensions/<slugified-extension-name>/` کپی می‌شوند
+- `templates/layouts/<name>.html` یک چیدمان بازگشتی است: صفحه‌ای با
+  `layout: <name>` اگر پوستهٔ فعال `layouts/<name>.html` داشته باشد از آن،
+  وگرنه از چیدمان افزونه (چیدمان محصول `wg-commerce` این‌طور کار می‌کند)
+  و در غیر این صورت از چیدمان `document` پوسته استفاده می‌کند
+- فایل‌های `islands/*.js` به ترتیب نام به اسکریپت `static_islands_bundle`
+  افزوده می‌شوند. هر کدام به شکل `(function (wg) { ... })(window.wgIslands)`
+  اجرا می‌شود؛ `wg` این‌ها را دارد: `t(key, fallback)` (پیام‌های
+  `islands.*`)، `formatNumber`، `formatMoney`، `resolveUrl`،
+  `getRuntimeConfig`، `findRuntimeTarget`، `basePath`، `settings`،
+  `register(component, mount)` برای عناصری با
+  `data-wg-island data-wg-component="<component>"` و `onReady(fn)`
+
+## قالب‌های آغازین
+
+یک بسته می‌تواند با گروه entry point به نام `wg.starters` قالب‌هایی برای
+`wg init --starter <name>` بیفزاید. entry point تابعی است که
+`{Path: text}` برمی‌گرداند (برای پیکربندی و تنظیمات پوسته از
+`core.starters.common_files(config_yaml)` استفاده کنید):
+
+```toml
+[project.entry-points."wg.starters"]
+store = "wg_commerce.starters:store_files"
+```
+
+## پیکربندی مسیر محلی
+
+افزونه‌های محلی می‌توانند با تنظیم `extensions.local_paths` در `config.yaml` بیرون از `extensions/` باشند.
+
+نمونه:
+
+```yaml
+extensions:
+  local_paths:
+    - ./extensions
+    - ./custom_extensions
+  enabled:
+    - my-extension
+```
+
+## آزمودن افزونه‌ها
+
+- افزونه را در `config.yaml` فعال کنید
+- `wg build` را اجرا کنید
+- مطمئن شوید خروجی ساخته‌شده جایگزینی‌های قالب، فایل‌های ایستا یا محتوای ساخته‌شده با hook را دارد

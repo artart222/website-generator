@@ -1,5 +1,7 @@
 # Core Project Module
 
+[فارسی](core-project.fa.md)
+
 ## Overview
 
 The `core/project.py` module defines the `Project` class, the central orchestrator for the website generation build process. It initializes and coordinates all subsystem managers (theme, plugin, extension, frontend, runtime), manages the build lifecycle with hooks, and handles the end-to-end site generation from configuration to output.

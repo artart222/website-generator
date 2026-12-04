@@ -1,5 +1,7 @@
 # Core Config Module
 
+[فارسی](core-config.fa.md)
+
 ## Language settings
 
 `site.language` (default `en`) drives `site.direction`, `site.locale`,
@@ -56,7 +58,7 @@ Nested v2 sections:
 - `frontend`: Frontend targets
 - `runtime`: Runtime integration
 - `integrations`: Payment/notification/shipping providers
-- `plugins`: Plugin configuration
+- `plugins`: Deprecated plugin list (use `extensions.enabled`)
 - `experimental`: React, Tailwind, data export
 
 ## Validation

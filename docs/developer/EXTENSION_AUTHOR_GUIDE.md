@@ -1,5 +1,7 @@
 # Extension Author Guide
 
+[فارسی](EXTENSION_AUTHOR_GUIDE.fa.md)
+
 This guide explains how to build and register an extension for the website generator.
 
 ## Extension package layout

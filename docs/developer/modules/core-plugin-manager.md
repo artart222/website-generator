@@ -1,5 +1,7 @@
 # Core Plugin Manager Module
 
+[فارسی](core-plugin-manager.fa.md)
+
 ## Overview
 
 The `core/plugin_manager.py` module defines the `PluginManager` class, responsible for discovering, loading, and executing plugins during the build process. It implements a hook system that allows plugins to inject behavior at various lifecycle points.
@@ -36,7 +38,7 @@ Manages plugin discovery, loading, and hook execution.
 
 ## Plugin Discovery
 
-Scans `plugins/` directory, imports modules, finds `BasePlugin` subclasses, and instantiates those listed in `config.plugins`.
+Scans `plugins/` directory, imports modules, finds `BasePlugin` subclasses, and instantiates those listed in `extensions.enabled`.
 
 ## Hook System
 

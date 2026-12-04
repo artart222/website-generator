@@ -1,5 +1,7 @@
 # Core Site Module
 
+[فارسی](core-site.fa.md)
+
 ## Overview
 
 The `core/site.py` module defines the `Site` class, which represents the in-memory model of the entire website during the build process. It holds all pages, site-wide metadata, navigation configuration, and provides methods for querying and manipulating site content.

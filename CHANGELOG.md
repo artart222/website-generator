@@ -1,5 +1,7 @@
 # Changelog
 
+[فارسی](CHANGELOG.fa.md)
+
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
@@ -17,11 +19,17 @@ and one version per finished phase.
 
 - Sign-in attempt limit on the runtime's `/admin/` (item 0.7), with the studio's design: failed sign-ins are counted per account and per IP address in the database (`AdminLoginThrottle`, migration `0005`); 5 per account or 20 per address within 15 minutes lock sign-in for 15 minutes (HTTP 429, fa/en message), even with the right password. Settings `WG_ADMIN_LOGIN_MAX_FAILURES`, `_IP_MAX_FAILURES`, `_WINDOW`, `_LOCKOUT` (falling back to the studio's `WG_STUDIO_LOGIN_*`); events go to the audit log; `manage.py admin_unlock --user/--ip/--all` lifts a lockout. The counting engine moved to `wg_contracts.login_limits`, shared by the studio and the admin.
 
+- Persian reference documentation (item 2.1): `CHANGELOG.fa.md`, `CONTRIBUTING.fa.md`, `ARCHITECTURE.fa.md` and a `.fa.md` twin of every file in `docs/user`, `docs/developer` (with `modules/`), `docs/api` and `docs/examples`, each linked to and from its English file and listed in `docs/index.md` (which no longer calls the reference docs English only). `tests/test_docs_parity.py` now checks every twin: it exists, has the same `##` sections and code examples (the changelog also the same versions and subsections), links both ways, is written in Persian and its relative links resolve. `docs/developer/RELEASE_CHECKLIST.md` is rewritten for the seven packages, the shared version, both changelogs and the CI checks; tags, GitHub Releases and PyPI uploads are listed as not set up yet.
+
 ### Changed
 
 - Leftovers cleaned up (item 1.11): the deprecated `BlogIndexerPlugin` is removed (use `CollectionIndexerPlugin`; nothing in the repository still used it). `FrontendCustomizer` stays as the documented, tested example of the context and CSS/JS injection hooks. The open TODOs in `styles/styles.css` and the keyword extractor are resolved (the tag-priority order is the keyword weighting).
 
 - Each finished roadmap phase is now recorded as its own version in this changelog (0.4.0 Phase 1, 0.5.0 Phase 2, 0.6.0 Phase 4a, 0.7.0 Phase 3, 0.8.0 Phase 4b, 0.9.0 this gap-fix round). All seven packages move together to 0.9.0 with matching `==` pins; `scripts/bump_version.py NEW` rewrites every version and pin in one step, and a test checks that they agree. No git tags or releases are made.
+
+### Fixed
+
+- Stale English reference docs corrected while translating them: the developer guide lists the six packages and plugin discovery through `extensions.enabled`, the user guide has no duplicate section and the right package list, `creating-themes.md` uses `theme.yaml` and `lang`/`dir`, the plugin-manager and config module pages no longer describe the old `plugins:` list, `CONTRIBUTING.md` uses `scripts/install_editable.py`, and the troubleshooting and runtime guides explain how to lift an admin or studio sign-in lockout.
 
 ## [0.8.0] - 2026-12-04
 

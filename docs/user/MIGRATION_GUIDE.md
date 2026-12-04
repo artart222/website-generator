@@ -1,5 +1,7 @@
 # Migration Guide
 
+[فارسی](MIGRATION_GUIDE.fa.md)
+
 This guide helps migrate older site configurations and build setups to the current generator version.
 
 ## Supported configuration versions

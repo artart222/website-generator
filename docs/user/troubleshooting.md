@@ -1,5 +1,7 @@
 # Troubleshooting Guide
 
+[فارسی](troubleshooting.fa.md)
+
 This guide helps resolve common issues when using the Website Generator.
 
 ## Build Issues
@@ -75,6 +77,17 @@ This guide helps resolve common issues when using the Website Generator.
 - Verify runtime server is running
 - Check network connectivity to runtime URL
 - Validate API endpoints
+
+### Admin or studio sign-in is locked
+
+**Problem:** After several failed sign-ins, sign-in is refused even with the right password (HTTP 429).
+
+**Solutions:**
+- Wait 15 minutes, or lift the lockout:
+  `python wg_runtime/manage.py admin_unlock --user admin` for `/admin/` and
+  `python -m wg_studio.manage studio_unlock --user owner` for the studio
+- In Docker: `docker compose exec runtime python -m wg_runtime.container manage admin_unlock --user admin`
+  (or `studio_unlock --user owner`)
 
 ## Plugin/Extension Issues
 

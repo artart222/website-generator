@@ -1,5 +1,7 @@
 # Core Page Module
 
+[فارسی](core-page.fa.md)
+
 ## Overview
 
 The `core/page.py` module defines the `Page` class, which represents individual content documents in the website. It handles loading source files, processing content and metadata, and storing page attributes used for rendering and routing.

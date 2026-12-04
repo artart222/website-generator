@@ -1,5 +1,7 @@
 # API Classes Reference
 
+[فارسی](classes.fa.md)
+
 ## Project
 
 Main build orchestrator class.

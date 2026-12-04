@@ -1,5 +1,7 @@
 # API Reference
 
+[فارسی](index.fa.md)
+
 This section provides comprehensive reference documentation for all public classes, methods, and functions in the Website Generator codebase.
 
 ## Core Modules

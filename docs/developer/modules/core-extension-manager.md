@@ -1,5 +1,7 @@
 # Core Extension Manager Module
 
+[فارسی](core-extension-manager.fa.md)
+
 ## Overview
 
 The `core/extension_manager.py` module defines the `ExtensionManager` class, which handles loading and managing extension packages. Extensions are installable packages that provide content models, frontend targets, runtime adapters, build hooks, and CLI commands.

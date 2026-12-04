@@ -1400,3 +1400,79 @@ def test_yamledit_round_trip_keeps_the_file_byte_for_byte(tmp_path):
     path.write_text("a: [unclosed\n", encoding="utf-8")
     with pytest.raises(yamledit.YamlEditError):
         yamledit.load_for_edit(path)
+
+
+# -- the page/post editor keeps front matter comments and formatting ------------
+
+COMMENTED_POST = """\
+---
+# Post settings (edited by hand too)
+title: "Hello"   # the page title
+slug: hello
+summary:
+tags:
+  - tea        # main topic
+  - "green"
+image: './img/cup.png'
+date: 2026-11-30  # first published
+---
+
+# Hello
+
+First post.
+"""
+
+
+@pytest.mark.django_db
+def test_editor_keeps_front_matter_comments_and_formatting(site_dir, owner_client):
+    post = site_dir / "source" / "blog" / "hello.md"
+    post.write_text(COMMENTED_POST, encoding="utf-8")
+    data = _edit_form(owner_client, "source/blog/hello.md")
+    data.update(body="# Hello\n\nSecond line.", action="save")
+    assert owner_client.post(_edit_url("source/blog/hello.md"), data).status_code == 302
+    text = post.read_text(encoding="utf-8")
+    head = COMMENTED_POST.split("---\n\n", 1)[0]
+    assert text == head + "---\n\n# Hello\n\nSecond line.\n"
+
+
+@pytest.mark.django_db
+def test_editor_changes_only_the_edited_keys(site_dir, owner_client):
+    from core.content_files import split_front_matter
+
+    post = site_dir / "source" / "blog" / "hello.md"
+    post.write_text(COMMENTED_POST, encoding="utf-8")
+    data = _edit_form(owner_client, "source/blog/hello.md")
+    data.update(title="سلام دوباره", date="2026-12-04", draft="on", action="save")
+    owner_client.post(_edit_url("source/blog/hello.md"), data)
+    text = post.read_text(encoding="utf-8")
+    assert "# Post settings (edited by hand too)" in text and "# the page title" in text
+    assert "  - tea        # main topic\n" in text and "image: './img/cup.png'\n" in text
+    assert "date: 2026-12-04  # first published\n" in text
+    assert text.split("---\n")[1].rstrip().endswith("draft: true")
+    meta, body = split_front_matter(text)
+    assert meta["title"] == "سلام دوباره" and meta["draft"] is True and meta["summary"] is None
+    assert body.startswith("# Hello")
+
+
+@pytest.mark.django_db
+def test_editor_drops_removed_keys_and_adds_new_ones(site_dir, owner_client):
+    from core.content_files import split_front_matter
+
+    post = site_dir / "source" / "blog" / "hello.md"
+    post.write_text(COMMENTED_POST, encoding="utf-8")
+    data = _edit_form(owner_client, "source/blog/hello.md")
+    data.update(extra="tags:\n- tea\n- green\nauthor: Sara\n", action="save")
+    owner_client.post(_edit_url("source/blog/hello.md"), data)
+    text = post.read_text(encoding="utf-8")
+    meta, _body = split_front_matter(text)
+    assert "image" not in meta and meta["author"] == "Sara" and meta["tags"] == ["tea", "green"]
+    assert "  - tea        # main topic\n" in text  # the unchanged list keeps its comment
+
+
+def test_front_matter_that_cannot_be_kept_is_written_fresh():
+    from wg_studio.content import compose_keeping_format
+
+    fresh = compose_keeping_format("no front matter\n", {"title": "x"}, "body")
+    assert fresh == "---\ntitle: x\n---\n\nbody\n"
+    kept = compose_keeping_format("---\ntitle: x # c\n---\nold\n", {"title": "x"}, "new")
+    assert kept == "---\ntitle: x # c\n---\n\nnew\n"

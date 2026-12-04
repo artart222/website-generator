@@ -39,7 +39,8 @@ def split_front_matter(text: str) -> tuple[dict[str, Any], str]:
     return {}, text
 
 
-def _plain(value: Any) -> Any:
+def plain_value(value: Any) -> Any:
+    """A front matter value as the file stores it: ``YYYY-MM-DD`` strings become dates."""
     if isinstance(value, str) and _ISO_DATE.match(value.strip()):
         try:
             return dt.date.fromisoformat(value.strip())
@@ -50,9 +51,15 @@ def _plain(value: Any) -> Any:
 
 def compose(front_matter: dict[str, Any], body: str) -> str:
     """A content file: ``---`` YAML ``---`` then the body, LF line endings."""
-    data = {key: _plain(value) for key, value in front_matter.items()}
+    data = {key: plain_value(value) for key, value in front_matter.items()}
     header = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, default_flow_style=False)
+    return join_front_matter(header, body)
+
+
+def join_front_matter(header: str, body: str) -> str:
+    """``---`` + the YAML ``header`` + ``---`` + the body, LF line endings."""
     body = body.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    header = header if header.endswith("\n") or not header else header + "\n"
     return f"---\n{header}---\n\n{body}\n"
 
 

@@ -1,9 +1,9 @@
-"""Round-trip YAML editing for the studio's settings saves.
+"""Round-trip YAML editing for the studio's saves.
 
 The files the owner also edits by hand (``config.yaml``,
-``theme.settings.yaml``) are changed with ruamel.yaml in round-trip mode:
-comments, key order, blank lines, quotes and the file's indentation are
-kept, and only the values the studio sets are rewritten. Block lists are
+``theme.settings.yaml`` and the front matter of pages and posts) are
+changed with ruamel.yaml in round-trip mode: comments, key order, blank
+lines, quotes and the file's indentation are kept, and only the values the studio sets are rewritten. Block lists are
 written in the style of the first list in the file.
 """
 
@@ -57,6 +57,11 @@ def guess_indent(text: str) -> tuple[int, int, int]:
     if sequence is None or offset is None or offset < 0:
         offset, sequence = 2, mapping + 2
     return mapping, max(sequence, offset + 2), offset
+
+
+def parse(text: str) -> tuple[YAML, CommentedMap]:
+    """YAML text as an editable mapping and the handler that writes it back the same way."""
+    return _round_trip(text)
 
 
 def _round_trip(text: str) -> tuple[YAML, CommentedMap]:

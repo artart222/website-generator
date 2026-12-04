@@ -94,8 +94,13 @@ folder, so `source/blog/` posts are not listed again under `source/`).
   [Trash](#trash) to put it back.
 
 A front matter key the editor shows in its own field (title, slug, summary,
-date, draft) cannot also be set in the YAML box. YAML comments inside the
-front matter are not kept when you save from the studio.
+date, draft) cannot also be set in the YAML box. Saving edits the front
+matter in place, like the settings files (see below): comments, key order,
+quotes, blank lines and indentation stay, only changed keys are rewritten,
+keys you removed are dropped and new keys are added at the end. A value you
+change in the YAML box (for example a list of tags) is written again as a
+whole, so comments inside that one value are not kept. If the front matter
+cannot be edited in place, it is written fresh as before.
 
 ## Site and theme
 

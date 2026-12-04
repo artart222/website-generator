@@ -373,6 +373,8 @@ All notable changes to this project are documented here. The format follows
 
 - Studio: site and theme settings saves keep the YAML file's comments, key order, blank lines, quotes and indentation (ruamel.yaml round-trip, new pinned dependency `ruamel.yaml==0.19.1` of wg-studio, also in `requirements.txt` and `docker/requirements.txt`). The previous file is still copied to the studio's backups folder, and a file that is not a YAML mapping is left untouched.
 
+- Studio: saving a page or post keeps the front matter's comments, key order, quotes, blank lines and indentation (the same ruamel.yaml round-trip as the settings saves); only changed keys are rewritten, removed keys are dropped and new keys go at the end. If the front matter cannot be edited in place, it is written fresh as before. `core.content_files` gains `plain_value` and `join_front_matter`.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

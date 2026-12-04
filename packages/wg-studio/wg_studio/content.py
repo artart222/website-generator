@@ -15,7 +15,9 @@ from typing import Any
 from core.content_files import (
     FrontMatterError,
     compose,
+    join_front_matter,
     new_entry_text,
+    plain_value,
     split_front_matter,
     write_text_atomic,
 )
@@ -134,12 +136,58 @@ def read(file: Path) -> tuple[dict[str, Any], str, str]:
     return meta, body, fingerprint(text)
 
 
+def _header_text(text: str) -> str | None:
+    """The YAML between the opening and closing ``---`` lines, or None without front matter."""
+    if not text.startswith("---"):
+        return None
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    for index in range(1, len(lines)):
+        if lines[index].strip() == "---":
+            return "\n".join(lines[1:index]) + "\n"
+    return None
+
+
+def compose_keeping_format(current: str, front_matter: dict[str, Any], body: str) -> str:
+    """The new file text, editing the current front matter in place.
+
+    Comments, key order, quotes and indentation of the front matter are kept
+    (ruamel.yaml round-trip, as for the settings files); only changed keys
+    are rewritten, removed keys are dropped and new keys are added at the
+    end. When that is not possible, or would not read back as exactly the
+    new front matter, the whole header is written fresh as before.
+    """
+    from . import yamledit
+
+    fresh = compose(front_matter, body)
+    header = _header_text(current)
+    if header is None or not header.strip():
+        return fresh
+    try:
+        handler, data = yamledit.parse(header)
+        for key in [key for key in data if key not in front_matter]:
+            del data[key]
+        expected: dict[str, Any] = {}
+        for key, value in front_matter.items():
+            value = plain_value(value)
+            if key in data and data[key] is None and value == "":
+                expected[key] = None  # an empty value stays empty, not ''
+                continue
+            yamledit.set_value(data, key, value)
+            expected[key] = value
+        text = join_front_matter(yamledit.dump(handler, data), body)
+        if split_front_matter(text)[0] != split_front_matter(compose(expected, body))[0]:
+            return fresh
+    except (yamledit.YamlEditError, FrontMatterError, ValueError):
+        return fresh
+    return text
+
+
 def save(file: Path, front_matter: dict[str, Any], body: str, expected: str) -> None:
     """Write the file unless someone changed it since it was opened."""
     current = file.read_text(encoding="utf-8") if file.exists() else ""
     if expected and fingerprint(current) != expected:
         raise ContentError("changed")
-    write_text_atomic(file, compose(front_matter, body))
+    write_text_atomic(file, compose_keeping_format(current, front_matter, body))
 
 
 def create(site: SiteInfo, collection: Collection, title: str, slug: str = "") -> Path:

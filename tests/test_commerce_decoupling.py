@@ -310,7 +310,7 @@ def test_commerce_islands_are_included_and_register(tmp_path, monkeypatch):
         + script
         + ";console.log(Object.keys(window.wgIslands.components).sort().join(','));"
     )
-    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=True)
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, encoding="utf-8", check=True)
     assert result.stdout.strip() == "commerce/cart,commerce/checkout_button,commerce/order_status"
 
 
@@ -462,7 +462,7 @@ def test_cart_collects_several_products_and_checks_them_out_together(tmp_path, m
         pytest.skip("node is not installed")
     script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"])
     harness = CART_HARNESS.replace("__SCRIPT__", script)
-    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=False)
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, encoding="utf-8", check=False)
     assert result.returncode == 0, result.stderr
     data = json.loads(result.stdout.strip().splitlines()[-1])
     assert data["rows"] == 2
@@ -528,7 +528,7 @@ def _order_status_text(tmp_path, monkeypatch, order: dict, site: dict | None = N
     script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"], site)
     harness = STATUS_HARNESS.replace("__SCRIPT__", script).replace("__ORDER__", json.dumps(order))
     env = {**os.environ, "TZ": "Asia/Tehran"}
-    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=False, env=env)
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, encoding="utf-8", check=False, env=env)
     assert result.returncode == 0, result.stderr
     return result.stdout
 

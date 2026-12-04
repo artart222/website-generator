@@ -495,6 +495,8 @@ All notable changes to this project are documented here. The format follows
 
 - Processing an outbox event now runs in a transaction, so `select_for_update` works on PostgreSQL from Celery tasks.
 
+- Order-status island tests read Node's output as UTF-8, so Persian digits and Jalali dates no longer fail on Windows (cp1252).
+
 ## [0.3.0] - 2026-12-03
 
 Phase 0 of the roadmap: security and stability fixes for the commerce

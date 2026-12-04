@@ -64,3 +64,50 @@ Pages only serve static files. Run the runtime on a VPS (see
 [Docker Compose](docker.md)), set the runtime's `public_base_url` in
 `config.yaml` to the VPS address and allow the Pages origin with
 `WG_SITE_ORIGIN`.
+
+## Several sites on one server
+
+One runtime (and the studio it serves) can run several sites. List them in a
+YAML file and point `WG_SITES_FILE` at it:
+
+```yaml
+sites:
+  - key: tea                       # lower-case letters, digits, dashes; stored on every row
+    name: Tea House
+    config: /srv/sites/tea/config.yaml
+    hosts: [tea.example, www.tea.example]
+  - key: books
+    config: /srv/sites/books/config.yaml
+    path: /books                   # chosen by path prefix instead of host
+  - key: main
+    config: /srv/sites/main/config.yaml
+    default: true                  # requests that match nothing else
+```
+
+Each request goes to one site: by host first, then the longest matching path
+prefix, then the `default` site; a request that matches none gets 404. For a
+path site the prefix is part of every address the runtime and the studio make
+(`/books/studio/`, `/books/checkout/session`). Add every host to
+`DJANGO_ALLOWED_HOSTS`. Path sites on one host share its cookies, so give sites
+with different staff their own hosts.
+
+Per site: products, variants, stock, orders, payments, coupons, the outbox,
+the audit log, studio builds and the studio activity log (a product slug, SKU
+or coupon code only has to be unique within its site), the integrations and
+payment settings (from that site's `config.yaml`), the studio's pages, theme,
+trash and backups, and the accounting export (`orders.jsonl` becomes
+`orders.<key>.jsonl`; the default goes under `sites/<key>/` in
+`WG_RUNTIME_DATA_DIR`). Studio publishing to this server writes to
+`WG_STUDIO_PUBLISH_DIR/<key>`. Studio users and roles are shared by all sites,
+and so is the studio database: set `WG_STUDIO_DATA_DIR` to a folder outside
+the sites. Without `WG_SITES_FILE` nothing changes.
+
+Moving an existing single-site database: its rows have no site yet and are
+not shown in any site. Back up the database, run the migrations
+(`runtime.0008`, `wg_studio.0004`), then:
+
+```bash
+python wg_runtime/manage.py assign_site_data tea          # shows what would move
+python wg_runtime/manage.py assign_site_data tea --apply  # moves it, in one transaction
+python wg_runtime/manage.py check --database default      # warns while rows have no site
+```

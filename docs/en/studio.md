@@ -127,6 +127,10 @@ stored by the studio itself (`StudioAuditEvent`), so it works without the
 shop; with the shop runtime installed the same events also go to its audit
 log, as before.
 
+With [several sites](deploy.md#several-sites-on-one-server) users and roles
+are shared: an account works in every site with the same role. Builds and the
+activity log are per site.
+
 ## Language and direction
 
 The panel starts in Persian, right to left (`<html lang="fa" dir="rtl">`).

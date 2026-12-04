@@ -23,7 +23,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap
 
 from . import yamledit
-from .site import studio_data_dir
+from .site import site_data_dir
 from .sitefiles import SiteInfo
 
 HEX_COLOR = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
@@ -110,7 +110,7 @@ def backup(path: Path) -> Path | None:
     """Copy ``path`` to ``<data dir>/backups/<name>.<timestamp>`` before it is rewritten."""
     if not path.is_file():
         return None
-    folder = studio_data_dir() / "backups"
+    folder = site_data_dir() / "backups"
     folder.mkdir(parents=True, exist_ok=True)
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     target = folder / f"{path.name}.{stamp}"

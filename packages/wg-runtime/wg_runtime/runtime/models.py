@@ -3,13 +3,14 @@ from decimal import Decimal
 
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+from wg_contracts.django_sites import SiteScopedModel
 
 from .media import media_upload_to, validate_image_file
 
 
-class Product(models.Model):
+class Product(SiteScopedModel):
     name = models.CharField(max_length=240)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField()
     description = models.TextField(blank=True)
     is_published = models.BooleanField(default=True)
     metadata = models.JSONField(default=dict, blank=True)
@@ -18,14 +19,15 @@ class Product(models.Model):
 
     class Meta:
         ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["site_key", "slug"], name="runtime_product_site_slug")]
 
     def __str__(self) -> str:
         return self.name  # type: ignore[no-any-return]  # untyped Django ORM
 
 
-class ProductVariant(models.Model):
+class ProductVariant(SiteScopedModel):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
-    sku = models.CharField(max_length=120, unique=True)
+    sku = models.CharField(max_length=120)
     label = models.CharField(max_length=180)
     price = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=12, default="USD")
@@ -36,12 +38,13 @@ class ProductVariant(models.Model):
 
     class Meta:
         ordering = ["sku"]
+        constraints = [models.UniqueConstraint(fields=["site_key", "sku"], name="runtime_variant_site_sku")]
 
     def __str__(self) -> str:
         return f"{self.product.name} ({self.sku})"
 
 
-class InventoryItem(models.Model):
+class InventoryItem(SiteScopedModel):
     variant = models.OneToOneField(ProductVariant, on_delete=models.CASCADE, related_name="inventory")
     sku = models.CharField(max_length=120)
     available_quantity = models.IntegerField(default=0)
@@ -57,7 +60,7 @@ class InventoryItem(models.Model):
         return f"Inventory {self.sku}"
 
 
-class InventoryAdjustment(models.Model):
+class InventoryAdjustment(SiteScopedModel):
     inventory_item = models.ForeignKey(
         InventoryItem, on_delete=models.CASCADE, related_name="adjustments"
     )
@@ -86,7 +89,7 @@ def _generate_unique_id() -> str:
     return uuid.uuid4().hex
 
 
-class Order(models.Model):
+class Order(SiteScopedModel):
     STATUS_DRAFT = "draft"
     STATUS_PENDING_PAYMENT = "pending_payment"
     STATUS_PAID = "paid"
@@ -132,7 +135,7 @@ class Order(models.Model):
         return self.order_id  # type: ignore[no-any-return]  # untyped Django ORM
 
 
-class Coupon(models.Model):
+class Coupon(SiteScopedModel):
     """A discount code, checked and applied only by the server at checkout.
 
     ``percent`` takes ``value`` percent off the subtotal; ``fixed`` takes
@@ -146,7 +149,7 @@ class Coupon(models.Model):
     KIND_FIXED = "fixed"
     KIND_CHOICES = [(KIND_PERCENT, _("Percent off")), (KIND_FIXED, _("Amount off"))]
 
-    code = models.CharField(max_length=40, unique=True)
+    code = models.CharField(max_length=40)
     kind = models.CharField(max_length=12, choices=KIND_CHOICES, default=KIND_PERCENT)
     value = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=12, default="IRR")
@@ -162,12 +165,13 @@ class Coupon(models.Model):
 
     class Meta:
         ordering = ["-created_at", "code"]
+        constraints = [models.UniqueConstraint(fields=["site_key", "code"], name="runtime_coupon_site_code")]
 
     def __str__(self) -> str:
         return self.code  # type: ignore[no-any-return]  # untyped Django ORM
 
 
-class OrderLine(models.Model):
+class OrderLine(SiteScopedModel):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="lines")
     variant = models.ForeignKey(ProductVariant, on_delete=models.SET_NULL, null=True, blank=True)
     title = models.CharField(max_length=240)
@@ -184,7 +188,7 @@ class OrderLine(models.Model):
         return f"{self.title} x {self.quantity}"
 
 
-class PaymentAttempt(models.Model):
+class PaymentAttempt(SiteScopedModel):
     STATUS_PENDING = "pending"
     STATUS_PAID = "paid"
     STATUS_FAILED = "failed"
@@ -214,7 +218,7 @@ class PaymentAttempt(models.Model):
         return f"{self.attempt_id} ({self.status})"
 
 
-class Refund(models.Model):
+class Refund(SiteScopedModel):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="refunds")
     payment_attempt = models.ForeignKey(PaymentAttempt, on_delete=models.SET_NULL, null=True, blank=True)
     refund_id = models.CharField(max_length=64, default=_generate_unique_id)
@@ -232,7 +236,7 @@ class Refund(models.Model):
         return self.refund_id  # type: ignore[no-any-return]  # untyped Django ORM
 
 
-class AuditEvent(models.Model):
+class AuditEvent(SiteScopedModel):
     timestamp = models.DateTimeField(auto_now_add=True)
     actor = models.CharField(max_length=192, blank=True)
     action = models.CharField(max_length=120)
@@ -269,7 +273,7 @@ class AdminLoginThrottle(models.Model):
         return f"{self.scope}:{self.key} ({self.failures})"
 
 
-class MediaAsset(models.Model):
+class MediaAsset(SiteScopedModel):
     title = models.CharField(max_length=240)
     file_name = models.CharField(max_length=240)
     file_url = models.URLField(blank=True)
@@ -284,7 +288,7 @@ class MediaAsset(models.Model):
         return self.title  # type: ignore[no-any-return]  # untyped Django ORM
 
 
-class IntegrationOutboxEvent(models.Model):
+class IntegrationOutboxEvent(SiteScopedModel):
     STATUS_PENDING = "pending"
     STATUS_PROCESSING = "processing"
     STATUS_SUCCEEDED = "succeeded"

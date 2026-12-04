@@ -298,11 +298,19 @@ def accounting_export_path(provider_config: dict[str, Any]) -> Path:
     explicit = os.environ.get("WG_ACCOUNTING_EXPORT_FILE", "").strip() or str(
         provider_config.get("output_file") or ""
     ).strip()
+    from wg_contracts.sites import current_site, site_subdir
+
+    site = current_site()
     if explicit:
         path = Path(explicit).expanduser()
+        if site is not None and os.environ.get("WG_ACCOUNTING_EXPORT_FILE", "").strip():
+            # One file per site: orders.jsonl -> orders.<site>.jsonl
+            path = path.with_name(f"{path.stem}.{site.key}{path.suffix}")
     else:
-        data_dir = os.environ.get("WG_RUNTIME_DATA_DIR", "").strip() or "runtime-data"
-        path = Path(data_dir).expanduser() / "accounting" / ACCOUNTING_EXPORT_NAME
+        env_dir = os.environ.get("WG_RUNTIME_DATA_DIR", "").strip()
+        # A shared data folder gets a subfolder per site (sites/<key>/).
+        data_dir = site_subdir(Path(env_dir).expanduser()) if env_dir else Path("runtime-data")
+        path = data_dir / "accounting" / ACCOUNTING_EXPORT_NAME
     if not path.is_absolute():
         path = base / path
     resolved = path.resolve()

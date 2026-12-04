@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from django.db import models
+from wg_contracts.django_sites import SiteScopedModel
 
 
-class StudioRun(models.Model):
+class StudioRun(SiteScopedModel):
     KIND_BUILD = "build"
     KIND_PUBLISH = "publish"
     KIND_CHOICES = [(KIND_BUILD, "build"), (KIND_PUBLISH, "publish")]
@@ -92,7 +93,7 @@ class StudioInvite(models.Model):
         return f"invite #{self.pk} ({self.role})"
 
 
-class StudioAuditEvent(models.Model):
+class StudioAuditEvent(SiteScopedModel):
     """One studio action: sign-ins, content, shop and user changes."""
 
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)

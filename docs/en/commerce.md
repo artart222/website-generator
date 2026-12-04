@@ -116,6 +116,8 @@ published as-is:
   folder) is refused: `wg build` stops with a configuration error and the
   runtime does not write it (the event is not retried);
 - `runtime-data/` is in `.gitignore`.
+- with [several sites](deploy.md#several-sites-on-one-server) each site has
+  its own file (`orders.<key>.jsonl`, or under `sites/<key>/`).
 
 ## Order e-mails
 

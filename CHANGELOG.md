@@ -10,7 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 Phase 5: parallel page rendering, client-side search, external content
 sources, Jinja2 as an opt-in template engine (Django stays the default),
-one extension registration API, and coupons.
+one extension registration API, coupons, studio roles and several sites
+in one process.
 
 ### Added
 
@@ -27,6 +28,8 @@ one extension registration API, and coupons.
 - Coupons: percent or fixed-amount codes (in rial for IRR) with a start and end date, a minimum order, a usage limit and a currency, managed in the studio (**Coupons**, Jalali or Gregorian dates) and the Django admin. The cart has a coupon field with a preview (`POST /coupons/check`); checkout takes only the code (`coupon`) and the runtime works out the discount from its own subtotal, before tax and shipping, rounded down to a whole rial; `discount`/`discount_amount` from the browser are refused. Uses are counted with one conditional update inside the checkout transaction (no overselling the last use) and a cancelled order gives its use back. Refusals are HTTP 400 `invalid_coupon` with a `reason` the cart shows in fa/en. The order records `coupon_code` and `discount_amount`, shown on the order status page and API, in the order e-mails and the studio, and sent with the payment and accounting events (migration `runtime.0007`). `wg_contracts.l10n.jalali_to_gregorian` is new.
 
 - Studio roles: besides the owner, **editor** (`studio_editor`: pages and posts, images, trash and building, not publishing) and **order manager** (`studio_orders`: the orders only). Views check a capability, each user sees only their sections and other pages answer 403. The owner manages users on a new **Users** page: one-time invite links for a role (shown once, only a hash stored, 7 days, cancellable), role changes and turning accounts off or on; nobody edits their own account and the last active owner stays. Every role signs in under the same sign-in limit, and wrong invite links count as failures. A new **Activity** page shows the studio's own log (`StudioAuditEvent`; works without the shop and still also writes to the runtime's audit log): sign-ins, page saves, uploads, shop changes, invites and role changes (migration `wg_studio.0003`).
+
+- Several sites in one runtime/studio process: `WG_SITES_FILE` lists the sites (key, `config.yaml`, hosts, path prefix, default) and `SiteMiddleware` picks one per request by host, then the longest path prefix, then the default (404 otherwise); path sites keep their prefix in every generated URL. Products, variants, stock, orders, payments, coupons, the outbox, the audit log, studio builds and studio activity carry a `site_key` and every query sees only the active site, so slugs, SKUs and coupon codes are now unique per site (migrations `runtime.0008`, `wg_studio.0004`). Integration and payment settings, the studio's site folder, trash and backups, the accounting export (`orders.<key>.jsonl` or `sites/<key>/`) and studio publishing (`WG_STUDIO_PUBLISH_DIR/<key>`) follow the site; outbox events and builds run in the site they were made in. Users and roles are shared by all sites. Existing single-site data is moved with `manage.py assign_site_data <key>` (a dry run unless `--apply`), and `check --database default` warns while rows have no site. Without `WG_SITES_FILE` nothing changes.
 
 Gap fixes after the Phase 4b audit: a CI build benchmark, an `/admin/`
 sign-in limit, Persian reference documentation, the studio in a plain

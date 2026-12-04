@@ -13,9 +13,18 @@ STUDIO_TARGET = "this_server"
 
 
 def studio_target(environ: Mapping[str, str] | None = None) -> dict[str, Any] | None:
-    folder = (os.environ if environ is None else environ).get("WG_STUDIO_PUBLISH_DIR", "").strip()
+    env = os.environ if environ is None else environ
+    folder = env.get("WG_STUDIO_PUBLISH_DIR", "").strip()
     if not folder:
         return None
+    site_key = env.get("WG_STUDIO_SITE_KEY", "").strip()
+    if not site_key and environ is None:
+        from wg_contracts.sites import current_site_key
+
+        site_key = current_site_key() or ""
+    if site_key:
+        # Several sites: each publishes into its own subfolder (<dir>/<key>).
+        folder = os.path.join(folder, site_key)
     return {"adapter": "same_server", "root": folder}
 
 

@@ -10,5 +10,8 @@ class RuntimeConfig(AppConfig):
         from .integrations.context import init_runtime_integration_context
 
         init_runtime_integration_context()
+        from wg_contracts.django_sites import register_checks
+
+        register_checks()
         # Register model signals.
         from . import signals  # noqa: F401

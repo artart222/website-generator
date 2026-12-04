@@ -118,6 +118,8 @@ if WG_STUDIO_ENABLED:
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Several sites (WG_SITES_FILE): picks the site by host or path prefix.
+    "wg_contracts.django_sites.SiteMiddleware",
     "wg_runtime.middleware.CORSMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",

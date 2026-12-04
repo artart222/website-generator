@@ -116,6 +116,11 @@ def integrations_config_path() -> str:
     """The YAML file the integrations come from ("" when ``WG_INTEGRATIONS`` is set)."""
     if isinstance(getattr(settings, "WG_INTEGRATIONS", None), dict):
         return ""
+    from wg_contracts.sites import current_site
+
+    site = current_site()
+    if site is not None:  # several sites: the active site's config.yaml
+        return str(site.config)
     return str(
         os.environ.get("WG_RUNTIME_CONFIG_PATH")
         or os.environ.get("RUNTIME_CONFIG_PATH")

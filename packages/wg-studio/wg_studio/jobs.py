@@ -2,7 +2,7 @@
 
 A background thread runs ``python -m wg_studio.worker`` in the site folder,
 streams its output into :class:`StudioRun.log` and records success or
-failure. One run at a time; a run left "running" by a restart is marked
+failure. One run at a time per site; a run left "running" by a restart is marked
 failed after ``STALE_AFTER``.
 """
 
@@ -75,8 +75,19 @@ def _trim(text: str) -> str:
 
 
 def execute(run_id: int) -> None:
-    """Run the worker for ``run_id`` and record its log and outcome."""
+    """Run the worker for ``run_id`` in its site and record its log and outcome."""
+    from wg_contracts.sites import activate, multi_site_enabled
+
     close_old_connections()
+    site_key = StudioRun.all_sites.filter(pk=run_id).values_list("site_key", flat=True).first()
+    if site_key and multi_site_enabled():
+        with activate(site_key):
+            _execute(run_id)
+    else:
+        _execute(run_id)
+
+
+def _execute(run_id: int) -> None:
     run = StudioRun.objects.get(pk=run_id)
     run.status = StudioRun.STATUS_RUNNING
     run.started_at = timezone.now()
@@ -86,6 +97,8 @@ def execute(run_id: int) -> None:
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = "utf-8"
     env.pop("DJANGO_SETTINGS_MODULE", None)
+    if run.site_key:
+        env["WG_STUDIO_SITE_KEY"] = run.site_key  # the worker publishes into this site's folder
     try:
         process = subprocess.Popen(
             worker_command(run),

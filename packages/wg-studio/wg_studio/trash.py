@@ -17,7 +17,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from .site import studio_data_dir
+from .site import site_data_dir
 from .sitefiles import SiteInfo
 
 ITEM_ID = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{8}$")
@@ -54,7 +54,7 @@ class TrashItem:
 
 
 def trash_dir() -> Path:
-    path = studio_data_dir() / "trash"
+    path = site_data_dir() / "trash"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

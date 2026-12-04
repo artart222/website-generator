@@ -132,9 +132,25 @@ def _dispatch_with_adapter(
     raise IntegrationResolutionError(f"Unsupported outbox domain '{domain}'.")
 
 
-@transaction.atomic
-@transaction.atomic
 def process_outbox_event(event_id: int) -> IntegrationOutboxEvent:
+    """Run one event inside the site it belongs to (several sites: its
+    ``site_key``), so its config, files and queries are that site's."""
+    from wg_contracts.sites import activate, multi_site_enabled
+
+    site_key = (
+        IntegrationOutboxEvent.all_sites.filter(id=event_id).values_list("site_key", flat=True).first()
+    )
+    event: IntegrationOutboxEvent
+    if site_key and multi_site_enabled():
+        with activate(site_key):
+            event = _process_outbox_event(event_id)
+    else:
+        event = _process_outbox_event(event_id)
+    return event
+
+
+@transaction.atomic
+def _process_outbox_event(event_id: int) -> IntegrationOutboxEvent:
     """Run one event. Atomic, because ``select_for_update`` needs a transaction
     on PostgreSQL (Celery tasks and the sync fallback run outside one)."""
     event = (

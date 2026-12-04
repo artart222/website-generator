@@ -52,6 +52,13 @@ WG_CONFIG_PATH = os.environ.get("WG_CONFIG_PATH", str(PROJECT_ROOT / "config.yam
 
 # CORS: explicit allow-list (only used when DEBUG is False; DEBUG allows all).
 WG_CORS_ALLOWED_ORIGINS = _env_list("WG_CORS_ALLOWED_ORIGINS")
+# Packages that register runtime adapters (``module:callable`` returning an
+# object with ``register_runtime_adapters(registry)``). A new payment gateway
+# is a class implementing wg_contracts.integrations.PaymentProviderAdapter in
+# its own package, added here; no core change is needed.
+WG_RUNTIME_ADAPTER_PROVIDERS = _env_list(
+    "WG_RUNTIME_ADAPTER_PROVIDERS", "wg_commerce.extension:get_extension"
+)
 
 # Hosts that checkout success/failure/status URLs may redirect to (prevents
 # open redirects). Defaults to the CORS origins' hosts, plus localhost in DEBUG.

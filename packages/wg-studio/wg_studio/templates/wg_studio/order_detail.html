@@ -55,7 +55,8 @@
   <h2>{% translate "Payment" %}</h2>
   <p>{% if manual %}{% translate "Card-to-card: the customer transfers the money and you confirm it here." %}{% else %}{{ order.provider }}{% endif %}</p>
   {% if instructions %}
-  <dl>{% for key, value in instructions.items %}<dt dir="ltr">{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+  <p class="help">{% translate "The customer was shown these details:" %}</p>
+  <dl>{% for row in instructions %}<dt>{{ row.label }}</dt><dd{% if row.ltr %} dir="ltr"{% endif %}>{{ row.value }}</dd>{% endfor %}</dl>
   {% endif %}
   {% if attempts %}
   <table>

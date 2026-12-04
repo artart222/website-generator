@@ -149,6 +149,8 @@ class OrderStatusSerializer(serializers.Serializer):
     provider = serializers.CharField()
     lines = OrderLineSerializer(many=True)
     metadata = serializers.DictField(child=serializers.JSONField(), required=False, default=dict)
+    created_at = serializers.DateTimeField(required=False)
+    awaiting_seller_confirmation = serializers.BooleanField(required=False, default=False)
 
 
 class ProductVariantSerializer(serializers.Serializer):

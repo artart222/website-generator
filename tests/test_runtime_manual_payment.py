@@ -171,3 +171,93 @@ def test_mock_gateway_is_refused_when_mock_payments_disabled(settings):
     assert response.status_code == 400
     assert "mock" in response.json()["detail"]
     assert Order.objects.count() == 0
+
+
+def test_public_order_status_shows_payment_details_but_not_customer_details(jwt_client):
+    client = Client()
+    response = client.post(
+        "/checkout/session",
+        data=json.dumps(
+            {
+                "provider": "card_to_card",
+                "status_url": "https://shop.example/order-status/",
+                "lines": [{"sku": "COPPER-TRAY-34", "quantity": 2}],
+                "metadata": {"customer_email": "sara@example.com", "customer_phone": "0912"},
+            }
+        ),
+        content_type="application/json",
+    )
+    order_id = response.json()["order_id"]
+    public = client.get(f"/orders/{order_id}").json()
+    assert public["awaiting_seller_confirmation"] is True
+    assert public["total_amount"] == "7172200.00"  # 2 trays + 9% VAT and public["created_at"]
+    assert set(public["metadata"]) == {"payment_method", "payment_instructions"}
+    assert "sara@example.com" not in json.dumps(public)
+    jwt_client.post(f"/staff/orders/{order_id}/confirm-payment")
+    public = client.get(f"/orders/{order_id}").json()
+    assert public["status"] == "paid" and public["awaiting_seller_confirmation"] is False
+
+
+class AcmeGateway:
+    """A gateway from another package: implements PaymentProviderAdapter only."""
+
+    name = "acme.gateway"
+    verifies_with_provider = True
+
+    def create_checkout_session(self, payload, provider_config):
+        from wg_contracts.integrations import ok_result
+
+        url = f"{provider_config['gateway_url']}/pay?order={payload['order_id']}&amount={payload['amount']}"
+        return ok_result(provider=self.name, result_id=payload["order_id"], metadata={"redirect_url": url})
+
+    def verify_callback(self, payload, provider_config):
+        from wg_contracts.integrations import ok_result
+
+        return ok_result(provider=self.name, result_id=payload["order_id"], metadata={"verified": True})
+
+    def get_public_order_status(self, order_id, provider_config):
+        from wg_contracts.integrations import ok_result
+
+        return ok_result(provider=self.name, result_id=order_id)
+
+    def supports_currency(self, code):
+        return code == "IRR"
+
+
+class AcmeAdapters:
+    def register_runtime_adapters(self, registry):
+        registry.register(AcmeGateway.name, AcmeGateway, metadata={"kind": "payment_provider"})
+
+
+def acme_adapters():
+    return AcmeAdapters()
+
+
+def test_a_new_gateway_is_a_new_adapter_class_without_core_changes(settings):
+    from wg_contracts.integrations import PaymentProviderAdapter
+    from wg_runtime.runtime.integrations import reset_runtime_integration_context_cache
+
+    gateway: PaymentProviderAdapter = AcmeGateway()  # type-checks against the contract
+    assert gateway.supports_currency("IRR")
+    settings.WG_RUNTIME_ADAPTER_PROVIDERS = [
+        "wg_commerce.extension:get_extension",
+        "test_runtime_manual_payment:acme_adapters",
+    ]
+    settings.WG_INTEGRATIONS = {
+        "payments": {
+            "default": "acme",
+            "providers": {"acme": {"adapter": "acme.gateway", "gateway_url": "https://pay.acme.test"}},
+        }
+    }
+    reset_runtime_integration_context_cache()
+    try:
+        response = Client().post(
+            "/checkout/session",
+            data=json.dumps({"lines": [{"sku": "COPPER-TRAY-34", "quantity": 1}]}),
+            content_type="application/json",
+        )
+        assert response.status_code == 200, response.content
+        assert response.json()["redirect_url"].startswith("https://pay.acme.test/pay?order=")
+        assert Order.objects.get(order_id=response.json()["order_id"]).provider == "acme"
+    finally:
+        reset_runtime_integration_context_cache()

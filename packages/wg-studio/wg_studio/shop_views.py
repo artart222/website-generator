@@ -31,9 +31,15 @@ from wg_runtime.runtime.models import InventoryItem, Product, ProductVariant
 
 from .auth import owner_required
 from .money import default_currency, money
-from .shop_forms import NewVariantForm, ProductForm, StockForm, VariantForm
+from .shop_forms import (
+    ManualPaymentForm,
+    NewVariantForm,
+    ProductForm,
+    StockForm,
+    VariantForm,
+)
 from .sitefiles import load_site_config
-from .views import confirm_page, studio_context
+from .views import confirm_page, studio_audit, studio_context
 
 
 def _audit(request: HttpRequest, instance: object, created: bool) -> None:
@@ -274,3 +280,42 @@ def variant_unarchive(request: HttpRequest, pk: int) -> HttpResponse:
     catalog_removal.unarchive(variant, actor=get_actor_label(request.user))
     messages.success(request, _("Taken out of the archive. It stays hidden until you publish it."))
     return redirect("wg_studio:variant_edit", pk=pk)
+
+
+@owner_required
+def payment_settings(request: HttpRequest) -> HttpResponse:
+    """Card-to-card details (``integrations.payments`` in config.yaml).
+
+    The runtime notices the edited file and uses the new details for the
+    next order; existing orders keep the details they were given.
+    """
+    from . import payments
+    from .yamledit import YamlEditError
+
+    site = load_site_config()
+    if site.error:
+        return redirect("wg_studio:dashboard")
+    name, current, is_default = payments.manual_provider(site)
+    form = ManualPaymentForm(
+        request.POST or None,
+        initial={**{key: current.get(key, "") for key in payments.FIELDS}, "make_default": is_default or not current},
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            saved = payments.save_manual_provider(
+                site, form.cleaned_data, make_default=bool(form.cleaned_data.get("make_default"))
+            )
+        except YamlEditError:
+            messages.error(request, _("The YAML file could not be read for editing. Fix it in a text editor; nothing was saved."))
+        else:
+            studio_audit(
+                request, "studio.payment_settings", f"Card-to-card details of '{saved}' changed in the studio.",
+                {"provider": saved, "default": bool(form.cleaned_data.get("make_default"))},
+            )
+            messages.success(request, _("Card-to-card details saved. New orders show them right away."))
+            return redirect("wg_studio:payments")
+    return render(
+        request,
+        "wg_studio/payments.html",
+        studio_context(request, site=site, form=form, provider=name, is_default=is_default, configured=bool(current)),
+    )

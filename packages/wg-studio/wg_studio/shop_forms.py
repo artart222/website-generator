@@ -108,3 +108,32 @@ class StockForm(forms.Form):
     reason = forms.CharField(
         label=_("Reason (kept in the stock history)"), required=False, max_length=280
     )
+
+
+PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+class ManualPaymentForm(forms.Form):
+    """Card-to-card details shown to the shopper (they enter nothing)."""
+
+    card_number = forms.CharField(
+        label=_("Card number"), max_length=40,
+        help_text=_("16 digits. Shown to the customer on the order status page."),
+        widget=forms.TextInput(attrs={"dir": "ltr", "inputmode": "numeric", "autocomplete": "off"}),
+    )
+    account_holder = forms.CharField(label=_("Account holder"), max_length=120)
+    bank_name = forms.CharField(label=_("Bank"), max_length=120, required=False)
+    instructions = forms.CharField(
+        label=_("Note for the customer"), max_length=500, required=False,
+        widget=forms.Textarea(attrs={"rows": 3, "dir": "auto"}),
+        help_text=_("For example: transfer the total and write the order number in the description."),
+    )
+    make_default = forms.BooleanField(
+        label=_("Use card-to-card for new orders"), required=False,
+    )
+
+    def clean_card_number(self) -> str:
+        digits = "".join(ch for ch in self.cleaned_data["card_number"].translate(PERSIAN_DIGITS) if ch.isdigit())
+        if len(digits) != 16:
+            raise forms.ValidationError(_("A card number has 16 digits."))
+        return "-".join(digits[index:index + 4] for index in range(0, 16, 4))

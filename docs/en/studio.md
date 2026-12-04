@@ -249,6 +249,19 @@ log refer to. An order you do not want to keep working on is cancelled
 (while unpaid) or refunded through the state machine, and it stays in the
 list with that status.
 
+## Card-to-card
+
+**Card-to-card** sets what the customer sees on the order status page after
+ordering: the card number (16 digits; Persian digits and spaces are fine,
+it is saved as `6037-9911-2222-3333`), the account holder, the bank and a
+short note. **Use card-to-card for new orders** makes it the default
+payment method. The details are saved in `config.yaml`
+(`integrations.payments.providers.card_to_card`, comments kept, a backup
+first) and the runtime uses them for the next order without a restart. A
+card number is public; never put passwords or gateway keys there. The
+customer enters nothing; you confirm the payment on the order page
+(**Payment received**).
+
 ## Backup and restore
 
 **Backup → Download a backup** gives one zip file:

@@ -43,6 +43,7 @@ if shop_enabled():
         path("variants/<int:pk>/", shop_views.variant_edit, name="variant_edit"),
         path("variants/<int:pk>/delete/", shop_views.variant_delete, name="variant_delete"),
         path("variants/<int:pk>/unarchive/", shop_views.variant_unarchive, name="variant_unarchive"),
+        path("payments/", shop_views.payment_settings, name="payments"),
         path("orders/", order_views.order_list, name="orders"),
         path("orders/<str:order_id>/", order_views.order_detail, name="order_detail"),
         path("orders/<str:order_id>/action/", order_views.order_action, name="order_action"),

@@ -98,8 +98,57 @@ python wg_runtime/manage.py runserver 127.0.0.1:8787
 
 ## پرداخت
 
-`integrations.payments` در `config.yaml` فهرست درگاه‌ها است. درگاه نمایشی
-(`commerce.payment.ir.shaparak_like`) فقط در حالت توسعه یا با
-`WG_ALLOW_MOCK_PAYMENTS=True` کار می‌کند. کارت‌به‌کارت (`commerce.payment.manual`)
-راهنمای شما را در صفحهٔ سفارش نشان می‌دهد و فروشنده پرداخت را در پنل تأیید
-می‌کند. بازگشت از درگاه باید با `WG_PAYMENT_CALLBACK_SECRET` امضا شده باشد.
+`integrations.payments` در `config.yaml` فهرست روش‌های پرداخت است؛ `default`
+همان روشی است که سفارش‌های تازه از آن استفاده می‌کنند. قالب‌های آمادهٔ
+فروشگاه از کارت‌به‌کارت استفاده می‌کنند.
+
+**کارت‌به‌کارت** (`commerce.payment.manual`):
+
+1. ثبت سفارش، سفارش را در وضعیت *منتظر پرداخت* می‌سازد (موجودی رزرو
+   می‌شود) و خریدار را به صفحهٔ وضعیت سفارش می‌برد.
+2. آن صفحه مبلغ، شمارهٔ کارت، نام صاحب حساب، بانک و یادداشت شما را نشان
+   می‌دهد و از خریدار می‌خواهد شمارهٔ سفارش را در توضیحات انتقال بنویسد.
+   خریدار چیزی وارد نمی‌کند: نه بارگذاری رسید، نه فرمی.
+3. وقتی پول به حسابتان رسید، سفارش را در استودیو (**سفارش‌ها**) یا پنل
+   ادمین باز کنید و **پرداخت دریافت شد** را بزنید. فقط فروشنده می‌تواند این
+   کار را بکند؛ یک لینک، مرورگر خریدار یا callback پرداخت نمی‌تواند سفارش را
+   پرداخت‌شده کند. سفارش‌های پرداخت‌نشده هرگز خودکار لغو نمی‌شوند.
+
+اطلاعات کارت را در استودیو (**کارت‌به‌کارت**) یا دستی تنظیم کنید:
+
+```yaml
+integrations:
+  payments:
+    default: card_to_card
+    providers:
+      card_to_card:
+        adapter: commerce.payment.manual
+        card_number: 6037-0000-0000-0000
+        account_holder: Your name
+        bank_name: Your bank
+        instructions: Write your order number in the transfer description.
+```
+
+runtime تغییر `config.yaml` را می‌فهمد، پس سفارش‌های تازه بدون راه‌اندازی
+دوباره اطلاعات جدید را نشان می‌دهند؛ سفارش‌های قبلی همان اطلاعاتی را که
+به آن‌ها داده شده نگه می‌دارند. وضعیت عمومی سفارش (`GET /orders/<id>`)
+اقلام، جمع‌ها و همین اطلاعات پرداخت را برمی‌گرداند، اما چیزی را که مشتری
+هنگام خرید وارد کرده برنمی‌گرداند.
+
+**درگاه نمایشی** (`commerce.payment.ir.shaparak_like`) فقط برای توسعه
+است: وقتی `DEBUG` خاموش است runtime آن را نمی‌پذیرد، مگر اینکه برای نمایش
+`WG_ALLOW_MOCK_PAYMENTS=True` تنظیم شود. هرگز برای سفارش واقعی از آن
+استفاده نکنید. بازگشت از درگاه باید با `WG_PAYMENT_CALLBACK_SECRET` امضا
+شده باشد.
+
+**افزودن درگاه واقعی** به هیچ تغییری در هسته یا runtime نیاز ندارد: کلاسی
+بنویسید که `wg_contracts.integrations.PaymentProviderAdapter` را پیاده
+می‌کند (`create_checkout_session`، `verify_callback`،
+`get_public_order_status`، `supports_currency`)، آن را در
+`register_runtime_adapters(registry)` بستهٔ خودتان با
+`kind: payment_provider` ثبت کنید، بسته را به `WG_RUNTIME_ADAPTER_PROVIDERS`
+اضافه کنید (با کاما جدا، به شکل `module:callable`، پیش‌فرض
+`wg_commerce.extension:get_extension`) و نام آداپتور را در
+`integrations.payments.providers` بنویسید. runtime همیشه مبلغی را که خودش
+حساب کرده می‌فرستد و سفارش فقط وقتی پرداخت‌شده می‌شود که `verify_callback`
+پرداخت و مبلغ را تأیید کند.

@@ -117,6 +117,9 @@ integrations:
   payments:
     default: iran_gateway
     providers:
+      # Development only: a fake gateway for the demo. The runtime refuses it
+      # when DEBUG is off (unless WG_ALLOW_MOCK_PAYMENTS=True). A real gateway
+      # is a provider whose adapter implements PaymentProviderAdapter.
       iran_gateway:
         adapter: commerce.payment.ir.shaparak_like
         runtime_target: commerce-api

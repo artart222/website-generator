@@ -468,3 +468,92 @@ def test_cart_collects_several_products_and_checks_them_out_together(tmp_path, m
     assert data["lines"] == [{"sku": "LAMP", "quantity": 4}, {"sku": "CUP", "quantity": 1}]
     assert data["cartAfter"] == 0 and data["lastOrder"] == "ORD-1"
     assert data["redirect"].endswith("order_id=ORD-1")
+
+
+# -- 4.8: card-to-card on the static site
+
+STATUS_HARNESS = r"""
+function el(dataset) {
+  return {
+    dataset: dataset || {}, q: {}, listeners: {}, children: [], attributes: {}, className: '', value: '',
+    _text: '',
+    get textContent() {
+      return this._text + this.children.map(function (child) { return child.textContent; }).join('|');
+    },
+    set textContent(value) { this._text = value; this.children = []; },
+    setAttribute: function (name, value) { this.attributes[name] = value; },
+    addEventListener: function (type, fn) { this.listeners[type] = fn; },
+    appendChild: function (child) { this.children.push(child); },
+    querySelector: function (selector) { return this.q[selector] || null; }
+  };
+}
+global.window = {
+  location: {search: '?order_id=ORD-9', href: '', origin: 'https://shop.test'},
+  addEventListener: function () {},
+  localStorage: {getItem: function () { return null; }, setItem: function () {}}
+};
+global.URLSearchParams = URLSearchParams;
+global.document = {
+  addEventListener: function () {},
+  querySelectorAll: function () { return []; },
+  querySelector: function () { return null; },
+  createElement: function () { return el(); }
+};
+var order = __ORDER__;
+global.fetch = function (url) {
+  var body = /public-config/.test(url)
+    ? {targets: [{name: 'commerce-api', public_base_url: 'https://api.test'}]}
+    : order;
+  return Promise.resolve({ok: true, status: 200, json: function () { return Promise.resolve(body); }});
+};
+__SCRIPT__
+var box = el();
+['[data-order-status-form]', '[data-order-status-input]', '[data-order-status-result]'].forEach(function (s) {
+  box.q[s] = el();
+});
+window.wgIslands.components['commerce/order_status'](box);
+setTimeout(function () { console.log(box.q['[data-order-status-result]'].textContent); }, 20);
+"""
+
+
+def _order_status_text(tmp_path, monkeypatch, order: dict) -> str:
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"])
+    harness = STATUS_HARNESS.replace("__SCRIPT__", script).replace("__ORDER__", json.dumps(order))
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def test_order_status_shows_card_to_card_instructions_and_nothing_to_fill(tmp_path, monkeypatch):
+    order = {
+        "order_id": "ORD-9", "status": "pending_payment", "total_amount": "7172200.00", "currency": "IRR",
+        "lines": [{"title": "Tray", "sku": "T", "quantity": 2, "price": "3290000.00", "currency": "IRR"}],
+        "metadata": {"payment_method": "manual", "payment_instructions": {
+            "card_number": "6037-9911-2222-3333", "account_holder": "Sara", "instructions": "Keep the receipt."}},
+        "awaiting_seller_confirmation": True,
+    }
+    text = _order_status_text(tmp_path, monkeypatch, order)
+    assert "ORD-9" in text and "pending payment" in text
+    assert "Amount to transfer: IRR 7,172,200" in text
+    assert "6037-9911-2222-3333" in text and "Sara" in text and "Keep the receipt." in text
+    assert "The seller checks the transfer" in text
+    paid = _order_status_text(tmp_path / "paid", monkeypatch, {**order, "status": "paid", "awaiting_seller_confirmation": False})
+    assert "paid" in paid and "6037" not in paid
+
+
+def test_store_starters_default_to_card_to_card_and_mark_the_mock_dev_only():
+    import yaml
+    from core.starters import starter_builder
+
+    for name in ("store", "store-ir-payments"):
+        text = starter_builder(name)()[Path("config.yaml")]
+        payments = yaml.safe_load(text)["integrations"]["payments"]
+        assert payments["default"] == "card_to_card"
+        assert payments["providers"]["card_to_card"]["adapter"] == "commerce.payment.manual"
+        assert "Development only" in text

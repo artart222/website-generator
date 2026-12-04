@@ -259,6 +259,21 @@ All notable changes to this project are documented here. The format follows
   the store starters get a `/cart/` page. Cart and checkout labels are
   translated (fa/en).
 
+- Card-to-card payment flow, end to end (4.8). The store starters now use
+  card-to-card (`commerce.payment.manual`) by default; the Shaparak-like
+  mock stays as a commented development-only provider. The order status
+  island shows the order lines, the total, the amount to transfer, the card
+  number, account holder, bank and note, and asks for the order number in
+  the transfer description; the shopper enters nothing. The studio has a
+  **Card-to-card** page that saves these details to `config.yaml`
+  (comments kept, backup first, audited, card number normalised from
+  Persian digits) and the order page labels them. Only the seller confirms
+  the payment. The runtime reloads its integrations when `config.yaml`
+  changes, and `WG_RUNTIME_ADAPTER_PROVIDERS` can be set from the
+  environment so a new gateway (a class implementing
+  `PaymentProviderAdapter`) needs no core change; the docs say so and that
+  the mock gateway is dev-only.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -389,6 +404,11 @@ All notable changes to this project are documented here. The format follows
 - Studio: site and theme settings saves keep the YAML file's comments, key order, blank lines, quotes and indentation (ruamel.yaml round-trip, new pinned dependency `ruamel.yaml==0.19.1` of wg-studio, also in `requirements.txt` and `docker/requirements.txt`). The previous file is still copied to the studio's backups folder, and a file that is not a YAML mapping is left untouched.
 
 - Studio: saving a page or post keeps the front matter's comments, key order, quotes, blank lines and indentation (the same ruamel.yaml round-trip as the settings saves); only changed keys are rewritten, removed keys are dropped and new keys go at the end. If the front matter cannot be edited in place, it is written fresh as before. `core.content_files` gains `plain_value` and `join_front_matter`.
+
+- `GET /orders/<id>` returns only the public payment keys of the order
+  metadata (`payment_method`, `payment_instructions`) plus `created_at` and
+  `awaiting_seller_confirmation`; what the customer entered at checkout is
+  no longer exposed to anyone who knows the order id.
 
 ### Fixed
 

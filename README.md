@@ -177,6 +177,13 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   (`select_for_update`); cancelling releases it, sending uses it, and
   unpaid orders are never cancelled automatically. See
   [Cart and stock](docs/en/commerce.md#cart-and-stock).
+- Payments: the store starters use card-to-card. The order status page
+  shows the amount and your card details, the shopper enters nothing, and
+  only the seller marks the order paid (studio or admin). The bundled
+  Shaparak-like gateway is a development mock, refused when `DEBUG` is
+  off. A real gateway is one class implementing `PaymentProviderAdapter`
+  in its own package, listed in `WG_RUNTIME_ADAPTER_PROVIDERS`; no core
+  change. See [Payments](docs/en/commerce.md#payments).
 - The `store` and `store-ir-payments` starters come from `wg-commerce`
   (`wg.starters` entry points); `blog`, `docs` and `portfolio` have no shop,
   runtime or payment settings.
@@ -220,6 +227,9 @@ With the order runtime installed, the runtime serves the studio at
   not below open orders without an explicit confirmation, prices show in
   rial (Toman opt-in). Deleting a product or variant
   that an order uses archives it instead (unpublished, orders keep it).
+- **Card-to-card**: the card number, account holder, bank and note the
+  customer sees after ordering (saved in `config.yaml`, used by the
+  runtime for the next order without a restart).
 - **Orders**: list and inspect orders; "Payment received" (card-to-card),
   "Mark as sent" and "Cancel this unpaid order" go through the runtime's
   state machine as POST actions. There is no way to set a status directly,

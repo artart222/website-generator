@@ -216,6 +216,9 @@ def _browser_redirect(order: Order, *, error: str = "") -> HttpResponseRedirect:
     )
 
 
+PUBLIC_ORDER_METADATA_KEYS = ("payment_method", "payment_instructions")
+
+
 class PublicOrderStatusAPIView(APIView):
     permission_classes = PUBLIC_STOREFRONT
     throttle_scope = "order_status"
@@ -242,7 +245,18 @@ class PublicOrderStatusAPIView(APIView):
                     }
                     for line in order.lines.all()
                 ],
-                "metadata": order.metadata,
+                # Only what the shopper needs; customer details and internal
+                # keys stay private (anyone with the order id can read this).
+                "metadata": {
+                    key: value
+                    for key, value in (order.metadata or {}).items()
+                    if key in PUBLIC_ORDER_METADATA_KEYS
+                },
+                "created_at": order.created_at,
+                "awaiting_seller_confirmation": (
+                    order.status == Order.STATUS_PENDING_PAYMENT
+                    and (order.metadata or {}).get("payment_method") == "manual"
+                ),
             }
         )
         return Response(serializer.data)

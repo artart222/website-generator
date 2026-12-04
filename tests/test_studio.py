@@ -1477,3 +1477,62 @@ def test_front_matter_that_cannot_be_kept_is_written_fresh():
     assert fresh == "---\ntitle: x\n---\n\nbody\n"
     kept = compose_keeping_format("---\ntitle: x # c\n---\nold\n", {"title": "x"}, "new")
     assert kept == "---\ntitle: x # c\n---\n\nnew\n"
+
+
+# -- 4.8: card-to-card details in the studio -----------------------------------
+
+
+@pytest.fixture
+def runtime_reads_site_config(site_dir, monkeypatch, settings):
+    from wg_runtime.runtime.integrations import reset_runtime_integration_context_cache
+
+    settings.WG_ALLOWED_REDIRECT_HOSTS = ["shop.example"]
+    monkeypatch.setenv("WG_RUNTIME_CONFIG_PATH", str(site_dir / "config.yaml"))
+    reset_runtime_integration_context_cache()
+    yield site_dir
+    reset_runtime_integration_context_cache()
+
+
+@pytest.mark.django_db
+def test_owner_sets_card_to_card_details_and_new_orders_show_them(runtime_reads_site_config, owner_client):
+    import json
+
+    from wg_runtime.runtime.models import AuditEvent
+
+    site_dir = runtime_reads_site_config
+    config_file = site_dir / "config.yaml"
+    config_file.write_text("# my shop\n" + config_file.read_text(encoding="utf-8"), encoding="utf-8")
+    page = owner_client.get("/studio/payments/").content.decode()
+    assert "کارت‌به‌کارت" in page and "شمارهٔ کارت" in page
+    bad = owner_client.post("/studio/payments/", {"card_number": "1234", "account_holder": "سارا"})
+    assert "شمارهٔ کارت ۱۶ رقم دارد." in bad.content.decode()
+    response = owner_client.post(
+        "/studio/payments/",
+        {"card_number": "۶۰۳۷ ۹۹۱۱ ۲۲۲۲ ۳۳۳۳", "account_holder": "سارا رضایی", "bank_name": "ملی",
+         "instructions": "شمارهٔ سفارش را بنویسید.", "make_default": "on"},
+    )
+    assert response.status_code == 302
+    text = config_file.read_text(encoding="utf-8")
+    assert text.startswith("# my shop")  # comments kept
+    saved = yaml.safe_load(text)["integrations"]["payments"]
+    assert saved["default"] == "card_to_card"
+    assert saved["providers"]["card_to_card"] == {
+        "adapter": "commerce.payment.manual", "card_number": "6037-9911-2222-3333",
+        "account_holder": "سارا رضایی", "bank_name": "ملی", "instructions": "شمارهٔ سفارش را بنویسید.",
+    }
+    assert AuditEvent.objects.filter(action="studio.payment_settings").exists()
+
+    # the runtime notices the edited file: the next order shows the new card
+    _product()
+    order = Client().post(
+        "/checkout/session",
+        data=json.dumps({"status_url": "https://shop.example/order-status/",
+                         "lines": [{"sku": "LAMP-1", "quantity": 1}]}),
+        content_type="application/json",
+    ).json()
+    public = Client().get(f"/orders/{order['order_id']}").json()
+    assert public["metadata"]["payment_instructions"]["card_number"] == "6037-9911-2222-3333"
+    assert public["awaiting_seller_confirmation"] is True
+    # the seller confirms it in the panel
+    owner_client.post(f"/studio/orders/{order['order_id']}/action/", {"action": "confirm_payment"})
+    assert Client().get(f"/orders/{order['order_id']}").json()["status"] == "paid"

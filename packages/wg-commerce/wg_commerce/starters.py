@@ -102,8 +102,24 @@ def _store_base_files() -> dict[Path, str]:
           commerce:
             provider: wg-commerce
           payments:
-            default: local_gateway
+            # Card-to-card: the shopper sees these details on the order status
+            # page and enters nothing; you confirm the payment in the studio
+            # (Orders) or the admin. Change them in the studio (Card-to-card)
+            # or here. A real gateway is another provider whose adapter
+            # implements PaymentProviderAdapter.
+            default: card_to_card
             providers:
+              card_to_card:
+                adapter: commerce.payment.manual
+                runtime_target: commerce-api
+                currency: IRR
+                card_number: 0000-0000-0000-0000
+                account_holder: Your name
+                bank_name: Your bank
+                instructions: Transfer the total and write your order number in the transfer description.
+              # Development only: a fake gateway to try checkout locally. The
+              # runtime refuses it when DEBUG is off (unless
+              # WG_ALLOW_MOCK_PAYMENTS=True for a demo).
               local_gateway:
                 adapter: commerce.payment.ir.shaparak_like
                 runtime_target: commerce-api
@@ -209,8 +225,7 @@ def _store_base_files() -> dict[Path, str]:
         currency: IRR
         availability: in_stock
         payment_methods:
-          - iran_gateway
-        checkout_provider: iran_gateway
+          - card_to_card
         type: product
         layout: document
         blocks:
@@ -233,10 +248,6 @@ def store_files() -> dict[Path, str]:
 
 def store_ir_files() -> dict[Path, str]:
     files = _store_base_files()
-    files[Path("config.yaml")] = files[Path("config.yaml")].replace(
-        "default: local_gateway",
-        "default: iran_gateway",
-    )
     files[Path("config.yaml")] = files[Path("config.yaml")].replace(
         "local_gateway:",
         "iran_gateway:",

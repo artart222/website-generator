@@ -22,6 +22,7 @@ from wg_contracts.integrations import (
 from .registry import (
     RuntimeAdapterRegistry,
     build_adapter_registry,
+    integrations_config_stamp,
     load_integrations_config,
 )
 
@@ -135,11 +136,13 @@ class RuntimeIntegrationContext:
 
 
 _context: RuntimeIntegrationContext | None = None
+_context_stamp: tuple[str, int] = ("", 0)
 
 
 def init_runtime_integration_context() -> RuntimeIntegrationContext:
     """Build the integration context once at Django startup (composition root)."""
-    global _context
+    global _context, _context_stamp
+    _context_stamp = integrations_config_stamp()
     _context = RuntimeIntegrationContext(
         integrations=load_integrations_config(),
         adapter_registry=build_adapter_registry(),
@@ -148,11 +151,14 @@ def init_runtime_integration_context() -> RuntimeIntegrationContext:
 
 
 def get_runtime_integration_context() -> RuntimeIntegrationContext:
-    if _context is None:
+    """The cached context; rebuilt when the config file changed on disk (e.g.
+    the card-to-card details were edited in the studio), without a restart."""
+    if _context is None or integrations_config_stamp() != _context_stamp:
         return init_runtime_integration_context()
     return _context
 
 
 def reset_runtime_integration_context_cache() -> None:
-    global _context
+    global _context, _context_stamp
     _context = None
+    _context_stamp = ("", 0)

@@ -54,6 +54,12 @@ STATUS_BADGES = {
     Order.STATUS_CANCELLED: "fail",
 }
 UNPAID = {Order.STATUS_DRAFT, Order.STATUS_PENDING_PAYMENT, Order.STATUS_FAILED}
+INSTRUCTION_LABELS = {
+    "card_number": gettext_lazy("Card number"),
+    "account_holder": gettext_lazy("Account holder"),
+    "bank_name": gettext_lazy("Bank"),
+    "instructions": gettext_lazy("Note for the customer"),
+}
 INTERNAL_METADATA = {"integration_provider", "integration_adapter", "payment_method", "payment_instructions"}
 
 
@@ -136,7 +142,10 @@ def order_detail(request: HttpRequest, order_id: str) -> HttpResponse:
                 "tax": money(order.tax_amount, order.currency, site),
                 "total": money(order.total_amount, order.currency, site),
             },
-            created=when(order.created_at), manual=is_manual(order), instructions=metadata.get("payment_instructions") or {},
+            created=when(order.created_at), manual=is_manual(order), instructions=[
+                {"label": INSTRUCTION_LABELS.get(key, key), "value": value, "ltr": key == "card_number"}
+                for key, value in (metadata.get("payment_instructions") or {}).items()
+            ],
             details=details, actions=available_actions(order), payment_form=PaymentForm(),
             attempts=order.payment_attempts.order_by("created_at"),
         ),

@@ -100,9 +100,56 @@ The admin panel is at http://127.0.0.1:8787/admin/. For production use
 
 ## Payments
 
-`integrations.payments` in `config.yaml` lists the providers. The demo
-gateway (`commerce.payment.ir.shaparak_like`) only runs in development or
-with `WG_ALLOW_MOCK_PAYMENTS=True`. Card-to-card (`commerce.payment.manual`)
-shows your instructions on the order page and the seller confirms the
-payment in the admin. Payment callbacks must be signed with
-`WG_PAYMENT_CALLBACK_SECRET`.
+`integrations.payments` in `config.yaml` lists the providers; `default` is
+the one new orders use. The store starters use card-to-card.
+
+**Card-to-card** (`commerce.payment.manual`):
+
+1. Checkout creates the order as *waiting for payment* (the stock is
+   reserved) and sends the shopper to the order status page.
+2. That page shows the amount, your card number, account holder, bank and
+   note, and asks the shopper to write the order number in the transfer
+   description. The shopper enters nothing: no receipt upload, no form.
+3. When the money is in your account, open the order in the studio
+   (**Orders**) or the admin and press **Payment received**. Only the
+   seller can do this; a link, the shopper's browser or a payment callback
+   cannot mark the order paid. Unpaid orders are never cancelled
+   automatically.
+
+Set the card details in the studio (**Card-to-card**) or by hand:
+
+```yaml
+integrations:
+  payments:
+    default: card_to_card
+    providers:
+      card_to_card:
+        adapter: commerce.payment.manual
+        card_number: 6037-0000-0000-0000
+        account_holder: Your name
+        bank_name: Your bank
+        instructions: Write your order number in the transfer description.
+```
+
+The runtime notices when `config.yaml` changes, so new orders show the new
+details without a restart; existing orders keep the details they were
+given. The public order status (`GET /orders/<id>`) returns the lines, the
+totals and these payment details, but not what the customer entered at
+checkout.
+
+**The demo gateway** (`commerce.payment.ir.shaparak_like`) is a mock for
+development only: the runtime refuses it when `DEBUG` is off unless
+`WG_ALLOW_MOCK_PAYMENTS=True` is set for a demo. Never use it for real
+orders. Payment callbacks must be signed with `WG_PAYMENT_CALLBACK_SECRET`.
+
+**Adding a real gateway** needs no change to the core or the runtime:
+write a class that implements
+`wg_contracts.integrations.PaymentProviderAdapter`
+(`create_checkout_session`, `verify_callback`, `get_public_order_status`,
+`supports_currency`), register it from your package's
+`register_runtime_adapters(registry)` with `kind: payment_provider`, add
+the package to `WG_RUNTIME_ADAPTER_PROVIDERS` (comma-separated,
+`module:callable`, default `wg_commerce.extension:get_extension`) and name
+its adapter in `integrations.payments.providers`. The runtime always
+passes the amount it computed itself, and an order only becomes paid when
+`verify_callback` confirms the payment and the amount.

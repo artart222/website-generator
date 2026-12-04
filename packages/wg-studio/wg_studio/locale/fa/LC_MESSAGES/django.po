@@ -13,8 +13,14 @@ msgstr ""
 msgid "%(seconds)s seconds"
 msgstr "%(seconds)s ثانیه"
 
+msgid "16 digits. Shown to the customer on the order status page."
+msgstr "۱۶ رقم. در صفحهٔ وضعیت سفارش به مشتری نشان داده می‌شود."
+
 msgid "A Git repository"
 msgstr "یک مخزن گیت"
+
+msgid "A card number has 16 digits."
+msgstr "شمارهٔ کارت ۱۶ رقم دارد."
 
 msgid "A file with the same name is there now. Rename or delete it first."
 msgstr "اکنون فایلی با همین نام آنجاست. اول آن را تغییر نام دهید یا حذف کنید."
@@ -28,11 +34,17 @@ msgstr "یک پوشه روی همین سرور"
 msgid "A run is in progress. See its log."
 msgstr "یک اجرا در جریان است. گزارش آن را ببینید."
 
+msgid "Account holder"
+msgstr "به نام"
+
 msgid "Actions"
 msgstr "کارها"
 
 msgid "Add a variant"
 msgstr "افزودن گونه"
+
+msgid "After an order is placed, the customer sees these details and the amount on the order status page. They enter nothing there: when the money arrives in your account, open the order and press “Payment received”."
+msgstr "پس از ثبت سفارش، مشتری این اطلاعات و مبلغ را در صفحهٔ وضعیت سفارش می‌بیند. او آنجا چیزی وارد نمی‌کند: وقتی پول به حسابتان رسید، سفارش را باز کنید و «پرداخت دریافت شد» را بزنید."
 
 msgid "All"
 msgstr "همه"
@@ -64,6 +76,9 @@ msgstr "بازگشت به محصولات"
 msgid "Backup"
 msgstr "پشتیبان"
 
+msgid "Bank"
+msgstr "بانک"
+
 msgid "Build"
 msgstr "بیلد"
 
@@ -90,6 +105,15 @@ msgstr "لغو این سفارش پرداخت‌نشده"
 
 msgid "Cancelled"
 msgstr "لغوشده"
+
+msgid "Card number"
+msgstr "شمارهٔ کارت"
+
+msgid "Card-to-card"
+msgstr "کارت‌به‌کارت"
+
+msgid "Card-to-card details saved. New orders show them right away."
+msgstr "اطلاعات کارت‌به‌کارت ذخیره شد. سفارش‌های تازه همین حالا آن را نشان می‌دهند."
 
 msgid "Card-to-card: the customer transfers the money and you confirm it here."
 msgstr "کارت‌به‌کارت: مشتری پول را واریز می‌کند و شما اینجا آن را تأیید می‌کنید."
@@ -208,6 +232,9 @@ msgstr "عنوان را بنویسید و یک مجموعه انتخاب کنی�
 msgid "Filter by status"
 msgstr "فیلتر بر اساس وضعیت"
 
+msgid "For example: transfer the total and write the order number in the description."
+msgstr "برای مثال: مبلغ کل را واریز کنید و شمارهٔ سفارش را در توضیحات بنویسید."
+
 msgid "From the language"
 msgstr "بر اساس زبان"
 
@@ -271,6 +298,9 @@ msgstr "به سطل بازیافت رفت. سایت را بسازید تا از 
 msgid "Name"
 msgstr "نام"
 
+msgid "New orders use another payment method. Tick the box below to use card-to-card."
+msgstr "سفارش‌های تازه با روش پرداخت دیگری ثبت می‌شوند. برای استفاده از کارت‌به‌کارت، گزینهٔ پایین را علامت بزنید."
+
 msgid "New page or post"
 msgstr "صفحه یا مطلب تازه"
 
@@ -300,6 +330,9 @@ msgstr "هنوز وضعیت تغییری نکرده است."
 
 msgid "Note (optional)"
 msgstr "یادداشت (اختیاری)"
+
+msgid "Note for the customer"
+msgstr "یادداشت برای مشتری"
 
 msgid "Nothing has been built from the studio yet."
 msgstr "هنوز چیزی از استودیو بیلد نشده است."
@@ -481,6 +514,9 @@ msgstr "با اینکه سفارش‌های باز بیشتر از این نیا
 msgid "Save stock"
 msgstr "ذخیرهٔ موجودی"
 
+msgid "Saved in config.yaml under integrations.payments.providers.%(provider)s. A card number is not a secret; never put passwords or gateway keys here."
+msgstr "در config.yaml زیر integrations.payments.providers.%(provider)s ذخیره می‌شود. شمارهٔ کارت محرمانه نیست؛ هرگز رمز عبور یا کلید درگاه را اینجا ننویسید."
+
 msgid "Saved. Build the site to see it on the pages."
 msgstr "ذخیره شد. برای دیدن آن در صفحه‌ها، سایت را بیلد کنید."
 
@@ -583,6 +619,9 @@ msgstr "فایل YAML برای ویرایش خوانده نشد. آن را با 
 msgid "The build output, Git data, virtual environments and .env files are left out. The file contains customer details and password hashes: keep it somewhere safe."
 msgstr "خروجی بیلد، داده‌های گیت، محیط‌های مجازی و فایل‌های .env در آن نیستند. این فایل مشخصات مشتریان و هش گذرواژه‌ها را دارد: آن را جای امنی نگه دارید."
 
+msgid "The customer was shown these details:"
+msgstr "این اطلاعات به مشتری نشان داده شد:"
+
 msgid "The front matter of this file is not valid YAML. Fix it in a text editor."
 msgstr "سربرگ این فایل YAML معتبر نیست. آن را در یک ویرایشگر متن درست کنید."
 
@@ -684,6 +723,9 @@ msgstr "سفارش‌های پرداخت‌نشده هرگز خودکار لغو
 
 msgid "Use a plain CSS value (no ; { } < > or comments)."
 msgstr "یک مقدار سادهٔ CSS بنویسید (بدون ; { } < > یا توضیح)."
+
+msgid "Use card-to-card for new orders"
+msgstr "سفارش‌های تازه با کارت‌به‌کارت پرداخت شوند"
 
 msgid "Use the fields above for: %(names)s"
 msgstr "برای این‌ها از فیلدهای بالا استفاده کنید: %(names)s"

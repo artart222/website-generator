@@ -332,23 +332,80 @@ function mountCheckoutButton(element) {
   element.dataset.wgCheckoutMounted = 'true';
 }
 
+function appendText(parent, tag, className, text) {
+  var node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+
+// Card-to-card: the shopper sees where to transfer and how much, and enters
+// nothing. Only the seller confirms the payment, in the panel.
+function renderPaymentInstructions(result, payload) {
+  var instructions = (payload.metadata && payload.metadata.payment_instructions) || {};
+  var box = document.createElement('section');
+  box.className = 'wg-commerce-payment';
+  appendText(box, 'h3', 'wg-commerce-payment__title', t('pay_title', 'Pay by card-to-card'));
+  appendText(box, 'p', 'wg-commerce-payment__amount',
+    t('pay_amount', 'Amount to transfer:') + ' ' + formatMoney(payload.total_amount, payload.currency));
+  var fields = [
+    ['card_number', t('pay_card_number', 'Card number')],
+    ['account_holder', t('pay_account_holder', 'Account holder')],
+    ['bank_name', t('pay_bank', 'Bank')]
+  ];
+  var list = document.createElement('dl');
+  list.className = 'wg-commerce-payment__details';
+  fields.forEach(function (field) {
+    if (!instructions[field[0]]) {
+      return;
+    }
+    appendText(list, 'dt', '', field[1]);
+    var value = appendText(list, 'dd', '', instructions[field[0]]);
+    if (field[0] === 'card_number') {
+      value.setAttribute('dir', 'ltr');
+    }
+  });
+  box.appendChild(list);
+  if (instructions.instructions) {
+    appendText(box, 'p', 'wg-commerce-payment__note', instructions.instructions);
+  }
+  appendText(box, 'p', 'wg-commerce-payment__reference',
+    t('pay_reference', 'Write this order number in the transfer description:') + ' ' + payload.order_id);
+  appendText(box, 'p', 'wg-commerce-payment__confirm',
+    t('pay_seller_confirms', 'You do not need to enter anything here. The seller checks the transfer and confirms it; this page then shows the order as paid.'));
+  result.appendChild(box);
+}
+
 function renderOrderStatus(element, payload) {
   var result = element.querySelector('[data-order-status-result]');
   if (!result) {
     return;
   }
+  result.textContent = '';
   if (!payload) {
     result.textContent = t('order_not_found', 'Order not found.');
     return;
   }
-  var summary = payload.order_id + ' - ' + t('status_' + payload.status, payload.status);
-  if (payload.variant_label) {
-    summary += ' - ' + payload.variant_label;
+  appendText(result, 'p', 'wg-commerce-order__summary',
+    t('order_number', 'Order number') + ': ' + payload.order_id + ' - ' + t('status_' + payload.status, payload.status));
+  var lines = Array.isArray(payload.lines) ? payload.lines : [];
+  if (lines.length) {
+    var list = document.createElement('ul');
+    list.className = 'wg-commerce-order__lines';
+    lines.forEach(function (line) {
+      appendText(list, 'li', 'wg-commerce-order__line',
+        line.title + ' \u00d7' + formatNumber(line.quantity) + ' - ' + formatMoney(Number(line.price || 0) * Number(line.quantity || 0), line.currency));
+    });
+    result.appendChild(list);
   }
-  if (payload.reference) {
-    summary += ' - ' + t('reference', 'ref') + ' ' + payload.reference;
+  if (payload.total_amount !== undefined) {
+    appendText(result, 'p', 'wg-commerce-order__total',
+      t('order_total', 'Total') + ': ' + formatMoney(payload.total_amount, payload.currency));
   }
-  result.textContent = summary;
+  if (payload.awaiting_seller_confirmation) {
+    renderPaymentInstructions(result, payload);
+  }
 }
 
 function mountOrderStatus(element) {

@@ -85,6 +85,43 @@ The runtime companion includes a Django admin interface for inspecting order, pa
 - Inventory adjustments and product edits remain operational
 - Runtime events can be replayed or requeued through admin tooling
 
+## Adding a payment gateway
+
+A gateway is one class implementing
+`wg_contracts.integrations.PaymentProviderAdapter`; the core and the
+runtime do not change. Register it from your package and list the package
+in `WG_RUNTIME_ADAPTER_PROVIDERS`:
+
+```python
+class MyGateway:
+    name = "mypsp.gateway"
+    verifies_with_provider = True  # verify_callback asks the PSP itself
+
+    def create_checkout_session(self, payload, provider_config): ...
+    def verify_callback(self, payload, provider_config): ...
+    def get_public_order_status(self, order_id, provider_config): ...
+    def supports_currency(self, code): return code == "IRR"
+
+
+class MyAdapters:
+    def register_runtime_adapters(self, registry):
+        registry.register(MyGateway.name, MyGateway, metadata={"kind": "payment_provider"})
+
+
+def get_adapters():
+    return MyAdapters()
+```
+
+```bash
+WG_RUNTIME_ADAPTER_PROVIDERS=wg_commerce.extension:get_extension,mypsp.adapters:get_adapters
+```
+
+Then add a provider with `adapter: mypsp.gateway` under
+`integrations.payments.providers`. The bundled
+`commerce.payment.ir.shaparak_like` is a development mock (refused when
+`DEBUG` is off); `commerce.payment.manual` is card-to-card, confirmed only
+by the seller.
+
 ## Check your runtime integration
 
 - Confirm `public_base_url` points to a running runtime service

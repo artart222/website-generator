@@ -1,0 +1,16 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Card-to-card" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Card-to-card" %}</h1>
+<p>{% blocktranslate %}After an order is placed, the customer sees these details and the amount on the order status page. They enter nothing there: when the money arrives in your account, open the order and press “Payment received”.{% endblocktranslate %}</p>
+{% if configured and not is_default %}
+<p class="card">{% translate "New orders use another payment method. Tick the box below to use card-to-card." %}</p>
+{% endif %}
+<form method="post" class="card">
+  {% csrf_token %}
+  {% include "wg_studio/_form_fields.html" with form=form %}
+  <div class="actions"><button type="submit">{% translate "Save" %}</button></div>
+</form>
+<p class="help">{% blocktranslate %}Saved in config.yaml under integrations.payments.providers.{{ provider }}. A card number is not a secret; never put passwords or gateway keys here.{% endblocktranslate %}</p>
+{% endblock %}

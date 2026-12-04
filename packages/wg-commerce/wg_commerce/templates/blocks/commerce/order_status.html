@@ -1,16 +1,19 @@
 <section class="wg-commerce-order-status" data-wg-island data-wg-component="commerce/order_status" data-wg-target="{{ block.settings.target|default:'store-ui' }}" data-wg-runtime-target="{{ block.settings.runtime_target|default:'' }}">
-  <h2>{{ block.content.title|default:"Order status" }}</h2>
-  <p>{{ block.content.text|default:"This page can query a runtime target for public order state." }}</p>
+  {% t "commerce.order_status_title" as status_title %}{% t "commerce.order_status_text" as status_text %}
+  <h2>{{ block.content.title|default:status_title }}</h2>
+  <p>{{ block.content.text|default:status_text }}</p>
   <form class="wg-commerce-order-status__form" data-order-status-form>
     <input
       class="wg-commerce-order-status__input"
       type="text"
       name="order_id"
-      placeholder="Enter order id"
+      dir="ltr"
+      placeholder="{% t "commerce.order_number" %}"
+      aria-label="{% t "commerce.order_number" %}"
       autocomplete="off"
       data-order-status-input
     >
-    <button type="submit" class="button">Check status</button>
+    <button type="submit" class="button">{% t "commerce.check_status" %}</button>
   </form>
-  <div class="wg-commerce-order-status__result" data-order-status-result>Enter an order id or return here after checkout.</div>
+  <div class="wg-commerce-order-status__result" data-order-status-result role="status" aria-live="polite">{% t "commerce.order_status_hint" %}</div>
 </section>

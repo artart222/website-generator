@@ -1,8 +1,10 @@
 """Site and theme settings: ``config.yaml`` (site/theme keys only),
 ``theme.settings.yaml`` (preset and design tokens) and ``site-theme/``.
 
-Files are rewritten with PyYAML, which does not keep comments, so the
-previous version is copied to ``<data dir>/backups/`` before every save.
+Files are changed with ruamel.yaml in round-trip mode
+(:mod:`wg_studio.yamledit`), which keeps comments and formatting, and the
+previous version is still copied to ``<data dir>/backups/`` before every
+save.
 """
 
 from __future__ import annotations
@@ -17,7 +19,10 @@ from typing import Any
 import yaml
 from core.content_files import write_text_atomic
 from core.theme_locator import available_themes, eject_theme_file, find_theme
+from ruamel.yaml import YAML
+from ruamel.yaml.comments import CommentedMap
 
+from . import yamledit
 from .site import studio_data_dir
 from .sitefiles import SiteInfo
 
@@ -113,47 +118,50 @@ def backup(path: Path) -> Path | None:
     return target
 
 
-def write_yaml(path: Path, data: dict[str, Any]) -> None:
+def write_yaml(path: Path, handler: YAML, data: CommentedMap) -> None:
+    """Keep a copy of the previous file, then write the edited one (comments kept)."""
+    text = yamledit.dump(handler, data)
     backup(path)
-    write_text_atomic(path, yaml.safe_dump(data, allow_unicode=True, sort_keys=False, default_flow_style=False))
+    write_text_atomic(path, text)
 
 
 def save_site_settings(site: SiteInfo, values: dict[str, Any]) -> None:
     """Change only ``site.name/language/direction/currency_display`` and ``theme.name``."""
-    data = _load_yaml(site.config_file)
-    site_cfg = data.setdefault("site", {})
-    if not isinstance(site_cfg, dict):
-        site_cfg = data["site"] = {}
+    handler, data = yamledit.load_for_edit(site.config_file)
+    site_cfg = yamledit.section(data, "site")
     for key in ("name", "language", "direction", "currency_display"):
-        if values.get(key) not in (None, ""):
-            site_cfg[key] = values[key]
-    theme_cfg = data.setdefault("theme", {})
-    if not isinstance(theme_cfg, dict):
-        theme_cfg = data["theme"] = {}
+        value = values.get(key)
+        if value in (None, ""):
+            continue
+        if key in ("direction", "currency_display") and value == "auto" and key not in site_cfg:
+            continue  # "auto" is the default: do not add a line for it
+        yamledit.set_value(site_cfg, key, value)
     if values.get("theme"):
-        theme_cfg["name"] = values["theme"]
-    write_yaml(site.config_file, data)
+        yamledit.set_value(yamledit.section(data, "theme"), "name", values["theme"])
+    write_yaml(site.config_file, handler, data)
 
 
 def save_theme_settings(info: ThemeInfo, preset: str, tokens: dict[str, dict[str, str]]) -> None:
     """Store the preset and every token that differs from the theme's default."""
-    data = _load_yaml(info.settings_file)
-    data["preset"] = preset or "default"
+    handler, data = yamledit.load_for_edit(info.settings_file)
+    yamledit.set_value(data, "preset", preset or "default")
     defaults = info.token_defaults()
-    stored = mapping(data.get("tokens"))
+    stored = yamledit.section(data, "tokens")
     for group, values in tokens.items():
-        bucket = mapping(stored.get(group))
+        bucket = stored.get(group)
+        if not isinstance(bucket, dict):
+            bucket = CommentedMap()
         for key, value in values.items():
             if value == defaults.get(group, {}).get(key):
                 bucket.pop(key, None)
             else:
-                bucket[key] = value
+                yamledit.set_value(bucket, key, value)
         if bucket:
-            stored[group] = bucket
+            if stored.get(group) is not bucket:
+                stored[group] = bucket
         else:
             stored.pop(group, None)
-    data["tokens"] = stored
-    write_yaml(info.settings_file, data)
+    write_yaml(info.settings_file, handler, data)
 
 
 def eject(info: ThemeInfo, target: str) -> Path:

@@ -3,7 +3,7 @@
 {% block title %}{% translate "Site and theme" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Site and theme" %}</h1>
-<p class="help">{% translate "Saving rewrites the YAML file without its comments; the previous version is kept in the studio's backups folder." %}</p>
+<p class="help">{% translate "Saving changes only these values and keeps the file's comments and formatting; the previous version is also kept in the studio's backups folder." %}</p>
 
 <form method="post" class="card" novalidate>
   {% csrf_token %}

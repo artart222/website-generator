@@ -115,9 +115,15 @@ front matter are not kept when you save from the studio.
   moves an override to the trash (after asking), so the theme's own file is
   used again at the next build.
 
-The YAML files are rewritten without their comments. Before each save the
-previous file is copied to `<data dir>/backups/` (`.wg-studio/backups/`
-by default). Build the site to apply the changes.
+Saving changes only the values above and keeps the rest of the file as you
+wrote it: comments, key order, blank lines, quotes and indentation stay
+(the studio edits YAML with ruamel.yaml in round-trip mode). A new key is
+added at the end of its section; `auto` values that are not in the file
+yet are not added. Block lists are written in the style of the first list
+in the file. If the file cannot be read as a YAML mapping, nothing is
+saved. Before each save the previous file is still copied to
+`<data dir>/backups/` (`.wg-studio/backups/` by default). Build the site
+to apply the changes.
 
 ## Trash
 

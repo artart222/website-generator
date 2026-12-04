@@ -1271,3 +1271,132 @@ def test_set_stock_checks_its_numbers(owner):
         set_stock(item.pk, available=-1, actor="cli")
     updated = set_stock(item.pk, available=None, reserved=3, actor="cli", source="test", action="t")
     assert (updated.available_quantity, updated.reserved_quantity) == (1, 3)
+
+
+# -- settings saves keep YAML comments and formatting ---------------------------
+
+COMMENTED_CONFIG = """\
+# Tea House site configuration (edited by hand and by the studio)
+version: 2
+
+site:
+  name: "Tea House"   # shown in the header
+  language: fa        # fa or en
+  base_url: 'https://example.com'
+
+content:
+  source_directory: ./source
+  collections:
+    # posts first
+    blog:
+      path: ./source/blog
+      type: blog
+      model: post
+      route: {prefix: blog}
+      layout: document
+    pages:
+      path: ./source
+      type: page
+      model: page
+      route: {prefix: ''}
+
+theme:
+  name: minimal-blog  # the default theme
+
+build:
+  output_directory: ./output
+  asset_dirs: []
+
+extensions:
+  enabled:
+    - CollectionIndexerPlugin   # listings
+    - SitemapPlugin
+"""
+
+
+@pytest.mark.django_db
+def test_site_settings_keep_comments_and_formatting(site_dir, owner_client, tmp_path):
+    config = site_dir / "config.yaml"
+    config.write_text(COMMENTED_CONFIG, encoding="utf-8")
+    response = owner_client.post(
+        "/studio/theme/",
+        {"action": "site", "name": "Tea House", "language": "fa", "direction": "auto",
+         "currency_display": "toman", "theme": "sunlit-notes"},
+    )
+    assert response.status_code == 302
+    after = config.read_text(encoding="utf-8")
+    expected = COMMENTED_CONFIG.replace(
+        "  base_url: 'https://example.com'\n",
+        "  base_url: 'https://example.com'\n  currency_display: toman\n",
+    ).replace("  name: minimal-blog  # the default theme", "  name: sunlit-notes  # the default theme")
+    assert after == expected
+    backups = list((tmp_path / "studio-data" / "backups").glob("config.yaml.*"))
+    assert len(backups) == 1 and backups[0].read_text(encoding="utf-8") == COMMENTED_CONFIG
+
+
+@pytest.mark.django_db
+def test_changing_a_value_keeps_its_comment(site_dir, owner_client):
+    config = site_dir / "config.yaml"
+    config.write_text(COMMENTED_CONFIG, encoding="utf-8")
+    owner_client.post(
+        "/studio/theme/",
+        {"action": "site", "name": "چای‌خانه", "language": "fa", "direction": "auto",
+         "currency_display": "auto", "theme": "minimal-blog"},
+    )
+    after = config.read_text(encoding="utf-8")
+    assert "# shown in the header" in after and "چای‌خانه" in after
+    changed = [
+        (old, new) for old, new in zip(COMMENTED_CONFIG.splitlines(), after.splitlines(), strict=True) if old != new
+    ]
+    assert len(changed) == 1 and changed[0][0].startswith('  name: "Tea House"')  # "auto" adds no line
+    assert yaml.safe_load(after)["site"]["name"] == "چای‌خانه"
+
+
+@pytest.mark.django_db
+def test_theme_settings_keep_comments_and_untouched_tokens(site_dir, owner_client):
+    settings_file = site_dir / "theme.settings.yaml"
+    settings_file.write_text(
+        "# my theme tweaks\npreset: default\ntokens:\n  colors:\n    accent: '#123456'  # brand color\n",
+        encoding="utf-8",
+    )
+    form = _theme_page(owner_client).context["tokens_form"]
+    data = {name: form[name].value() for name in form.fields}
+    assert data["token__colors__accent"] == "#123456"
+    data.update(action="tokens", token__radius__card="4px")
+    owner_client.post("/studio/theme/", data)
+    text = settings_file.read_text(encoding="utf-8")
+    assert text.startswith("# my theme tweaks\npreset: default\ntokens:\n  colors:\n    accent: '#123456'  # brand color\n")
+    assert yaml.safe_load(text)["tokens"]["radius"] == {"card": "4px"}
+
+
+@pytest.mark.django_db
+def test_unreadable_theme_settings_are_not_overwritten(site_dir, owner_client):
+    settings_file = site_dir / "theme.settings.yaml"
+    settings_file.write_text("preset: default\n", encoding="utf-8")
+    form = _theme_page(owner_client).context["tokens_form"]
+    data = {name: form[name].value() for name in form.fields}
+    settings_file.write_text("- just\n- a list\n", encoding="utf-8")
+    data.update(action="tokens", token__radius__card="4px")
+    response = owner_client.post("/studio/theme/", data, follow=True)
+    assert "چیزی ذخیره نشد" in response.content.decode()
+    assert settings_file.read_text(encoding="utf-8") == "- just\n- a list\n"
+
+
+def test_yamledit_round_trip_keeps_the_file_byte_for_byte(tmp_path):
+    from wg_studio import yamledit
+
+    path = tmp_path / "config.yaml"
+    path.write_text(COMMENTED_CONFIG, encoding="utf-8")
+    handler, data = yamledit.load_for_edit(path)
+    yamledit.set_value(data["site"], "name", "Tea House")  # same value: quotes kept
+    assert yamledit.dump(handler, data) == COMMENTED_CONFIG
+    empty_handler, empty = yamledit.load_for_edit(tmp_path / "missing.yaml")
+    yamledit.section(empty, "site")["name"] = "x"
+    assert yaml.safe_load(yamledit.dump(empty_handler, empty)) == {"site": {"name": "x"}}
+    for text in ("a:\n- x\n- y   # flush list\nb:\n    c: 1\n", "k: v\n", "a:\n  b:\n      - 1\n"):
+        path.write_text(text, encoding="utf-8")
+        handler, data = yamledit.load_for_edit(path)
+        assert yamledit.dump(handler, data) == text
+    path.write_text("a: [unclosed\n", encoding="utf-8")
+    with pytest.raises(yamledit.YamlEditError):
+        yamledit.load_for_edit(path)

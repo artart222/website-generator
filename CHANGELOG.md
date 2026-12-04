@@ -371,6 +371,8 @@ All notable changes to this project are documented here. The format follows
   Re-run `python scripts/install_editable.py` in existing checkouts so the
   new entry points are registered.
 
+- Studio: site and theme settings saves keep the YAML file's comments, key order, blank lines, quotes and indentation (ruamel.yaml round-trip, new pinned dependency `ruamel.yaml==0.19.1` of wg-studio, also in `requirements.txt` and `docker/requirements.txt`). The previous file is still copied to the studio's backups folder, and a file that is not a YAML mapping is left untouched.
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

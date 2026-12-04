@@ -33,6 +33,7 @@ python-dateutil==2.9.0.post0
 python-slugify==9.2.0
 pyyaml==6.0.4
 redis==8.2.0
+ruamel-yaml==0.19.1
 six==1.17.0
 soupsieve==4.1.4
 sqlparse==0.6.1

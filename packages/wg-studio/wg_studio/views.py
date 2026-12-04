@@ -310,14 +310,20 @@ def theme_settings(request: HttpRequest) -> HttpResponse:
         initial={"preset": info.settings.get("preset", "default")},
     )
     if request.method == "POST":
+        from .yamledit import YamlEditError
+
         action = request.POST.get("action")
-        if action == "site" and site_form.is_valid():
-            theme_files.save_site_settings(site, site_form.cleaned_data)
-            messages.success(request, _("Site settings saved. Build the site to apply them."))
-            return redirect("wg_studio:theme")
-        if action == "tokens" and tokens_form.is_valid():
-            theme_files.save_theme_settings(info, tokens_form.cleaned_data["preset"], tokens_form.tokens())
-            messages.success(request, _("Theme settings saved. Build the site to apply them."))
+        try:
+            if action == "site" and site_form.is_valid():
+                theme_files.save_site_settings(site, site_form.cleaned_data)
+                messages.success(request, _("Site settings saved. Build the site to apply them."))
+                return redirect("wg_studio:theme")
+            if action == "tokens" and tokens_form.is_valid():
+                theme_files.save_theme_settings(info, tokens_form.cleaned_data["preset"], tokens_form.tokens())
+                messages.success(request, _("Theme settings saved. Build the site to apply them."))
+                return redirect("wg_studio:theme")
+        except YamlEditError:
+            messages.error(request, _("The YAML file could not be read for editing. Fix it in a text editor; nothing was saved."))
             return redirect("wg_studio:theme")
         if action == "eject":
             try:

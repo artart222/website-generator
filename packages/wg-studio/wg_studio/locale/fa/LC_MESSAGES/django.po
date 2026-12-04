@@ -484,8 +484,8 @@ msgstr "ذخیرهٔ موجودی"
 msgid "Saved. Build the site to see it on the pages."
 msgstr "ذخیره شد. برای دیدن آن در صفحه‌ها، سایت را بیلد کنید."
 
-msgid "Saving rewrites the YAML file without its comments; the previous version is kept in the studio's backups folder."
-msgstr "ذخیره فایل YAML را بدون توضیحاتش (comment) بازنویسی می‌کند؛ نسخهٔ قبلی در پوشهٔ پشتیبان استودیو نگه داشته می‌شود."
+msgid "Saving changes only these values and keeps the file's comments and formatting; the previous version is also kept in the studio's backups folder."
+msgstr "ذخیره فقط همین مقدارها را تغییر می‌دهد و توضیحات (comment) و قالب‌بندی فایل را نگه می‌دارد؛ نسخهٔ قبلی هم در پوشهٔ پشتیبان‌های استودیو نگه داشته می‌شود."
 
 msgid "Sections"
 msgstr "بخش‌ها"
@@ -576,6 +576,9 @@ msgstr "جهت متن"
 
 msgid "That theme file cannot be copied."
 msgstr "این فایل قالب را نمی‌توان کپی کرد."
+
+msgid "The YAML file could not be read for editing. Fix it in a text editor; nothing was saved."
+msgstr "فایل YAML برای ویرایش خوانده نشد. آن را با یک ویرایشگر متن درست کنید؛ چیزی ذخیره نشد."
 
 msgid "The build output, Git data, virtual environments and .env files are left out. The file contains customer details and password hashes: keep it somewhere safe."
 msgstr "خروجی بیلد، داده‌های گیت، محیط‌های مجازی و فایل‌های .env در آن نیستند. این فایل مشخصات مشتریان و هش گذرواژه‌ها را دارد: آن را جای امنی نگه دارید."

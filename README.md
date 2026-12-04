@@ -200,8 +200,8 @@ With the order runtime installed, the runtime serves the studio at
   file to a recoverable trash.
 - **Site and theme**: site name, language/direction, rial/Toman display,
   theme, preset and design tokens (`theme.settings.yaml`), and copying theme
-  files into `site-theme/` (or moving them to the trash); each YAML save
-  keeps a backup first.
+  files into `site-theme/` (or moving them to the trash); YAML saves keep
+  comments and formatting, and a backup is kept first.
 - **Build**: one button runs the normal build pipeline in a separate
   process (`python -m wg_studio.worker build`), with a live log and a
   succeeded/failed result; one run at a time.
@@ -677,7 +677,7 @@ Useful references:
 - Python 3.12+ (required by Django 6.1)
 - Django templates
 - Markdown
-- PyYAML
+- PyYAML (ruamel.yaml in the studio, to keep comments when it edits YAML)
 - Optional Tailwind CSS
 - Optional Next.js static export
 

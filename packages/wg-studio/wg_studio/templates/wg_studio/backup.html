@@ -1,0 +1,15 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Backup" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Backup" %}</h1>
+<section class="card">
+  <p>{% translate "Download one zip file with your site folder (pages, posts, images, theme settings) and the database (products, orders, accounts)." %}</p>
+  <p class="help">{% translate "The build output, Git data, virtual environments and .env files are left out. The file contains customer details and password hashes: keep it somewhere safe." %}</p>
+  <form method="post" action="{% url "wg_studio:backup_download" %}">
+    {% csrf_token %}
+    <button type="submit">{% translate "Download a backup" %}</button>
+  </form>
+  <p class="help">{% translate "How to restore it is written in RESTORE.txt inside the zip and in the studio guide." %}</p>
+</section>
+{% endblock %}

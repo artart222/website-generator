@@ -37,6 +37,9 @@ msgstr "یک بیلد یا انتشار دیگر هنوز در جریان است
 msgid "Available to sell"
 msgstr "موجودی قابل فروش"
 
+msgid "Backup"
+msgstr "پشتیبان"
+
 msgid "Build"
 msgstr "بیلد"
 
@@ -115,6 +118,12 @@ msgstr "تاریخ"
 msgid "Description"
 msgstr "توضیحات"
 
+msgid "Download a backup"
+msgstr "دانلود نسخهٔ پشتیبان"
+
+msgid "Download one zip file with your site folder (pages, posts, images, theme settings) and the database (products, orders, accounts)."
+msgstr "یک فایل zip با پوشهٔ سایت (صفحه‌ها، مطالب، تصاویر، تنظیمات قالب) و پایگاه داده (محصولات، سفارش‌ها، حساب‌ها) دانلود کنید."
+
 msgid "Draft"
 msgstr "پیش‌نویس"
 
@@ -153,6 +162,9 @@ msgstr "پنهان"
 
 msgid "History"
 msgstr "تاریخچه"
+
+msgid "How to restore it is written in RESTORE.txt inside the zip and in the studio guide."
+msgstr "روش بازگردانی در فایل RESTORE.txt داخل zip و در راهنمای استودیو نوشته شده است."
 
 msgid "IRR for rial, IRT for Toman, or another ISO code."
 msgstr "IRR برای ریال، IRT برای تومان، یا کد ISO دیگری."
@@ -432,6 +444,9 @@ msgstr "جهت متن"
 
 msgid "That theme file cannot be copied."
 msgstr "این فایل قالب را نمی‌توان کپی کرد."
+
+msgid "The build output, Git data, virtual environments and .env files are left out. The file contains customer details and password hashes: keep it somewhere safe."
+msgstr "خروجی بیلد، داده‌های گیت، محیط‌های مجازی و فایل‌های .env در آن نیستند. این فایل مشخصات مشتریان و هش گذرواژه‌ها را دارد: آن را جای امنی نگه دارید."
 
 msgid "The front matter of this file is not valid YAML. Fix it in a text editor."
 msgstr "سربرگ این فایل YAML معتبر نیست. آن را در یک ویرایشگر متن درست کنید."

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -893,3 +894,62 @@ def test_studio_target_is_added_only_for_the_run():
     assert targets_from_data({"deploy": {"targets": {"this_server": {"adapter": "x"}}}}, {"WG_STUDIO_PUBLISH_DIR": "/a"}) == {
         "this_server": {"adapter": "x"}
     }
+
+
+# -- 3.8: backup ----------------------------------------------------------------
+
+
+def _download_backup(client: Client):
+    import io
+    import zipfile
+
+    response = client.post("/studio/backup/download/")
+    assert response.status_code == 200
+    assert response["Content-Type"] == "application/zip"
+    assert "attachment" in response["Content-Disposition"]
+    return zipfile.ZipFile(io.BytesIO(b"".join(response.streaming_content)))
+
+
+@pytest.mark.django_db
+def test_backup_has_the_site_tree_and_the_database_but_no_secrets(site_dir, owner_client, tmp_path):
+    _write_post(site_dir)
+    (site_dir / "output").mkdir()
+    (site_dir / "output" / "index.html").write_text("built", encoding="utf-8")
+    (site_dir / ".env").write_text("DJANGO_SECRET_KEY=x", encoding="utf-8")
+    (site_dir / ".git").mkdir()
+    (site_dir / ".git" / "config").write_text("[core]", encoding="utf-8")
+    (site_dir / "source" / "blog" / "img.png").write_bytes(b"\x89PNG")
+    _product()
+    assert owner_client.get("/studio/backup/download/").status_code == 405
+    archive = _download_backup(owner_client)
+    names = set(archive.namelist())
+    assert {"site/config.yaml", "site/source/index.md", "site/source/blog/hello.md", "site/source/blog/img.png"} <= names
+    assert {"database.json", "manifest.json", "RESTORE.txt"} <= names
+    assert not any(n.startswith(("site/output/", "site/.git/")) or n.endswith(".env") for n in names)
+    database = json.loads(archive.read("database.json"))
+    models = {row["model"] for row in database}
+    assert {"auth.user", "runtime.product", "runtime.inventoryitem"} <= models
+    assert "contenttypes.contenttype" not in models
+    manifest = json.loads(archive.read("manifest.json"))
+    assert manifest["site_name"] == "Tea House" and manifest["site_files"] == 4
+
+
+@pytest.mark.django_db
+def test_backup_restores_into_an_empty_database(site_dir, owner_client, tmp_path):
+    from django.contrib.auth import get_user_model
+    from wg_runtime.runtime.models import Product
+
+    _product()
+    archive = _download_backup(owner_client)
+    dump = tmp_path / "database.json"
+    dump.write_bytes(archive.read("database.json"))
+    Product.objects.all().delete()
+    get_user_model().objects.all().delete()
+    call_command("loaddata", str(dump), verbosity=0)
+    assert Product.objects.get().variants.get().inventory.available_quantity == 5
+    assert is_owner(get_user_model().objects.get(username="owner"))
+
+
+@pytest.mark.django_db
+def test_backup_needs_the_owner(site_dir):
+    assert Client().post("/studio/backup/download/").status_code == 302

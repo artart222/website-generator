@@ -20,6 +20,8 @@ urlpatterns = [
     path("build/start/", run_views.build_start, name="build_start"),
     path("publish/start/", run_views.publish_start, name="publish_start"),
     path("runs/<int:pk>/", run_views.run_detail, name="run"),
+    path("backup/", views.backup_page, name="backup"),
+    path("backup/download/", views.backup_download, name="backup_download"),
 ]
 
 if shop_enabled():

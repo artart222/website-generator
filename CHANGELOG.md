@@ -230,6 +230,14 @@ All notable changes to this project are documented here. The format follows
   first start with a generated password (`studio_owner_password` secret).
   Without the override the stack is unchanged and the studio is off.
 
+- Studio backup (Phase 3.8): **Download a backup** (owner only, POST)
+  returns a zip with `site/` (the site tree without build output, `.git`,
+  virtual environments, `.env`, caches, `*.sqlite3`, keys and the studio
+  data folder), `database.json` (`dumpdata` with natural keys), a manifest
+  and `RESTORE.txt`. Restore steps (fresh database, `migrate`, `loaddata`)
+  are in `docs/en/studio.md` / `docs/fa/studio.md`; a test restores a
+  backup into an empty database.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

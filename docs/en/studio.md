@@ -190,6 +190,39 @@ the moves the order's state machine allows, each as a POST button:
 Each move is recorded in the order history and the audit log with your
 user name, exactly as when it is done from the Django admin.
 
+## Backup and restore
+
+**Backup → Download a backup** gives one zip file:
+
+- `site/`: the site folder without the build output, `.git`, virtual
+  environments, `node_modules`, caches, `.env` files, `*.sqlite3`, key
+  files, folders named `secrets` and the studio data folder.
+- `database.json`: the database (accounts, products, stock, orders, audit
+  log, studio runs) as Django `dumpdata`.
+- `manifest.json` (when and what) and `RESTORE.txt` (these steps).
+
+The zip holds customer details and password hashes; keep it like a
+password. Secrets (Django key, payment secrets, deploy tokens) are not in
+it: they live in the environment or the secrets volume.
+
+To restore on a new computer or server:
+
+```bash
+unzip my-site-backup-20261204-1200.zip -d restore
+cp -r restore/site ./my-site
+export WG_STUDIO_SITE_DIR="$PWD/my-site"
+python -m wg_studio.manage migrate          # an empty database
+python -m wg_studio.manage loaddata restore/database.json
+wg studio                                   # then build and publish
+```
+
+With the runtime (or Docker Compose) use its database and management
+command instead: `docker compose exec runtime python -m wg_runtime.container
+manage loaddata /path/in/container/database.json`. Load into an empty
+database only (fresh install, after `migrate`): loading over existing data
+can clash on unique fields. On Windows, unzip with Explorer and use
+`set`/`$env:` instead of `export`.
+
 ## Settings
 
 All settings are environment variables; secrets are never stored in files.

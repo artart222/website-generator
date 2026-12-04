@@ -228,3 +228,39 @@ def theme_settings(request: HttpRequest) -> HttpResponse:
         "wg_studio/theme.html",
         studio_context(request, site=site, info=info, site_form=site_form, tokens_form=tokens_form),
     )
+
+
+# -- 3.8 backup ---------------------------------------------------------------
+
+
+@owner_required
+def backup_page(request: HttpRequest) -> HttpResponse:
+    return render(request, "wg_studio/backup.html", studio_context(request))
+
+
+@owner_required
+@require_POST
+def backup_download(request: HttpRequest) -> HttpResponse:
+    import tempfile
+
+    from django.http import FileResponse
+
+    from . import backup
+
+    site = load_site_config()
+    if site.error:
+        messages.error(request, _("The site's config.yaml could not be read. Fix it in a text editor, then reload this page."))
+        return redirect("wg_studio:backup")
+    handle = tempfile.TemporaryFile()  # noqa: SIM115 - FileResponse closes (and so removes) it
+    manifest = backup.write_backup(site, handle)
+    handle.seek(0)
+    if nav.shop_enabled():
+        from wg_runtime.runtime.audit import log_audit_event
+
+        log_audit_event(
+            action="studio.backup", actor=request.user.get_username(), description="Backup downloaded from the studio.",
+            metadata={"site_files": manifest["site_files"]},
+        )
+    response = FileResponse(handle, as_attachment=True, filename=backup.file_name(site), content_type="application/zip")
+    response["Cache-Control"] = "no-store"
+    return response

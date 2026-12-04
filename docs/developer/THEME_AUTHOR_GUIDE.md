@@ -175,6 +175,23 @@ runs, has a visible label, announces the number of results in a live region,
 and uses `currentColor` so it follows the theme's colours; restyle it with the
 `.wg-search` classes.
 
+## Code highlighting
+
+The build writes the code colours itself (`assets/wg/highlight/highlight.css`,
+scoped to `.codehilite`) and adds the file to the `stylesheets` list, so a
+theme must keep looping over `stylesheets` in `layouts/base.html` and should
+not ship code colours of its own. Declare the default Pygments styles in
+`theme.yaml`; `markdown.highlight` in the site's `config.yaml` overrides them:
+
+```yaml
+highlight:
+  style: default       # for light backgrounds
+  dark_style: one-dark # for dark backgrounds
+```
+
+The build picks one by the luminance of the resolved `colors.bg`. Both names
+must be Pygments styles (a test checks every bundled theme).
+
 ## Assets and static files
 
 Theme `assets/` are copied into the final build output.

@@ -138,6 +138,50 @@ Arabic digits, so `كتاب ۱۴۰۳` finds `کتاب 1403`. The box's texts com
 `search.*` keys of the site's language and can be changed in
 `site.translations`.
 
+## Code highlighting
+
+Fenced code blocks in Markdown are highlighted at build time with Pygments.
+The build writes one stylesheet, `assets/wg/highlight/highlight.css`, scoped to
+`.codehilite`, and every bundled theme links it (a custom `base.html` only has
+to loop over `stylesheets`, as the bundled ones do). It works with parallel
+and incremental builds, with the Jinja engine, and in Studio builds. A site
+needs no hand-written code stylesheet.
+
+```yaml
+markdown:
+  highlight:
+    enabled: true          # false: no highlighting, no stylesheet, no link
+    style: default         # Pygments style for light backgrounds
+    dark_style: github-dark  # Pygments style for dark backgrounds
+    line_numbers: false    # true numbers every code block
+    appearance: ""         # light, dark or auto; empty = follow the theme
+```
+
+Leave `style` and `dark_style` empty to take the theme's pair. Each bundled
+theme declares one in its `theme.yaml` (`highlight:`), and anything in
+`config.yaml` wins over it:
+
+| Theme | `style` | `dark_style` |
+| --- | --- | --- |
+| `minimal-blog` | `default` | `one-dark` |
+| `midnight-zine` | `friendly` | `dracula` |
+| `editorial-ledger` | `solarized-light` | `solarized-dark` |
+| `sunlit-notes` | `gruvbox-light` | `gruvbox-dark` |
+| `docs-basic` | `default` | `github-dark` |
+
+Themes have one palette, so the build looks at the resolved `colors.bg`: a
+light background uses `style`, a dark one uses `dark_style`. With
+`appearance: auto` (or a theme whose palette follows `appearance: auto`) both
+are written, the dark one under `prefers-color-scheme: dark` and under
+`:root[data-theme="dark"]`. Set `appearance: light` or `dark` to force one.
+A style name Pygments does not know stops the build with a message that lists
+the valid names.
+
+`line_numbers: true` numbers all blocks. To number one block, write its fence
+as `{ .python linenums="1" }` instead of the bare language name. Changing the
+style, the theme or the setting rebuilds the affected pages in incremental
+builds, and turning highlighting off removes the old stylesheet.
+
 ## Parallel builds
 
 Large sites build faster when pages are converted and rendered by several

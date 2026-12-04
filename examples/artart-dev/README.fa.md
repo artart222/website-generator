@@ -33,3 +33,13 @@ http://127.0.0.1:8000/blog/project-design/ را برای نوشته باز کن�
 قالب `minimal-blog` از `wg-themes`؛ `wg-seo` و افزونهٔ فید که آن زمان وجود
 نداشتند روشن شده‌اند و `site.base_url` برابر `https://artart.dev` است. سفارشی‌سازی
 قالب (`site-theme/`) خالی بود، پس چیزی منتقل نشده است.
+
+## رنگ‌آمیزی کد
+
+`config.yaml` بخش `markdown.highlight` را صریح تعیین می‌کند (`style: default` و
+`dark_style: one-dark`). `minimal-blog` از نظر توکن‌هایش پوستهٔ تیره است، پس
+خوانندگان `one-dark` را می‌بینند؛ `default` پشتیبان است برای وقتی که پالت
+`theme.settings.yaml` روشن شود. ساخت رنگ‌ها را در
+`assets/wg/highlight/highlight.css` می‌نویسد و پوسته آن را پیوند می‌دهد، پس
+سایت به شیوه‌نامهٔ کد جداگانه نیاز ندارد. نوشتهٔ فعلی بلوک کد ندارد؛ این
+تنظیم برای روزی است که داشته باشد.

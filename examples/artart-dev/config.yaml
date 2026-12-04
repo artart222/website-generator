@@ -40,6 +40,17 @@ theme:
   settings: ./theme.settings.yaml
   site_theme_dir: ./site-theme
 
+# Code colours. The build writes assets/wg/highlight/highlight.css and the
+# theme links it; no hand-made code stylesheet is needed. minimal-blog is a
+# dark theme by its tokens, so `dark_style` is what readers see and `style`
+# is the fallback if the palette in theme.settings.yaml is made light.
+markdown:
+  highlight:
+    enabled: true
+    style: default
+    dark_style: one-dark
+    line_numbers: false
+
 build:
   output_directory: ./output
   asset_dirs:

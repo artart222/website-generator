@@ -175,6 +175,23 @@ site-theme/templates/layouts/document.html
 می‌کند و از `currentColor` استفاده می‌کند تا رنگ‌های پوسته را دنبال کند؛ با
 کلاس‌های `.wg-search` می‌توانید ظاهرش را تغییر دهید.
 
+## رنگ‌آمیزی کد
+
+ساخت خودش رنگ‌های کد را می‌نویسد (`assets/wg/highlight/highlight.css`، محدود به
+`.codehilite`) و فایل را به فهرست `stylesheets` می‌افزاید؛ پس پوسته باید در
+`layouts/base.html` همچنان روی `stylesheets` حلقه بزند و رنگ‌های کد خودش را
+نیاورد. سبک‌های پیش‌فرض Pygments را در `theme.yaml` اعلام کنید؛
+`markdown.highlight` در `config.yaml` سایت بر آن‌ها برتری دارد:
+
+```yaml
+highlight:
+  style: default       # for light backgrounds
+  dark_style: one-dark # for dark backgrounds
+```
+
+ساخت یکی را با روشنایی `colors.bg` نهایی برمی‌گزیند. هر دو نام باید سبک
+Pygments باشند (یک آزمون همهٔ پوسته‌های همراه را می‌سنجد).
+
 ## فایل‌های ایستا
 
 `assets/` پوسته در خروجی نهایی ساخت کپی می‌شود.

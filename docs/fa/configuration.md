@@ -140,6 +140,50 @@ search:
 کادر از کلیدهای `search.*` زبان سایت می‌آیند و در `site.translations` قابل
 تغییرند.
 
+## رنگ‌آمیزی کد
+
+بلوک‌های کد Markdown هنگام ساخت با Pygments رنگ‌آمیزی می‌شوند. ساخت یک
+شیوه‌نامه به نام `assets/wg/highlight/highlight.css` می‌نویسد که فقط به
+`.codehilite` محدود است و همهٔ پوسته‌های همراه آن را پیوند می‌دهند (یک
+`base.html` سفارشی فقط باید مثل پوسته‌های همراه روی `stylesheets` حلقه بزند).
+با ساخت موازی و افزایشی، موتور Jinja و ساخت‌های استودیو کار می‌کند. سایت به
+شیوه‌نامهٔ کد دست‌نویس نیاز ندارد.
+
+```yaml
+markdown:
+  highlight:
+    enabled: true          # false: no highlighting, no stylesheet, no link
+    style: default         # Pygments style for light backgrounds
+    dark_style: github-dark  # Pygments style for dark backgrounds
+    line_numbers: false    # true numbers every code block
+    appearance: ""         # light, dark or auto; empty = follow the theme
+```
+
+اگر `style` و `dark_style` را خالی بگذارید جفت پوسته به کار می‌رود. هر
+پوستهٔ همراه جفت خود را در `theme.yaml` (بخش `highlight:`) اعلام می‌کند و هر
+چه در `config.yaml` باشد بر آن برتری دارد:
+
+| پوسته | `style` | `dark_style` |
+| --- | --- | --- |
+| `minimal-blog` | `default` | `one-dark` |
+| `midnight-zine` | `friendly` | `dracula` |
+| `editorial-ledger` | `solarized-light` | `solarized-dark` |
+| `sunlit-notes` | `gruvbox-light` | `gruvbox-dark` |
+| `docs-basic` | `default` | `github-dark` |
+
+پوسته‌ها یک پالت دارند، پس ساخت `colors.bg` نهایی را می‌سنجد: پس‌زمینهٔ روشن
+از `style` و پس‌زمینهٔ تیره از `dark_style` استفاده می‌کند. با
+`appearance: auto` (یا پوسته‌ای که پالتش `appearance: auto` دارد) هر دو
+نوشته می‌شوند؛ حالت تیره زیر `prefers-color-scheme: dark` و
+`:root[data-theme="dark"]`. برای اجبار یکی، `appearance: light` یا `dark`
+بگذارید. نام سبکی که Pygments نشناسد ساخت را با پیامی که نام‌های معتبر را
+فهرست می‌کند متوقف می‌کند.
+
+`line_numbers: true` همهٔ بلوک‌ها را شماره‌گذاری می‌کند. برای شماره‌گذاری یک
+بلوک، حصار آن را به‌جای نام ساده زبان به شکل `{ .python linenums="1" }`
+بنویسید. تغییر سبک، پوسته یا تنظیم، در ساخت افزایشی صفحه‌های اثرپذیر را دوباره
+می‌سازد و خاموش کردن رنگ‌آمیزی شیوه‌نامهٔ قدیمی را پاک می‌کند.
+
 ## ساخت موازی
 
 سایت‌های بزرگ وقتی صفحه‌ها هم‌زمان با چند کارگر تبدیل و رندر شوند سریع‌تر

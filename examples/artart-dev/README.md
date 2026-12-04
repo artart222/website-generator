@@ -35,3 +35,13 @@ current `version: 2` schema, Django templates (the default) and the
 `minimal-blog` theme from `wg-themes`; `wg-seo` and the feed plugin, which
 did not exist then, are turned on, and `site.base_url` is `https://artart.dev`.
 The original theme tweaks (`site-theme/`) were empty, so nothing is ported.
+
+## Code highlighting
+
+`config.yaml` sets `markdown.highlight` explicitly (`style: default`,
+`dark_style: one-dark`). `minimal-blog` is a dark theme by its tokens, so
+readers see `one-dark`; `default` is the fallback if the palette in
+`theme.settings.yaml` is made light. The build writes the colours to
+`assets/wg/highlight/highlight.css` and the theme links them, so the site
+needs no code stylesheet of its own. The current post has no code block; the
+setting is there for the day it does.

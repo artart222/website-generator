@@ -56,6 +56,38 @@ top-level `plugins:` key still works but prints a deprecation warning.
 `wg-core[jinja]`). A theme declares the engine it was written for in its
 `theme.yaml`; a mismatch stops the build with a clear error.
 
+## External content (CMS)
+
+A collection can come from a headless CMS or any JSON API instead of a
+folder. Give it a `source` instead of a `path`:
+
+```yaml
+content:
+  collections:
+    news:
+      source:
+        type: json
+        url: https://cms.example.com/api/posts   # or path: ./cms/posts.json
+        items: data.posts                         # where the list is in the JSON
+        fields: {id: uuid, title: headline, body: content, date: published}
+        format: markdown                          # or html
+        headers_env: {Authorization: CMS_AUTH}    # header -> environment variable
+      route: {prefix: news}
+      layout: document
+```
+
+Each entry becomes a page like a Markdown file: `fields` maps front-matter
+keys (`id`, `title`, `body`, `slug`, `date`, `summary`, `tags`, `author`,
+`draft` ...) to entry keys, dotted paths such as `author.name` work, and
+`extra_fields: true` copies the other keys as well. `format: html` inserts
+the body as is, so use it only with a CMS you trust. Tokens never go in
+`config.yaml`: `headers_env` names environment variables (here
+`CMS_AUTH="Bearer ..."`). A source that cannot be read stops the build;
+`on_error: warn` builds the site without that collection instead. These
+collections are edited in the CMS, so the studio does not list them; rebuild
+(for example from a CMS webhook that runs `wg build`) to publish changes.
+Extensions can add other source types (see the extension author guide).
+
 ## Search
 
 Every site gets a search box in the header. The build writes

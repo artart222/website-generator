@@ -18,6 +18,8 @@ registration API.
 
 - Client-side search, on by default (`search.enabled`, `search.text_chars`): the build writes `search-index.json` and `assets/wg/search/search.js`/`search.css`, and every bundled theme shows the island (`{{ search_box|safe }}` in the header). No dependencies, no server; addresses follow `base_path`. Matching folds Persian/Arabic letter forms, diacritics, ZWNJ and Persian/Arabic digits (the same rules in Python and JavaScript, checked against each other). The box is labelled, announces results in a live region, is hidden without JavaScript and is translated (fa/en `search.*` keys). Pages leave the index with `search: false` or `noindex: true`.
 
+- External content sources: a collection with `source:` instead of `path:` is filled through a content source (`wg_contracts.ports.ContentSourcePort`). Core ships `json`, which reads a file or an HTTP(S) URL, finds the list (`items`), maps fields to front matter (`fields`, dotted paths, `extra_fields`), converts Markdown or inserts trusted HTML (`format`), sends tokens only from environment variables (`headers_env`) and fails the build with a clear message (or skips the collection with `on_error: warn`). The documents become ordinary pages (hooks, models, routes, search). Extensions add source types with `register_content_sources(registry)`.
+
 ## [0.9.0] - 2026-12-04
 
 Gap fixes after the Phase 4b audit: a CI build benchmark, an `/admin/`

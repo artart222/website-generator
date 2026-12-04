@@ -41,6 +41,7 @@ The extension instance should implement optional registration methods such as:
 - `register_runtime_adapters(registry)`
 - `register_build_hooks(registry)`
 - `register_cli_commands(registry)`
+- `register_content_sources(registry)`
 
 Example:
 
@@ -66,6 +67,29 @@ Use the provided registries to extend core behavior.
 - `registry.register(name, value, metadata=...)` for named definitions
 - `registry.register_many(...)` when providing multiple model definitions or adapters
 - `BuildHookRegistry.register(hook_name, func)` to run lifecycle hooks
+
+## Content sources
+
+A content source fills a collection from somewhere other than the site folder
+(a headless CMS, a database, another repository). Register a factory under a
+name; a collection uses it with `source: {type: <name>, ...}`:
+
+```python
+class NotesSource:
+    def documents(self, settings):
+        return [{"id": "1", "body": "# Hi", "metadata": {"title": "Hi"}}]
+
+
+class MyExtension(BaseExtension):
+    def register_content_sources(self, registry):
+        registry.register("notes", NotesSource)
+```
+
+`documents(settings)` receives the collection's `source` mapping and returns
+one dict per document: `id` (required, unique), `body`, `format` (`markdown`
+or `html`) and `metadata` (front matter). The protocol is
+`wg_contracts.ports.ContentSourcePort`; raise
+`core.content_sources.ContentSourceError` for a readable build error.
 
 ## Template and asset discovery
 

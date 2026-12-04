@@ -19,6 +19,7 @@ from processor.factory import _PROCESSOR_MAP, create_content_processor
 from wg_contracts.hooks import LifecycleEvent
 
 from .build_context import BuildContext
+from .content_sources import load_documents
 from .page import Page
 
 supported_extensions = list(_PROCESSOR_MAP.keys())
@@ -124,8 +125,15 @@ class ContentDiscoverer:
                 continue
             path_value = cfg.get("path")
             collection_type = str(cfg.get("type", "")).strip()
-            if not path_value and collection_type != "runtime_catalog":
+            has_source = isinstance(cfg.get("source"), dict)
+            if (
+                not path_value
+                and collection_type != "runtime_catalog"
+                and not has_source
+            ):
                 continue
+            if has_source:
+                path_value = None
             collection_path = Path(path_value) if path_value else None
             collection_items.append((name, cfg, collection_path))
 
@@ -140,6 +148,9 @@ class ContentDiscoverer:
             collection_type = str(cfg.get("type", "")).strip()
             if collection_type == "runtime_catalog":
                 self.external_loader.load_collection(name, cfg, collection_path)
+                continue
+            if isinstance(cfg.get("source"), dict):
+                self._discover_source_collection(name, cfg, processors)
                 continue
 
             if collection_path is None or not collection_path.exists():
@@ -187,6 +198,48 @@ class ContentDiscoverer:
 
                 ctx.emit("after_document_loaded", page=page)
                 ctx.emit("after_page_parsed", page=page)
+
+    def _discover_source_collection(
+        self, name: str, cfg: dict, processors: dict[str, ContentProcessor]
+    ) -> None:
+        """Pages for a collection read through a content source (``source:``)."""
+        ctx = self.ctx
+        registry = getattr(ctx.extension_manager, "content_source_registry", None)
+        project_root = getattr(ctx.config, "project_root", None)
+        documents = load_documents(name, cfg["source"], registry, project_root)
+        self.logger.info(
+            "Collection '%s': %d documents from the %s source.",
+            name,
+            len(documents),
+            cfg["source"].get("type"),
+        )
+        for document in documents:
+            # A name for messages and default titles; there is no such file.
+            page = Page(Path(f"{name}:{document['id']}.md"), ctx.config, ctx.fs_manager)
+            page.collection = name
+            page.collection_config = cfg
+            page.set_route_prefix(cfg.get("route", {}).get("prefix", ""))
+            ctx.emit("before_page_parsed", page=page)
+            body = document["body"]
+            if document["format"] == "html":
+                html = body
+            else:
+                processor = processors.get("md")
+                if processor is None:
+                    processor = processors["md"] = create_content_processor("md")
+                html = processor.process(body)
+                front_matter = processor.get_metadata()
+                if isinstance(front_matter, dict) and front_matter:
+                    document["metadata"] = {**front_matter, **document["metadata"]}
+            page.load(None, (body, html, document["metadata"]))
+            page.metadata.setdefault("source_id", document["id"])
+            apply_collection_defaults(page, cfg)
+            if page.draft:
+                self.logger.info("Skipping draft document: %s", page.source_filepath)
+                continue
+            ctx.site.add_page(page)
+            ctx.emit("after_document_loaded", page=page)
+            ctx.emit("after_page_parsed", page=page)
 
     def _parse_in_parallel(
         self, paths: list[Path]

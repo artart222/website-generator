@@ -56,6 +56,40 @@ extensions:
 `wg-core[jinja]`). هر قالب در `theme.yaml` موتوری را که برایش نوشته شده
 اعلام می‌کند؛ اگر هم‌خوان نباشد، بیلد با خطای روشن متوقف می‌شود.
 
+## محتوای بیرونی (CMS)
+
+یک مجموعه می‌تواند به جای یک پوشه از یک CMS بی‌سر یا هر API از نوع JSON
+بیاید. به جای `path` به آن `source` بدهید:
+
+```yaml
+content:
+  collections:
+    news:
+      source:
+        type: json
+        url: https://cms.example.com/api/posts   # or path: ./cms/posts.json
+        items: data.posts                         # where the list is in the JSON
+        fields: {id: uuid, title: headline, body: content, date: published}
+        format: markdown                          # or html
+        headers_env: {Authorization: CMS_AUTH}    # header -> environment variable
+      route: {prefix: news}
+      layout: document
+```
+
+هر مدخل مانند یک فایل Markdown به یک صفحه تبدیل می‌شود: `fields` کلیدهای
+front matter (`id`، `title`، `body`، `slug`، `date`، `summary`، `tags`،
+`author`، `draft` و ...) را به کلیدهای مدخل نگاشت می‌کند، مسیرهای نقطه‌دار
+مثل `author.name` هم کار می‌کنند و `extra_fields: true` بقیهٔ کلیدها را هم
+کپی می‌کند. `format: html` متن را همان‌طور که هست می‌گذارد، پس فقط با CMSی
+که به آن اعتماد دارید از آن استفاده کنید. توکن‌ها هرگز در `config.yaml`
+نمی‌آیند: `headers_env` نام متغیرهای محیطی را می‌دهد (این‌جا
+`CMS_AUTH="Bearer ..."`). منبعی که خوانده نشود ساخت را متوقف می‌کند؛ با
+`on_error: warn` سایت بدون آن مجموعه ساخته می‌شود. این مجموعه‌ها در CMS
+ویرایش می‌شوند، پس استودیو آن‌ها را فهرست نمی‌کند؛ برای انتشار تغییرها
+دوباره بسازید (مثلاً با یک webhook از CMS که `wg build` را اجرا می‌کند).
+افزونه‌ها می‌توانند نوع‌های دیگری از منبع اضافه کنند (راهنمای نویسندگان
+افزونه را ببینید).
+
 ## جست‌وجو
 
 هر سایت یک کادر جست‌وجو در سرصفحه دارد. ساخت، فایل `search-index.json`

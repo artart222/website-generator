@@ -37,3 +37,7 @@ class BaseExtension:
 
     def register_template_engines(self, registry) -> None:
         return None
+
+    def register_content_sources(self, registry) -> None:
+        """``registry.register("name", factory)``; see ``ContentSourcePort``."""
+        return

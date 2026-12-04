@@ -22,7 +22,9 @@ class DefinitionRegistry:
     def __init__(self) -> None:
         self._items: dict[str, dict[str, Any]] = {}
 
-    def register(self, name: str, value: Any, *, metadata: dict[str, Any] | None = None) -> None:
+    def register(
+        self, name: str, value: Any, *, metadata: dict[str, Any] | None = None
+    ) -> None:
         self._items[str(name)] = {
             "value": value,
             "metadata": deepcopy(metadata or {}),
@@ -86,6 +88,8 @@ class ExtensionAPI:
         # template engines (name -> class / factory).
         self.plugins = DefinitionRegistry()
         self.template_engines = DefinitionRegistry()
+        # Content sources for collections with ``source:`` (name -> factory).
+        self.content_sources = DefinitionRegistry()
 
 
 class ExtensionLoadError(RuntimeError):
@@ -128,7 +132,9 @@ class LoadedExtension:
                 self.asset_dirs.append(assets_dir.resolve())
             islands_dir = self.root_dir / "islands"
             if islands_dir.is_dir():
-                self.island_scripts = sorted(p.resolve() for p in islands_dir.glob("*.js"))
+                self.island_scripts = sorted(
+                    p.resolve() for p in islands_dir.glob("*.js")
+                )
 
 
 class ExtensionManager:
@@ -172,6 +178,10 @@ class ExtensionManager:
     def template_engine_registry(self) -> DefinitionRegistry:
         return self.api.template_engines
 
+    @property
+    def content_source_registry(self) -> DefinitionRegistry:
+        return self.api.content_sources
+
     def detect_and_load_extensions(self) -> list[LoadedExtension]:
         self.api.models.register_many(DEFAULT_MODELS, source="core")
 
@@ -192,7 +202,9 @@ class ExtensionManager:
             except ModuleNotFoundError:
                 hint = OPTIONAL_EXTENSION_HINTS.get(str(extension_name))
                 if hint is None:
-                    self.logger.exception("Failed to load extension '%s'", extension_name)
+                    self.logger.exception(
+                        "Failed to load extension '%s'", extension_name
+                    )
                 else:
                     self.logger.error(
                         "Extension '%s' is enabled in config.yaml but not installed. %s",
@@ -248,8 +260,13 @@ class ExtensionManager:
     def get_context(self) -> dict[str, Any]:
         return {
             "extensions": {
-                "enabled": [loaded_extension.name for loaded_extension in self.loaded_extensions],
-                "manifests": [deepcopy(loaded_extension.manifest) for loaded_extension in self.loaded_extensions],
+                "enabled": [
+                    loaded_extension.name for loaded_extension in self.loaded_extensions
+                ],
+                "manifests": [
+                    deepcopy(loaded_extension.manifest)
+                    for loaded_extension in self.loaded_extensions
+                ],
             }
         }
 
@@ -332,7 +349,9 @@ class ExtensionManager:
                 if not manifest_path.exists():
                     continue
 
-                manifest = yaml.safe_load(self.fs_manager.read_file(manifest_path)) or {}
+                manifest = (
+                    yaml.safe_load(self.fs_manager.read_file(manifest_path)) or {}
+                )
                 if not isinstance(manifest, dict):
                     raise ExtensionLoadError(
                         f"Extension manifest must be a mapping: {manifest_path}"
@@ -352,7 +371,9 @@ class ExtensionManager:
         attr_name = attr_name or "get_extension"
         module = importlib.import_module(module_name)
         obj = getattr(module, attr_name)
-        module_root = Path(module.__file__).resolve().parent if module.__file__ else None
+        module_root = (
+            Path(module.__file__).resolve().parent if module.__file__ else None
+        )
 
         if inspect.isclass(obj):
             return obj(), module_root
@@ -369,6 +390,7 @@ class ExtensionManager:
             "register_cli_commands": self.api.commands,
             "register_plugins": self.api.plugins,
             "register_template_engines": self.api.template_engines,
+            "register_content_sources": self.api.content_sources,
         }
 
         for method_name, registry in method_map.items():

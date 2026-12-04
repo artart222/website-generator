@@ -73,6 +73,31 @@ class CatalogSourcePort(Protocol):
 
 
 @runtime_checkable
+class ContentSourcePort(Protocol):
+    """Supplies the documents of one collection from outside the site folder.
+
+    A collection with a ``source:`` mapping (instead of a ``path``) is filled
+    by the content source registered under ``source.type``. ``documents``
+    gets that mapping and returns one dict per document:
+
+    ``id``
+        Stable identifier, used for ordering and messages (required).
+    ``body``
+        The document text (Markdown by default).
+    ``format``
+        ``markdown`` (default) or ``html`` (inserted as is).
+    ``metadata``
+        Front matter: ``title``, ``slug``, ``date``, ``tags``, ``draft`` ...
+
+    Sources are registered with ``register_content_sources(registry)`` on an
+    extension, ``registry.register("name", factory)``, where ``factory()``
+    returns an object with this method.
+    """
+
+    def documents(self, settings: dict[str, Any]) -> list[dict[str, Any]]: ...
+
+
+@runtime_checkable
 class ClockPort(Protocol):
     """Supplies the current time/date (injectable for deterministic tests)."""
 

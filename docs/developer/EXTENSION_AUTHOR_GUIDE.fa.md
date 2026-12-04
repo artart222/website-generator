@@ -41,6 +41,7 @@ python:
 - `register_runtime_adapters(registry)`
 - `register_build_hooks(registry)`
 - `register_cli_commands(registry)`
+- `register_content_sources(registry)`
 
 نمونه:
 
@@ -66,6 +67,29 @@ def get_extension():
 - `registry.register(name, value, metadata=...)` برای تعریف‌های نام‌دار
 - `registry.register_many(...)` وقتی چند تعریف مدل یا آداپتور فراهم می‌کنید
 - `BuildHookRegistry.register(hook_name, func)` برای اجرای hookهای چرخهٔ عمر
+
+## منبع‌های محتوا
+
+منبع محتوا یک مجموعه را از جایی جز پوشهٔ سایت پر می‌کند (یک CMS بی‌سر،
+پایگاه داده، مخزن دیگر). یک factory را با یک نام ثبت کنید؛ مجموعه با
+`source: {type: <name>, ...}` از آن استفاده می‌کند:
+
+```python
+class NotesSource:
+    def documents(self, settings):
+        return [{"id": "1", "body": "# Hi", "metadata": {"title": "Hi"}}]
+
+
+class MyExtension(BaseExtension):
+    def register_content_sources(self, registry):
+        registry.register("notes", NotesSource)
+```
+
+`documents(settings)` نگاشت `source` مجموعه را می‌گیرد و برای هر سند یک
+dict برمی‌گرداند: `id` (اجباری و یکتا)، `body`، `format` (`markdown` یا
+`html`) و `metadata` (front matter). پروتکل آن
+`wg_contracts.ports.ContentSourcePort` است؛ برای خطای خوانا در ساخت،
+`core.content_sources.ContentSourceError` را raise کنید.
 
 ## کشف قالب‌ها و فایل‌های ایستا
 

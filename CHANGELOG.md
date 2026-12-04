@@ -426,6 +426,8 @@ All notable changes to this project are documented here. The format follows
 
 - Studio backups now also work in the standalone studio (without the admin app); the database dump only skips apps that are installed.
 
+- CI: `scripts/install_editable.py` and the Code Quality workflow install wg-commerce before wg-runtime, which depends on it; the editable installs failed on a fresh machine ("No matching distribution found for wg-commerce==0.3.0"). A test now checks that both follow the dependency order.
+
 ## [0.3.0] - 2026-12-03
 
 Phase 0 of the roadmap: security and stability fixes for the commerce

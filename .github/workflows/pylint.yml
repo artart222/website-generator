@@ -20,8 +20,9 @@ jobs:
           python -m pip install -e ./packages/wg-contracts
           python -m pip install -e ./packages/wg-themes
           python -m pip install -e ./packages/wg-core
-          python -m pip install -e ./packages/wg-runtime
+          # wg-runtime depends on wg-commerce: install it first.
           python -m pip install -e ./packages/wg-commerce
+          python -m pip install -e ./packages/wg-runtime
           python -m pip install -e ./packages/wg-studio
           python -m pip install -e .[dev]
       - name: Run pylint

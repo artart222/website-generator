@@ -8,12 +8,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Dependency order: a package comes after the workspace packages it needs
+# (wg-runtime needs wg-commerce), since they are not on the package index.
 PACKAGES = [
     ROOT / "packages" / "wg-contracts",
     ROOT / "packages" / "wg-themes",
     ROOT / "packages" / "wg-core",
-    ROOT / "packages" / "wg-runtime",
     ROOT / "packages" / "wg-commerce",
+    ROOT / "packages" / "wg-runtime",
     ROOT / "packages" / "wg-studio",
 ]
 

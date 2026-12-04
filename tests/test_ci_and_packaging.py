@@ -253,3 +253,29 @@ def test_cli_explains_missing_optional_packages(monkeypatch, capsys):
     assert cli.optional_package_missing("wg_runtime") is not None
     assert cli.main(["runtime", "django"]) == 2
     assert 'pip install "website-generator[runtime]"' in capsys.readouterr().err
+
+
+def _workspace_deps(package_dir: Path) -> set[str]:
+    data = tomllib.loads((package_dir / "pyproject.toml").read_text(encoding="utf-8"))
+    names = {dep.split("==")[0].strip().lower() for dep in data["project"].get("dependencies", [])}
+    return {name for name in names if name.startswith("wg-")}
+
+
+def test_editable_installs_follow_the_dependency_order():
+    """Workspace packages are not on the index: each one must be installed after what it needs."""
+    import re
+
+    spec = importlib.util.spec_from_file_location("install_editable", REPO_ROOT / "scripts" / "install_editable.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    installed: set[str] = set()
+    for package_dir in module.PACKAGES:
+        assert _workspace_deps(package_dir) <= installed, package_dir.name
+        installed.add(package_dir.name)
+    pylint = (REPO_ROOT / ".github" / "workflows" / "pylint.yml").read_text(encoding="utf-8")
+    order = re.findall(r"pip install -e \./packages/(wg-[a-z-]+)", pylint)
+    seen: set[str] = set()
+    for name in order:
+        assert _workspace_deps(REPO_ROOT / "packages" / name) <= seen, f"pylint.yml installs {name} too early"
+        seen.add(name)
+    assert seen == installed

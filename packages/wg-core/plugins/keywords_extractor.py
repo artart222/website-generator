@@ -13,7 +13,12 @@ KEYWORD_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6", "b", "strong", "i", "em")
 
 
 def extract_keywords(html: str) -> list[str]:
-    """Return the unique texts of heading/emphasis tags, in tag-priority order."""
+    """Return the unique texts of heading/emphasis tags, in tag-priority order.
+
+    The order is the weighting: ``h1`` text comes before ``h2`` text and so on
+    down to ``em``. Frequency or position weighting is deliberately not done;
+    authors who want exact keywords set ``keywords`` in the front matter.
+    """
     if BeautifulSoup is None or not html:
         return []
     soup = BeautifulSoup(html, "html.parser")
@@ -43,7 +48,6 @@ class PageKeyWordExtractor(BasePlugin):
         self._warned_missing_bs4 = False
 
     def after_page_parsed(self, **kwargs):
-        # TODO: Maybe in future do weighted extraction.
         if BeautifulSoup is None:
             if not self._warned_missing_bs4:
                 self.logger.warning(

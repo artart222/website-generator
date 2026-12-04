@@ -394,8 +394,10 @@ Built-in plugins of note:
 4. `SitemapPlugin`
    Generates sitemap output
 
-5. `BlogIndexerPlugin`
-   Deprecated compatibility plugin kept for older blog-index workflows
+5. `FrontendCustomizer`
+   Small example plugin: adds `body_class` / `container_class` to the
+   template context and injects extra CSS/JS from `theme.customizer`
+   (or `frontend.customizer`) in `config.yaml`
 
 ## Collection Index Pages
 
@@ -609,8 +611,7 @@ There are still several compatibility paths in the repo:
 
 1. `frontend.*` config aliases are synthesized from v1 config
 2. `templates/<theme>/` still acts as a fallback template source
-3. `BlogIndexerPlugin` is still present but deprecated
-4. `main.py` and `dev.py` still exist as older entry points
+3. `main.py` and `dev.py` still exist as older entry points
 
 These are useful during migration, but new development should center on:
 

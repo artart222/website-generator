@@ -444,6 +444,8 @@ All notable changes to this project are documented here. The format follows
 
 - The demo site now uses card-to-card by default (`config.yaml` and the sample products). The bundled Shaparak-like gateway stays in the config as a development-only provider; the card details are placeholders (`0000-0000-0000-0000`).
 
+- Leftovers cleaned up (item 1.11): the deprecated `BlogIndexerPlugin` is removed (use `CollectionIndexerPlugin`; nothing in the repository still used it). `FrontendCustomizer` stays as the documented, tested example of the context and CSS/JS injection hooks. The open TODOs in `styles/styles.css` and the keyword extractor are resolved (the tag-priority order is the keyword weighting).
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

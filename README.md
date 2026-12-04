@@ -17,6 +17,9 @@ prices built in, and a checkout that can run on a separate origin.
 This repository's sample content and themes are the same pieces used to build
 the demo site below.
 
+**Live example:** [artart.dev](https://artart.dev), my portfolio and blog, is
+built with Website Generator.
+
 ![Demo](Demo-Screenshot.png)
 
 ## What you get

@@ -7,12 +7,16 @@
   <title>{% block title %}{% translate "Studio" %}{% endblock %} · {% translate "Studio" %}</title>
   <style>
     :root { --bg: #f6f7f9; --surface: #fff; --text: #1d2330; --muted: #5a6475; --accent: #0f6d63;
-            --accent-text: #fff; --border: #d9dee7; --danger: #9b1c1c; --ok: #126b2e; --warn: #8a5a00; }
+            --accent-text: #fff; --border: #d9dee7; --danger: #9b1c1c; --ok: #126b2e; --warn: #8a5a00;
+            --focus: #1d4ed8; --notice-bg: #e8f3ef; --error-bg: #fbe9e9; }
     * { box-sizing: border-box; }
     body { margin: 0; font: 16px/1.6 system-ui, "Vazirmatn", Tahoma, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
     a { color: var(--accent); }
     .skip { position: absolute; inset-inline-start: -999px; }
-    .skip:focus { inset-inline-start: 1rem; top: 1rem; background: var(--surface); padding: .5rem; }
+    .skip:focus { inset-inline-start: 1rem; top: 1rem; background: var(--surface); padding: .5rem; z-index: 10; }
+    main:focus { outline: none; }
+    footer.foot { max-width: 72rem; margin: 2rem auto 1rem; padding: 0 1.25rem; color: var(--muted); font-size: .9rem; }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
     header.bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
                  padding: .75rem 1.25rem; background: var(--surface); border-block-end: 1px solid var(--border); }
     header.bar strong { font-size: 1.1rem; }
@@ -33,10 +37,10 @@
                       background: var(--accent); color: var(--accent-text); font: inherit; cursor: pointer; text-decoration: none; }
     button.secondary, .button.secondary { background: transparent; color: var(--accent); }
     button.danger { background: var(--danger); border-color: var(--danger); }
-    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .messages { list-style: none; padding: 0; }
-    .messages li { padding: .6rem .8rem; border-radius: 8px; margin-block-end: .5rem; background: #e8f3ef; }
-    .messages li.error { background: #fbe9e9; color: var(--danger); }
+    .messages li { padding: .6rem .8rem; border-radius: 8px; margin-block-end: .5rem; background: var(--notice-bg); }
+    .messages li.error { background: var(--error-bg); color: var(--danger); }
     .badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .85rem; border: 1px solid var(--border); }
     .badge.ok { color: var(--ok); border-color: var(--ok); } .badge.fail { color: var(--danger); border-color: var(--danger); }
     .badge.run { color: var(--warn); border-color: var(--warn); }
@@ -82,11 +86,12 @@
   </header>
   <main id="main" tabindex="-1">
     {% if messages %}
-    <ul class="messages" role="status">
+    <ul class="messages" role="status" aria-live="polite">
       {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
     </ul>
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  <footer class="foot"><p>{% translate "Studio" %}{% if site.name %} · {{ site.name }}{% endif %}</p></footer>
 </body>
 </html>

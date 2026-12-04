@@ -9,6 +9,7 @@ from processor.base_processor import ContentProcessor
 from utils.fs_manager import FileSystemManager
 
 from .config import Config
+from .headings import outline_body_headings
 from .l10n import make_slug, slug_style_from_config
 from .presentation import DEFAULT_SHARE_IMAGE, safe_image_url
 from .routing import build_output_path, to_abs_url, to_root_relative_url
@@ -113,6 +114,8 @@ class Page:
         )
 
         self.title = str(self._first_value("title", default_title))
+        if isinstance(self.processed_content, str) and self.processed_content:
+            self.processed_content = outline_body_headings(self.processed_content, self.title)
         self.summary = str(self._first_value("summary", ""))
         self.description = str(
             self._first_value("description", self._first_value("summary", ""))

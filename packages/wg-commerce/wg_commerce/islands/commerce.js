@@ -141,8 +141,14 @@ function renderCart(element) {
     remove.type = 'button';
     remove.className = 'wg-commerce-cart__remove';
     remove.textContent = t('cart_remove', 'Remove');
+    // Name the product for screen readers: every row has a "Remove" button.
+    remove.setAttribute('aria-label', t('cart_remove', 'Remove') + ': ' + item.title);
     remove.addEventListener('click', function () {
       setCartQuantity(item.sku, 0);
+      // The row is gone: keep keyboard focus in the cart instead of losing it.
+      if (typeof list.focus === 'function') {
+        list.focus();
+      }
     });
     row.appendChild(name);
     row.appendChild(quantity);
@@ -267,8 +273,10 @@ function mountProductGallery() {
         }
         gallery.querySelectorAll('[data-product-thumb]').forEach(function (item) {
           item.classList.remove('is-active');
+          item.setAttribute('aria-pressed', 'false');
         });
         thumb.classList.add('is-active');
+        thumb.setAttribute('aria-pressed', 'true');
       });
     });
     gallery.dataset.galleryMounted = 'true';

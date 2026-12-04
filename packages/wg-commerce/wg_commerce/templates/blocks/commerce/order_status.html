@@ -3,14 +3,15 @@
   <h2>{{ block.content.title|default:status_title }}</h2>
   <p>{{ block.content.text|default:status_text }}</p>
   <form class="wg-commerce-order-status__form" data-order-status-form>
+    <label class="wg-commerce-order-status__label" for="wg-order-status-input">{% t "commerce.order_number" %}</label>
     <input
+      id="wg-order-status-input"
       class="wg-commerce-order-status__input"
       type="text"
       name="order_id"
       dir="ltr"
-      placeholder="{% t "commerce.order_number" %}"
-      aria-label="{% t "commerce.order_number" %}"
       autocomplete="off"
+      required
       data-order-status-input
     >
     <button type="submit" class="button">{% t "commerce.check_status" %}</button>

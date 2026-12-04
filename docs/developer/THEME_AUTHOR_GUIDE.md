@@ -171,3 +171,34 @@ Use relative URLs in templates and include assets using the `static` or `asset` 
 - Run `wg build`
 - Confirm rendered pages use the expected theme templates
 - Confirm `site-theme/` overrides are applied when present
+
+## Accessibility
+
+Every bundled theme and the studio follow these rules, and a new theme
+should too:
+
+- `<html lang="{{ site_language }}" dir="{{ site_direction }}">`, so Persian
+  pages are `lang="fa" dir="rtl"`; use CSS logical properties
+  (`margin-inline-start`, not `margin-left`).
+- The first link in `<body>` is a skip link to `<main id="main-content">`;
+  the page has a `<header>`, one `<main>` and a `<footer>`, and every
+  `<nav>` has an `aria-label`. The current navigation link has
+  `aria-current="page"`.
+- The layout prints the page title as the only `<h1>`. The build drops a
+  Markdown `# Title` that repeats it and moves the other body headings one
+  level down, so the body starts at `<h2>`.
+- Images have `alt` (empty for decoration), form controls have a `<label>`,
+  links and buttons have text or an `aria-label`, and no `tabindex` is
+  above `0`.
+- Text, muted text and links reach 4.5:1 contrast on the background and
+  surface colours; focus outlines are visible (`:focus-visible`) and reach
+  3:1; motion stops under `prefers-reduced-motion`.
+
+Check a built site automatically (it exits with 1 and lists the problems):
+
+```bash
+python scripts/check_accessibility.py output/
+```
+
+The script does not replace trying the pages with a keyboard and a screen
+reader.

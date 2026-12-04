@@ -26,6 +26,7 @@
           <button
             type="button"
             class="product-gallery__thumb{% if forloop.first %} is-active{% endif %}"
+            aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
             data-product-thumb
             data-image-src="{% relative_url image %}"
             data-image-alt="{% t "commerce.image_view" title=page_title number=forloop.counter %}"

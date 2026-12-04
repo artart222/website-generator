@@ -287,6 +287,8 @@ All notable changes to this project are documented here. The format follows
 
 - Studio sign-in limit: failed sign-ins are counted per account and per IP address in the database (5 and 20 within 15 minutes by default, then a 15-minute lockout that also refuses the right password, HTTP 429, fa/en message). Configurable with `WG_STUDIO_LOGIN_MAX_FAILURES`, `WG_STUDIO_LOGIN_IP_MAX_FAILURES`, `WG_STUDIO_LOGIN_WINDOW` and `WG_STUDIO_LOGIN_LOCKOUT` (`0` turns a limit off); behind a proxy the client address comes from `X-Forwarded-For` with `WG_NUM_PROXIES`. Failures, lockouts and refused attempts are logged and written to the shop's audit log; `studio_unlock` lifts a lockout.
 
+- Build benchmark in CI (item 0.5): a 1,000-post site from the `blog` starter, with its default plugins (SEO, indexes, keywords, sitemap, tags/categories, feeds), must build in under 20 seconds on every runner. It takes about 1 second on a laptop; the 400-post keyword-extractor guard stays.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

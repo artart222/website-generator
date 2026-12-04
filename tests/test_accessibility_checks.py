@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from django.contrib.auth import get_user_model
 from django.test import Client
 
 from tests.site_factory import REPO_ROOT, THEMES_ROOT
@@ -203,6 +204,8 @@ def _studio_pages(product, variant, order, coupon) -> list[str]:
         "/studio/coupons/",
         "/studio/coupons/new/",
         f"/studio/coupons/{coupon.pk}/",
+        "/studio/users/",
+        "/studio/activity/",
         "/studio/orders/",
         f"/studio/orders/{order.order_id}/",
     ]
@@ -225,6 +228,14 @@ def test_every_studio_page_passes_the_accessibility_checks(site_dir, manual_orde
         patch.setenv("WG_STUDIO_SETUP_CODE", "code")
         patch.setattr("wg_studio.setup.owner_exists", lambda: False)
         anonymous.append(client.get("/studio/setup/"))
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from wg_studio.models import StudioInvite
+    from wg_studio.users_views import _hash
+
+    StudioInvite.objects.create(token_hash=_hash("tok"), role="editor", expires_at=timezone.now() + timedelta(days=1))
+    anonymous.append(client.get("/studio/invite/tok/"))
     assert client.login(username="owner", password=PASSWORD)
     product = Product.objects.get(slug="desk-lamp")
     variant = product.variants.first()
@@ -233,6 +244,16 @@ def test_every_studio_page_passes_the_accessibility_checks(site_dir, manual_orde
     direction = "rtl" if language == "fa" else "ltr"
     pages = [(r.request["PATH_INFO"], r) for r in anonymous]
     pages += [(url, client.get(url)) for url in _studio_pages(product, variant, manual_order, coupon)]
+    from wg_studio.auth import set_role
+
+    editor = get_user_model().objects.create_user(username="ed", password=PASSWORD)
+    set_role(editor, "editor")
+    editor_client = Client()
+    editor_client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+    assert editor_client.login(username="ed", password=PASSWORD)
+    forbidden = editor_client.get("/studio/users/")
+    assert forbidden.status_code == 403
+    problems += a11y.check_html(forbidden.content.decode(), "/studio/users/ (editor)")
     for url, response in pages:
         assert response.status_code == 200, url
         html = response.content.decode()

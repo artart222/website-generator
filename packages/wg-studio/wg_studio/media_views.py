@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 from wg_contracts.l10n import localize_digits
 
 from . import content, media
-from .auth import owner_required
+from .auth import content_required
 from .forms import ImageUploadForm
 from .money import panel_locale
 from .sitefiles import SiteInfo, load_site_config
@@ -60,7 +60,7 @@ def is_product(collection: content.Collection, meta: dict[str, Any]) -> bool:
     return model in PRODUCT_MODELS or (not model and collection.type in {"shop", "product"})
 
 
-@owner_required
+@content_required
 def media_list(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
     form = ImageUploadForm(request.POST or None, request.FILES or None)
@@ -81,7 +81,7 @@ def media_list(request: HttpRequest) -> HttpResponse:
     )
 
 
-@owner_required
+@content_required
 def media_file(request: HttpRequest, name: str) -> HttpResponse:
     """An uploaded image for the studio's thumbnails (the site serves its own copy)."""
     try:
@@ -96,7 +96,7 @@ def media_file(request: HttpRequest, name: str) -> HttpResponse:
     return response
 
 
-@owner_required
+@content_required
 @require_POST
 def content_image(request: HttpRequest) -> HttpResponse:
     """Add an image to a page or post: product pages list it in ``images``, others get it in the text."""

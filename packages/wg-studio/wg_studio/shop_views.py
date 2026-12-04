@@ -30,6 +30,7 @@ from wg_runtime.runtime.inventory import (
 )
 from wg_runtime.runtime.models import InventoryItem, Product, ProductVariant
 
+from .audit import record
 from .auth import owner_required
 from .forms import ImageUploadForm
 from .media_views import limit_text, store_upload
@@ -53,6 +54,11 @@ def _audit(request: HttpRequest, instance: object, created: bool) -> None:
         instance=instance,
         description=f"{name} {'created' if created else 'updated'} in the studio.",
         metadata={"source": "studio"},
+    )
+    record(
+        request, "studio.create" if created else "studio.update",
+        f"{name} {getattr(instance, 'pk', '')} {'created' if created else 'updated'} in the studio.",
+        {"model": name, "object_id": str(getattr(instance, "pk", ""))}, runtime=False,
     )
 
 

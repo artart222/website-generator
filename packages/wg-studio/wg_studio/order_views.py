@@ -31,7 +31,7 @@ from wg_runtime.runtime.integrations.state_machine import (
 )
 from wg_runtime.runtime.models import AuditEvent, Order
 
-from .auth import owner_required
+from .auth import orders_required
 from .money import money, when
 from .sitefiles import load_site_config
 from .views import studio_context
@@ -90,7 +90,7 @@ def available_actions(order: Order) -> list[str]:
     return actions
 
 
-@owner_required
+@orders_required
 def order_list(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
     status = request.GET.get("status", "")
@@ -111,7 +111,7 @@ def order_list(request: HttpRequest) -> HttpResponse:
     )
 
 
-@owner_required
+@orders_required
 def order_detail(request: HttpRequest, order_id: str) -> HttpResponse:
     site = load_site_config()
     order = get_object_or_404(Order, order_id=order_id)
@@ -154,7 +154,7 @@ def order_detail(request: HttpRequest, order_id: str) -> HttpResponse:
     )
 
 
-@owner_required
+@orders_required
 @require_POST
 def order_action(request: HttpRequest, order_id: str) -> HttpResponse:
     order = get_object_or_404(Order, order_id=order_id)

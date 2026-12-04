@@ -1,0 +1,19 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Join the studio" %}{% endblock %}
+{% block content %}
+<section class="card" style="max-width: 30rem; margin-inline: auto;" aria-labelledby="invite-title">
+  <h1 id="invite-title">{% translate "Join the studio" %}</h1>
+  {% if error %}
+  <p role="alert">{{ error }}</p>
+  {% else %}
+  <p>{% blocktranslate with role=invite_role %}You were invited as: {{ role }}. Choose a user name and a password.{% endblocktranslate %}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "wg_studio/_form_fields.html" %}
+    <p class="help">{% translate "At least 10 characters, not only digits, and not a common password." %}</p>
+    <div class="actions"><button type="submit">{% translate "Create my account" %}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

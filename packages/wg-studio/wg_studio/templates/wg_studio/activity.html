@@ -1,0 +1,27 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Activity" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Activity" %}</h1>
+<p class="help">{% translate "Who did what in the studio: sign-ins, edits, shop changes and user changes. The newest 200 entries." %}</p>
+<form method="get" class="actions">
+  <label for="activity-actor">{% translate "User" %}</label>
+  <select id="activity-actor" name="actor">
+    <option value="">{% translate "Everyone" %}</option>
+    {% for name in actors %}<option value="{{ name }}"{% if name == actor %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="secondary">{% translate "Show" %}</button>
+</form>
+{% if rows %}
+<table>
+  <thead><tr><th scope="col">{% translate "Time" %}</th><th scope="col">{% translate "User" %}</th><th scope="col">{% translate "Action" %}</th><th scope="col">{% translate "Details" %}</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr><td>{{ row.time }}</td><td dir="ltr">{{ row.event.actor|default:"—" }}</td><td dir="ltr"><code>{{ row.event.action }}</code></td><td dir="ltr">{{ row.event.description }}{% if row.event.ip %} <span class="help">({{ row.event.ip }})</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="card">{% translate "Nothing yet." %}</p>
+{% endif %}
+{% endblock %}

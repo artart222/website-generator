@@ -1077,3 +1077,138 @@ msgstr "معتبر تا"
 
 msgid "Valid until (inclusive)"
 msgstr "معتبر تا (خود آن روز هم)"
+
+msgid "A superuser is always an owner. Change it in the Django admin."
+msgstr "ابرکاربر همیشه مالک است. آن را در پنل مدیریت Django تغییر دهید."
+
+msgid "Account turned off. They are signed out."
+msgstr "حساب غیرفعال شد و از استودیو خارج شد."
+
+msgid "Account turned on."
+msgstr "حساب فعال شد."
+
+msgid "Action"
+msgstr "کار"
+
+msgid "Activity"
+msgstr "گزارش فعالیت"
+
+msgid "Back to the dashboard"
+msgstr "بازگشت به پیشخوان"
+
+msgid "Cancel invite"
+msgstr "لغو دعوت"
+
+msgid "Change role"
+msgstr "تغییر نقش"
+
+msgid "Choose one of the roles."
+msgstr "یکی از نقش‌ها را انتخاب کنید."
+
+msgid "Create my account"
+msgstr "ساخت حساب من"
+
+msgid "Details"
+msgstr "جزئیات"
+
+msgid "Editor"
+msgstr "ویراستار"
+
+msgid "Everyone"
+msgstr "همه"
+
+msgid "Invite cancelled. The link no longer works."
+msgstr "دعوت لغو شد. پیوند دیگر کار نمی‌کند."
+
+msgid "Invite link"
+msgstr "پیوند دعوت"
+
+msgid "Invite someone"
+msgstr "دعوت از یک نفر"
+
+msgid "Join the studio"
+msgstr "پیوستن به استودیو"
+
+msgid "Last sign-in"
+msgstr "آخرین ورود"
+
+msgid "Link"
+msgstr "پیوند"
+
+msgid "Make an invite link"
+msgstr "ساخت پیوند دعوت"
+
+msgid "Not allowed"
+msgstr "دسترسی ندارید"
+
+msgid "Note"
+msgstr "یادداشت"
+
+msgid "Nothing yet."
+msgstr "هنوز چیزی ثبت نشده است."
+
+msgid "Only studio accounts can be turned on or off here."
+msgstr "اینجا فقط حساب‌های استودیو را می‌شود فعال یا غیرفعال کرد."
+
+msgid "Only the owner can publish. Build to check your changes, then ask the owner to publish them."
+msgstr "فقط مالک می‌تواند منتشر کند. بیلد بگیرید تا تغییرهایتان را ببینید و سپس از مالک بخواهید آن‌ها را منتشر کند."
+
+msgid "Open invites"
+msgstr "دعوت‌های باز"
+
+msgid "Order manager"
+msgstr "مدیر سفارش‌ها"
+
+msgid "Owner"
+msgstr "مالک"
+
+msgid "Owner: everything. Editor: pages and posts, images, the trash and building (not publishing). Order manager: the orders only."
+msgstr "مالک: همه چیز. ویراستار: صفحه‌ها و مطالب، تصویرها، سطل بازیافت و بیلد (نه انتشار). مدیر سفارش‌ها: فقط سفارش‌ها."
+
+msgid "Role"
+msgstr "نقش"
+
+msgid "Role changed."
+msgstr "نقش تغییر کرد."
+
+msgid "Role of %(name)s"
+msgstr "نقش %(name)s"
+
+msgid "Send this link to the person you invited. It works once, for %(days)s days, and is shown only now."
+msgstr "این پیوند را برای کسی که دعوت کرده‌اید بفرستید. فقط یک بار و تا %(days)s روز کار می‌کند و فقط همین حالا نشان داده می‌شود."
+
+msgid "The studio needs at least one active owner."
+msgstr "استودیو دست‌کم به یک مالک فعال نیاز دارد."
+
+msgid "This invite link is not valid. It may have expired or been used already; ask the owner for a new one."
+msgstr "این پیوند دعوت معتبر نیست. شاید منقضی شده یا قبلاً استفاده شده باشد؛ از مالک پیوند تازه بخواهید."
+
+msgid "Time"
+msgstr "زمان"
+
+msgid "User"
+msgstr "کاربر"
+
+msgid "Users"
+msgstr "کاربران"
+
+msgid "Welcome. Your account is ready."
+msgstr "خوش آمدید. حساب شما آماده است."
+
+msgid "Who did what in the studio: sign-ins, edits, shop changes and user changes. The newest 200 entries."
+msgstr "چه کسی در استودیو چه کرد: ورودها، ویرایش‌ها، تغییرهای فروشگاه و تغییرهای کاربران. ۲۰۰ مورد تازه‌تر."
+
+msgid "Who is it for? (only you see it)"
+msgstr "برای چه کسی است؟ (فقط خودتان می‌بینید)"
+
+msgid "You cannot change your own account here."
+msgstr "اینجا نمی‌توانید حساب خودتان را تغییر دهید."
+
+msgid "You were invited as: %(role)s. Choose a user name and a password."
+msgstr "شما با نقش «%(role)s» دعوت شده‌اید. یک نام کاربری و رمز عبور انتخاب کنید."
+
+msgid "Your role (%(role)s) cannot open this page. Ask the owner if you need it."
+msgstr "نقش شما (%(role)s) اجازهٔ باز کردن این صفحه را ندارد. اگر لازم دارید از مالک بخواهید."
+
+msgid "you"
+msgstr "شما"

@@ -18,7 +18,9 @@
 <section class="card">
   <h2>{% translate "Publish" %}</h2>
   <p>{% translate "Builds the site again and sends it to the chosen place, like wg deploy. Passwords and tokens are read from the server's environment, never from the panel." %}</p>
-  {% if targets %}
+  {% if not is_owner %}
+  <p class="help">{% translate "Only the owner can publish. Build to check your changes, then ask the owner to publish them." %}</p>
+  {% elif targets %}
   {% if not active %}
   <form method="post" action="{% url "wg_studio:publish_start" %}">
     {% csrf_token %}

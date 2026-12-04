@@ -33,6 +33,9 @@ def audit(action: str, username: str, ip: str, description: str, metadata: dict[
     """Log a sign-in event; with the shop runtime also into its audit log."""
     level = logging.WARNING if action != "studio.login_failed" else logging.INFO
     logger.log(level, "%s user=%r ip=%s %s", action, username[:150], ip, metadata or "")
+    from .audit import record
+
+    record(username, action, description, {"ip": ip, **metadata}, runtime=False, ip=ip)
     if nav.shop_enabled():
         from wg_runtime.runtime.audit import log_audit_event
 

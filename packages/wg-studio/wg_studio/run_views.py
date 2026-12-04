@@ -10,7 +10,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from . import jobs
-from .auth import owner_required
+from .auth import content_required, owner_required
 from .models import StudioRun
 from .money import when
 from .publishing import targets_from_data
@@ -54,7 +54,7 @@ def publish_targets() -> dict[str, dict[str, object]]:
     return targets_from_data(site.data) if not site.error else {}
 
 
-@owner_required
+@content_required
 def build_page(request: HttpRequest) -> HttpResponse:
     jobs.expire_stale_runs()
     runs = [describe(run) for run in StudioRun.objects.all()[:20]]
@@ -87,7 +87,7 @@ def _start(request: HttpRequest, kind: str, target: str = "") -> HttpResponse:
     return redirect("wg_studio:run", pk=run.pk)
 
 
-@owner_required
+@content_required
 @require_POST
 def build_start(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
@@ -97,7 +97,7 @@ def build_start(request: HttpRequest) -> HttpResponse:
     return _start(request, StudioRun.KIND_BUILD)
 
 
-@owner_required
+@content_required
 def run_detail(request: HttpRequest, pk: int) -> HttpResponse:
     run = get_object_or_404(StudioRun, pk=pk)
     return render(request, "wg_studio/run.html", studio_context(request, item=describe(run)))

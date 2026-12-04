@@ -6,11 +6,11 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils.translation import gettext_lazy as _
 
-from .auth import is_owner
+from .auth import is_studio_user
 
 
 class OwnerLoginForm(AuthenticationForm):
-    """Only the owner may sign in to the studio."""
+    """Only accounts with a studio role (owner, editor, order manager) may sign in."""
 
     error_messages: ClassVar[dict[str, Any]] = {
         **AuthenticationForm.error_messages,
@@ -19,15 +19,14 @@ class OwnerLoginForm(AuthenticationForm):
 
     def confirm_login_allowed(self, user: Any) -> None:
         super().confirm_login_allowed(user)
-        if not is_owner(user):
+        if not is_studio_user(user):
             raise forms.ValidationError(self.error_messages["not_owner"], code="not_owner")
 
 
-class OwnerSetupForm(forms.Form):
-    """First run: the setup code, the owner's user name and a new password."""
+class AccountForm(forms.Form):
+    """A new studio account: user name and a password (twice)."""
 
-    code = forms.CharField(label=_("Setup code"), strip=True, max_length=200)
-    username = forms.CharField(label=_("Username"), initial="owner", max_length=150, strip=True)
+    username = forms.CharField(label=_("Username"), max_length=150, strip=True)
     password1 = forms.CharField(label=_("New password"), strip=False, widget=forms.PasswordInput)
     password2 = forms.CharField(label=_("New password again"), strip=False, widget=forms.PasswordInput)
 
@@ -58,6 +57,44 @@ class OwnerSetupForm(forms.Form):
             except forms.ValidationError as exc:
                 self.add_error("password1", exc)
         return data
+
+
+
+class OwnerSetupForm(AccountForm):
+    """First run: the setup code, the owner's user name and a new password."""
+
+    code = forms.CharField(label=_("Setup code"), strip=True, max_length=200)
+    field_order: ClassVar[list[str]] = ["code", "username", "password1", "password2"]
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["username"].initial = "owner"
+
+
+class InviteForm(forms.Form):
+    """The owner invites someone with a role."""
+
+    role = forms.ChoiceField(label=_("Role"), choices=())
+    note = forms.CharField(
+        label=_("Who is it for? (only you see it)"), max_length=200, required=False,
+        widget=forms.TextInput(attrs={"dir": "auto"}),
+    )
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        from .auth import ROLE_LABELS
+
+        super().__init__(*args, **kwargs)
+        self.fields["role"].choices = list(ROLE_LABELS.items())
+
+
+class RoleForm(forms.Form):
+    role = forms.ChoiceField(choices=())
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        from .auth import ROLE_LABELS
+
+        super().__init__(*args, **kwargs)
+        self.fields["role"].choices = list(ROLE_LABELS.items())
 
 
 def _yaml_mapping(text: str) -> dict[str, Any]:

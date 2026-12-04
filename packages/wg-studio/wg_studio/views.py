@@ -19,7 +19,13 @@ from django.views.decorators.http import require_POST
 from wg_contracts.l10n import localize_digits
 
 from . import content, nav, setup, throttle
-from .auth import STUDIO_LANGUAGES, owner_required, with_language
+from .auth import (
+    STUDIO_LANGUAGES,
+    content_required,
+    owner_required,
+    studio_required,
+    with_language,
+)
 from .forms import (
     EntryForm,
     ImageUploadForm,
@@ -34,8 +40,18 @@ from .sitefiles import SiteInfo, load_site_config
 
 
 def studio_context(request: HttpRequest, **extra: object) -> dict[str, object]:
+    from .auth import CAP_OWNER, ROLE_LABELS, can, studio_role
+
     extra.setdefault("site", load_site_config())
-    return {"sections": nav.sections(), "shop_enabled": nav.shop_enabled(), **extra}
+    role = studio_role(request.user)
+    return {
+        "sections": nav.sections(request.user),
+        "shop_enabled": nav.shop_enabled(),
+        "role": role,
+        "role_label": ROLE_LABELS.get(role or "", ""),
+        "is_owner": can(request.user, CAP_OWNER),
+        **extra,
+    }
 
 
 def _locked_message(until: datetime) -> str:
@@ -64,6 +80,13 @@ class StudioLoginView(auth_views.LoginView):
         response = super().post(request, *args, **kwargs)
         if response.status_code in (301, 302, 303):
             throttle.record_success(ip, username)
+            from .audit import record
+            from .auth import studio_role
+
+            record(
+                request, "studio.login", "Signed in to the studio.",
+                {"role": studio_role(request.user) or ""}, runtime=False,
+            )
         return response
 
     def form_invalid(self, form: Any) -> HttpResponse:
@@ -165,7 +188,7 @@ def set_language(request: HttpRequest) -> HttpResponse:
     return response
 
 
-@owner_required
+@studio_required
 def dashboard(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
     return render(request, "wg_studio/dashboard.html", studio_context(request, site=site))
@@ -191,7 +214,7 @@ def _entry_initial(meta: dict[str, object], body: str, digest: str) -> dict[str,
     }
 
 
-@owner_required
+@content_required
 def content_list(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
     groups = [(col, content.entries(site, col)) for col in content.collections(site)]
@@ -201,7 +224,7 @@ def content_list(request: HttpRequest) -> HttpResponse:
     )
 
 
-@owner_required
+@content_required
 @require_POST
 def content_new(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
@@ -220,13 +243,14 @@ def content_new(request: HttpRequest) -> HttpResponse:
         else:
             messages.success(request, _("Created. Write the text, then save."))
             rel = file.resolve().relative_to(site.root.resolve()).as_posix()
+            studio_audit(request, "studio.content_create", f"Created {rel}.", {"file": rel})
             return redirect(f"{reverse('wg_studio:content_edit')}?{urlencode({'file': rel})}")
     else:
         messages.error(request, _("Fill in the title and choose a collection."))
     return redirect("wg_studio:content")
 
 
-@owner_required
+@content_required
 def content_edit(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
     rel = request.GET.get("file", "")
@@ -258,6 +282,7 @@ def content_edit(request: HttpRequest) -> HttpResponse:
                         _("This file was changed somewhere else after you opened it. Copy your text, reload and try again."),
                     )
                 else:
+                    studio_audit(request, "studio.content_save", f"Saved {rel}.", {"file": rel})
                     messages.success(request, _("Saved. Build the site to see it on the pages."))
                     return redirect(f"{reverse('wg_studio:content_edit')}?{urlencode({'file': rel})}")
     else:
@@ -274,14 +299,10 @@ def content_edit(request: HttpRequest) -> HttpResponse:
 
 
 def studio_audit(request: HttpRequest, action: str, description: str, metadata: dict[str, object]) -> None:
-    """Record a studio action in the shop's audit log (only when the runtime is installed)."""
-    if nav.shop_enabled():
-        from wg_runtime.runtime.audit import log_audit_event
+    """Record a studio action in the studio's activity log (and the shop's audit log)."""
+    from .audit import record
 
-        log_audit_event(
-            action=action, actor=request.user.get_username(), description=description,
-            metadata={"source": "studio", **metadata},
-        )
+    record(request, action, description, metadata)
 
 
 def confirm_page(request: HttpRequest, **context: object) -> HttpResponse:
@@ -289,7 +310,7 @@ def confirm_page(request: HttpRequest, **context: object) -> HttpResponse:
     return render(request, "wg_studio/confirm.html", studio_context(request, **context))
 
 
-@owner_required
+@content_required
 def content_delete(request: HttpRequest) -> HttpResponse:
     """Move a page or post to the trash (GET asks, POST moves)."""
     from . import trash
@@ -322,7 +343,7 @@ def content_delete(request: HttpRequest) -> HttpResponse:
 # -- trash ----------------------------------------------------------------------
 
 
-@owner_required
+@content_required
 def trash_list(request: HttpRequest) -> HttpResponse:
     from . import trash
     from .money import when
@@ -331,7 +352,7 @@ def trash_list(request: HttpRequest) -> HttpResponse:
     return render(request, "wg_studio/trash.html", studio_context(request, rows=rows))
 
 
-@owner_required
+@content_required
 @require_POST
 def trash_restore(request: HttpRequest, item_id: str) -> HttpResponse:
     from . import trash
@@ -351,7 +372,7 @@ def trash_restore(request: HttpRequest, item_id: str) -> HttpResponse:
     return redirect("wg_studio:trash")
 
 
-@owner_required
+@content_required
 def trash_purge(request: HttpRequest, item_id: str) -> HttpResponse:
     """Delete one trash item for good (GET asks, POST deletes)."""
     from . import trash

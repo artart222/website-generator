@@ -20,6 +20,7 @@ from wg_contracts.l10n import format_number
 from wg_runtime.runtime.audit import log_model_audit_event
 from wg_runtime.runtime.models import Coupon, Order
 
+from .audit import record
 from .auth import owner_required
 from .money import default_currency, money, panel_locale, when
 from .shop_forms import CouponForm
@@ -35,6 +36,7 @@ def _audit(request: HttpRequest, coupon: Coupon, action: str, description: str) 
         description=description,
         metadata={"source": "studio", "code": coupon.code},
     )
+    record(request, action, description, {"code": coupon.code}, runtime=False)
 
 
 def discount_label(coupon: Coupon, site: object = None) -> str:

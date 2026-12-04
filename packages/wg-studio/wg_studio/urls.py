@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import media_views, run_views, views
+from . import media_views, run_views, users_views, views
 from .nav import shop_enabled
 
 app_name = "wg_studio"
@@ -29,6 +29,13 @@ urlpatterns = [
     path("build/start/", run_views.build_start, name="build_start"),
     path("publish/start/", run_views.publish_start, name="publish_start"),
     path("runs/<int:pk>/", run_views.run_detail, name="run"),
+    path("users/", users_views.user_list, name="users"),
+    path("users/invite/", users_views.invite_create, name="invite_create"),
+    path("users/invites/<int:pk>/revoke/", users_views.invite_revoke, name="invite_revoke"),
+    path("users/<int:pk>/role/", users_views.user_role, name="user_role"),
+    path("users/<int:pk>/active/", users_views.user_active, name="user_active"),
+    path("invite/<str:token>/", users_views.invite_accept, name="invite_accept"),
+    path("activity/", users_views.activity, name="activity"),
     path("backup/", views.backup_page, name="backup"),
     path("backup/download/", views.backup_download, name="backup_download"),
 ]

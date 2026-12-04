@@ -1,0 +1,8 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Not allowed" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Not allowed" %}</h1>
+<p class="card" role="alert">{% blocktranslate with role=role_label %}Your role ({{ role }}) cannot open this page. Ask the owner if you need it.{% endblocktranslate %}</p>
+<p><a href="{% url "wg_studio:dashboard" %}">{% translate "Back to the dashboard" %}</a></p>
+{% endblock %}

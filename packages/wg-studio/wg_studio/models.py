@@ -1,4 +1,4 @@
-"""Build and publish runs started from the studio (their log and outcome)."""
+"""Studio data: build and publish runs, sign-in limits, invites and the activity log."""
 
 from __future__ import annotations
 
@@ -67,3 +67,43 @@ class LoginThrottle(models.Model):
 
     def __str__(self) -> str:
         return f"{self.scope}:{self.key} ({self.failures})"
+
+
+class StudioInvite(models.Model):
+    """A one-time link the owner sends to add a user with a role.
+
+    Only a SHA-256 of the token is stored; the link is shown once.
+    """
+
+    token_hash = models.CharField(max_length=64, unique=True)
+    role = models.CharField(max_length=16)
+    note = models.CharField(max_length=200, blank=True)
+    created_by = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    used_by = models.CharField(max_length=150, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self) -> str:
+        return f"invite #{self.pk} ({self.role})"
+
+
+class StudioAuditEvent(models.Model):
+    """One studio action: sign-ins, content, shop and user changes."""
+
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
+    actor = models.CharField(max_length=150, blank=True)
+    action = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    ip = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-timestamp", "-pk"]
+
+    def __str__(self) -> str:
+        return f"{self.action} by {self.actor or '-'}"

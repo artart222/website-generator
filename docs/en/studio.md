@@ -43,9 +43,10 @@ appear; Docker Compose needs no extra service.
 
 ## The owner account
 
-There is one role in this version: the owner. Only an active user in the
-`studio_owner` group (or a superuser) can sign in; any other account sees
-"This account cannot use the studio." Create the owner with the CLI or, on
+The owner (an active user in the `studio_owner` group, or a superuser) can
+do everything and adds the other users (see [Users and roles](#users-and-roles)).
+An account without a studio role sees "This account cannot use the studio."
+Create the owner with the CLI or, on
 a server, with the management command:
 
 ```bash
@@ -90,6 +91,41 @@ docker compose exec runtime python -m wg_runtime.container manage studio_unlock 
 
 Because an account lockout also stops the owner, keep the limits in the
 Settings table below in line with how exposed your panel is.
+
+## Users and roles
+
+Three roles, each a Django group:
+
+| Role | Group | May use |
+| --- | --- | --- |
+| Owner | `studio_owner` (or a superuser) | everything: shop setup, products, coupons, card-to-card, site and theme, publishing, backups, users and activity |
+| Editor | `studio_editor` | pages and posts, images, the trash and **building**; not publishing (the owner publishes) |
+| Order manager | `studio_orders` | the orders: viewing them, confirming card-to-card payments, sending, cancelling |
+
+Each user sees only their sections; another page answers HTTP 403 with a
+short explanation. **Users** (owner only) lists the accounts with their
+role, last sign-in and status:
+
+- **Invite someone** makes a one-time link for a role. It is shown once
+  (only a hash is stored), works for 7 days and can be cancelled while it is
+  open. The person opens it, chooses a user name and a password (Django's
+  password rules) and is signed in with that role.
+- **Change role** gives an account exactly one role; **Turn off** stops an
+  account at once (it is signed out on its next request) and **Turn on**
+  brings it back. Accounts are never deleted, so the activity log keeps
+  their names.
+- Nobody changes their own account here, and the last active owner cannot
+  be demoted or turned off. A superuser is always an owner.
+
+Every role signs in on the same page under the same [sign-in limit](#sign-in-limit);
+wrong or used invite links count as failed sign-ins too.
+
+**Activity** (owner only) shows the newest 200 studio events, filterable by
+user: sign-ins (and failures and lockouts), page saves, uploads, trash,
+products, coupons, payments settings, invites and role changes. It is
+stored by the studio itself (`StudioAuditEvent`), so it works without the
+shop; with the shop runtime installed the same events also go to its audit
+log, as before.
 
 ## Language and direction
 

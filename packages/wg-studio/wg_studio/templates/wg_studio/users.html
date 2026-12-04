@@ -1,0 +1,64 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Users" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Users" %}</h1>
+<p class="help">{% translate "Owner: everything. Editor: pages and posts, images, the trash and building (not publishing). Order manager: the orders only." %}</p>
+{% if new_link %}
+<section class="card" role="status" aria-labelledby="new-link-title">
+  <h2 id="new-link-title">{% translate "Invite link" %}</h2>
+  <p>{% blocktranslate with days=invite_days %}Send this link to the person you invited. It works once, for {{ days }} days, and is shown only now.{% endblocktranslate %}</p>
+  <label for="invite-link">{% translate "Link" %}</label>
+  <input type="text" id="invite-link" readonly dir="ltr" value="{{ new_link }}">
+</section>
+{% endif %}
+<table>
+  <thead><tr><th scope="col">{% translate "Username" %}</th><th scope="col">{% translate "Role" %}</th><th scope="col">{% translate "Last sign-in" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Change" %}</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td dir="ltr">{{ row.user.get_username }}{% if row.is_self %} <span class="badge">{% translate "you" %}</span>{% endif %}</td>
+      <td>{{ row.role_label }}</td>
+      <td>{{ row.last_login|default:"—" }}</td>
+      <td>{% if row.user.is_active %}<span class="badge ok">{% translate "Active" %}</span>{% else %}<span class="badge">{% translate "Off" %}</span>{% endif %}</td>
+      <td>
+        {% if not row.is_self and not row.user.is_superuser %}
+        <form method="post" action="{% url "wg_studio:user_role" row.user.pk %}" class="inline">
+          {% csrf_token %}
+          <label for="{{ row.form.role.auto_id }}">{% blocktranslate with name=row.user.get_username %}Role of {{ name }}{% endblocktranslate %}</label>
+          {{ row.form.role }}
+          <button type="submit" class="secondary">{% translate "Change role" %}</button>
+        </form>
+        <form method="post" action="{% url "wg_studio:user_active" row.user.pk %}" class="inline">
+          {% csrf_token %}
+          <button type="submit" class="secondary">{% if row.user.is_active %}{% translate "Turn off" %}{% else %}{% translate "Turn on" %}{% endif %}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<section class="card">
+  <h2>{% translate "Invite someone" %}</h2>
+  <form method="post" action="{% url "wg_studio:invite_create" %}" novalidate>
+    {% csrf_token %}
+    {% include "wg_studio/_form_fields.html" %}
+    <div class="actions"><button type="submit">{% translate "Make an invite link" %}</button></div>
+  </form>
+</section>
+{% if invites %}
+<section class="card">
+  <h2>{% translate "Open invites" %}</h2>
+  <table>
+    <thead><tr><th scope="col">{% translate "Role" %}</th><th scope="col">{% translate "Note" %}</th><th scope="col">{% translate "Valid until" %}</th><th scope="col">{% translate "Cancel" %}</th></tr></thead>
+    <tbody>
+    {% for row in invites %}
+      <tr><td>{{ row.role_label }}</td><td>{{ row.invite.note|default:"—" }}</td><td>{{ row.expires }}</td>
+        <td><form method="post" action="{% url "wg_studio:invite_revoke" row.invite.pk %}" class="inline">{% csrf_token %}<button type="submit" class="secondary">{% translate "Cancel invite" %}</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

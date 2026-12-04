@@ -59,6 +59,28 @@ never written to a file or the repository, and Django's password rules
 apply. Every change in the panel is a POST form with a CSRF token; signing
 out is a POST too.
 
+## Sign-in limit
+
+Failed sign-ins are counted per account and per IP address. After 5
+failures for one account, or 20 from one address, within 15 minutes,
+sign-in is refused for 15 minutes, even with the right password; the page
+says "Too many failed sign-ins. Try again in N minutes." (in Persian on a
+Persian panel) and answers HTTP 429. A successful sign-in clears the
+count. The counts are in the database, so every worker shares them.
+
+Every failure, lockout and refused attempt is logged (`wg_studio.security`)
+and, with the shop runtime, written to its audit log with the account name
+and address. Behind a reverse proxy set `WG_NUM_PROXIES` (Compose: `1`) so
+the address is the client's, not the proxy's. To lift a lockout:
+
+```bash
+python -m wg_studio.manage studio_unlock --user owner   # or --ip 203.0.113.7, or --all
+docker compose exec runtime python -m wg_runtime.container manage studio_unlock --user owner
+```
+
+Because an account lockout also stops the owner, keep the limits in the
+Settings table below in line with how exposed your panel is.
+
 ## Language and direction
 
 The panel starts in Persian, right to left (`<html lang="fa" dir="rtl">`).
@@ -308,4 +330,8 @@ All settings are environment variables; secrets are never stored in files.
 | `WG_STUDIO_LANGUAGE` | `fa` | Default panel language. |
 | `WG_STUDIO_TIME_ZONE` | `Asia/Tehran` | Time zone for dates in the panel. |
 | `WG_STUDIO_ENABLED` | `True` | Set `False` to keep the runtime from mounting `/studio/`. |
+| `WG_STUDIO_LOGIN_MAX_FAILURES` | `5` | Failed sign-ins per account before a lockout (`0`: no limit). |
+| `WG_STUDIO_LOGIN_IP_MAX_FAILURES` | `20` | Failed sign-ins per IP address before a lockout (`0`: no limit). |
+| `WG_STUDIO_LOGIN_WINDOW` | `900` | Seconds the failures are counted over. |
+| `WG_STUDIO_LOGIN_LOCKOUT` | `900` | Seconds a lockout lasts. |
 | `DJANGO_SECRET_KEY` / `DJANGO_SECRET_KEY_FILE` | none | Required outside `DJANGO_DEBUG=True`. |

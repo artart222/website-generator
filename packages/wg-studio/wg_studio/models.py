@@ -46,3 +46,24 @@ class StudioRun(models.Model):
         if self.started_at and self.finished_at:
             return float((self.finished_at - self.started_at).total_seconds())
         return None
+
+
+class LoginThrottle(models.Model):
+    """Failed studio sign-ins of one IP address or one account (sign-in rate limit)."""
+
+    SCOPE_IP = "ip"
+    SCOPE_ACCOUNT = "account"
+    SCOPE_CHOICES = [(SCOPE_IP, "ip"), (SCOPE_ACCOUNT, "account")]
+
+    scope = models.CharField(max_length=16, choices=SCOPE_CHOICES)
+    key = models.CharField(max_length=191)
+    failures = models.PositiveIntegerField(default=0)
+    first_failure_at = models.DateTimeField(null=True, blank=True)
+    last_failure_at = models.DateTimeField(null=True, blank=True)
+    locked_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["scope", "key"], name="wg_studio_login_throttle_scope_key")]
+
+    def __str__(self) -> str:
+        return f"{self.scope}:{self.key} ({self.failures})"

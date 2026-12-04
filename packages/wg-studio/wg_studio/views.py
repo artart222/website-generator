@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from typing import Any
 from urllib.parse import urlencode
 
 from core.content_files import FrontMatterError
@@ -14,8 +16,9 @@ from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+from wg_contracts.l10n import localize_digits
 
-from . import content, nav
+from . import content, nav, throttle
 from .auth import STUDIO_LANGUAGES, owner_required, with_language
 from .forms import (
     EntryForm,
@@ -24,6 +27,7 @@ from .forms import (
     SiteSettingsForm,
     ThemeTokensForm,
 )
+from .money import panel_locale
 from .sitefiles import SiteInfo, load_site_config
 
 
@@ -32,14 +36,47 @@ def studio_context(request: HttpRequest, **extra: object) -> dict[str, object]:
     return {"sections": nav.sections(), "shop_enabled": nav.shop_enabled(), **extra}
 
 
-login = with_language(
-    auth_views.LoginView.as_view(
-        template_name="wg_studio/login.html",
-        authentication_form=OwnerLoginForm,
-        redirect_authenticated_user=False,
-        next_page=reverse_lazy("wg_studio:dashboard"),
-    )
-)
+def _locked_message(until: datetime) -> str:
+    minutes = str(localize_digits(throttle.minutes_left(until), panel_locale().digits))
+    return str(_("Too many failed sign-ins. Try again in %(minutes)s minutes.") % {"minutes": minutes})
+
+
+class StudioLoginView(auth_views.LoginView):
+    """The owner's sign-in, limited per IP address and per account (see ``throttle``)."""
+
+    template_name = "wg_studio/login.html"
+    authentication_form = OwnerLoginForm
+    redirect_authenticated_user = False
+    next_page = reverse_lazy("wg_studio:dashboard")
+
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        ip = throttle.client_ip(request)
+        username = str(request.POST.get("username", ""))
+        until = throttle.locked_until(ip, username)
+        if until is not None:
+            # Locked: the password is not even checked.
+            throttle.audit("studio.login_blocked", username, ip, "Sign-in refused during a lockout.", {})
+            form = self.get_form()
+            form.add_error(None, _locked_message(until))
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        response = super().post(request, *args, **kwargs)
+        if response.status_code in (301, 302, 303):
+            throttle.record_success(ip, username)
+        return response
+
+    def form_invalid(self, form: Any) -> HttpResponse:
+        request = self.request
+        username = str(request.POST.get("username", ""))
+        if username and request.POST.get("password"):
+            until = throttle.record_failure(throttle.client_ip(request), username)
+            if until is not None:
+                form.errors.pop("__all__", None)
+                form.add_error(None, _locked_message(until))
+                return self.render_to_response(self.get_context_data(form=form), status=429)
+        return super().form_invalid(form)
+
+
+login = with_language(StudioLoginView.as_view())
 
 
 @require_POST

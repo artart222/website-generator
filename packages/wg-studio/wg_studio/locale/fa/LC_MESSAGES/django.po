@@ -700,6 +700,9 @@ msgstr "عنوان"
 msgid "Toman"
 msgstr "تومان"
 
+msgid "Too many failed sign-ins. Try again in %(minutes)s minutes."
+msgstr "ورودهای ناموفق زیاد بود. %(minutes)s دقیقهٔ دیگر دوباره تلاش کنید."
+
 msgid "Total"
 msgstr "جمع کل"
 

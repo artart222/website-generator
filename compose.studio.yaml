@@ -24,6 +24,11 @@ services:
       WG_STUDIO_TIME_ZONE: ${WG_STUDIO_TIME_ZONE:-Asia/Tehran}
       WG_STUDIO_OWNER_USERNAME: ${WG_STUDIO_OWNER:-owner}
       WG_STUDIO_OWNER_PASSWORD_FILE: /var/lib/wg-secrets/studio_owner_password
+      # Sign-in limit (docs/en/studio.md#sign-in-limit).
+      WG_STUDIO_LOGIN_MAX_FAILURES: ${WG_STUDIO_LOGIN_MAX_FAILURES:-5}
+      WG_STUDIO_LOGIN_IP_MAX_FAILURES: ${WG_STUDIO_LOGIN_IP_MAX_FAILURES:-20}
+      WG_STUDIO_LOGIN_WINDOW: ${WG_STUDIO_LOGIN_WINDOW:-900}
+      WG_STUDIO_LOGIN_LOCKOUT: ${WG_STUDIO_LOGIN_LOCKOUT:-900}
     volumes:
       - site-source:/srv/site
       - site-www:/var/lib/wg/www

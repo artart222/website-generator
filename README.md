@@ -217,6 +217,10 @@ wg studio                      # http://127.0.0.1:8790/studio/
 With the order runtime installed, the runtime serves the studio at
 `/studio/` (set `WG_STUDIO_ENABLED=False` to turn it off).
 
+- **Sign-in limit**: failed sign-ins are limited per account and per IP
+  address (5 and 20 in 15 minutes by default, then a 15-minute lockout),
+  audited, configurable with `WG_STUDIO_LOGIN_*`; see
+  [docs/en/studio.md](docs/en/studio.md#sign-in-limit).
 - **Backup**: one zip with the site tree (no output, `.git`, `.env`, ...)
   and a `dumpdata` of the database; restore steps in
   [docs/en/studio.md](docs/en/studio.md#backup-and-restore).

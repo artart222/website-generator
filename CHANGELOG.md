@@ -285,6 +285,8 @@ All notable changes to this project are documented here. The format follows
 
 - Order e-mails (item 4.11): order placed, paid and sent, to the shopper and the seller, in Persian or English (rial, Jalali dates, card-to-card instructions in the first e-mail). Off unless `WG_EMAIL_NOTIFICATIONS=True`; SMTP settings and password only from the environment (`WG_SMTP_*`, `WG_SMTP_PASSWORD_FILE`). Sent once per order and kind through the outbox and Celery, synchronously when the broker is unreachable or `WG_EMAIL_SYNC=True`; SMTP errors are retried and never fail a checkout. The cart has an optional e-mail field (`metadata.customer_email`, validated).
 
+- Studio sign-in limit: failed sign-ins are counted per account and per IP address in the database (5 and 20 within 15 minutes by default, then a 15-minute lockout that also refuses the right password, HTTP 429, fa/en message). Configurable with `WG_STUDIO_LOGIN_MAX_FAILURES`, `WG_STUDIO_LOGIN_IP_MAX_FAILURES`, `WG_STUDIO_LOGIN_WINDOW` and `WG_STUDIO_LOGIN_LOCKOUT` (`0` turns a limit off); behind a proxy the client address comes from `X-Forwarded-For` with `WG_NUM_PROXIES`. Failures, lockouts and refused attempts are logged and written to the shop's audit log; `studio_unlock` lifts a lockout.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

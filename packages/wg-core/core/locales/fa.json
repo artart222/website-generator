@@ -74,5 +74,12 @@
   "feed.atom": "خوراک Atom",
   "a11y.skip_to_content": "رفتن به محتوای اصلی",
   "product.story": "دربارهٔ این محصول",
-  "product.variant_note": "یک گزینه را انتخاب کنید."
+  "product.variant_note": "یک گزینه را انتخاب کنید.",
+  "search.label": "جست‌وجو در سایت",
+  "search.placeholder": "جست‌وجو…",
+  "search.no_results": "نتیجه‌ای برای «{query}» پیدا نشد.",
+  "search.results": "{count} نتیجه برای «{query}».",
+  "search.results_label": "نتیجه‌های جست‌وجو",
+  "search.loading": "در حال آماده‌سازی جست‌وجو…",
+  "search.error": "جست‌وجو اکنون در دسترس نیست."
 }

@@ -16,6 +16,8 @@ registration API.
 
 - Parallel builds: `build.workers` (a number or `auto`; default 1) and `wg build -j/--workers` convert Markdown and render pages with several workers; `build.parallel_mode` is `auto`, `process` or `thread` (`auto` forks processes where it can and the build is not inside a server, otherwise threads). Files are written and hooks run in the main process in page order, so the output is byte-identical to a serial build (tested in English and Persian, in both modes, and on the 1,000-post benchmark). A 1,000-post blog builds in about 1.3 s instead of 2.2 s on a laptop. In a parallel build all `before_page_rendered` hooks run before rendering starts.
 
+- Client-side search, on by default (`search.enabled`, `search.text_chars`): the build writes `search-index.json` and `assets/wg/search/search.js`/`search.css`, and every bundled theme shows the island (`{{ search_box|safe }}` in the header). No dependencies, no server; addresses follow `base_path`. Matching folds Persian/Arabic letter forms, diacritics, ZWNJ and Persian/Arabic digits (the same rules in Python and JavaScript, checked against each other). The box is labelled, announces results in a live region, is hidden without JavaScript and is translated (fa/en `search.*` keys). Pages leave the index with `search: false` or `noindex: true`.
+
 ## [0.9.0] - 2026-12-04
 
 Gap fixes after the Phase 4b audit: a CI build benchmark, an `/admin/`

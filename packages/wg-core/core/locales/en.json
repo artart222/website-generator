@@ -74,5 +74,12 @@
   "feed.atom": "Atom feed",
   "a11y.skip_to_content": "Skip to content",
   "product.story": "About this product",
-  "product.variant_note": "Choose an option."
+  "product.variant_note": "Choose an option.",
+  "search.label": "Search this site",
+  "search.placeholder": "Search…",
+  "search.no_results": "No results for “{query}”.",
+  "search.results": "{count} results for “{query}”.",
+  "search.results_label": "Search results",
+  "search.loading": "Loading the search…",
+  "search.error": "Search is not available right now."
 }

@@ -22,6 +22,7 @@ from .errors import BuildError, TemplateError
 from .feeds import feed_links
 from .l10n import iso_date, locale_settings_from_config
 from .page import Page
+from .search import script_url, search_box_html, search_enabled, stylesheet_url
 from .urls import base_path_from_config, rewrite_root_relative_urls, with_base_path
 
 
@@ -68,9 +69,19 @@ class PageContextBuilder:
         if self._shared is None:
             ctx = self.ctx
             translator = ctx.theme_manager.get_translator()
+            stylesheets = ctx.theme_manager.get_stylesheets()
+            scripts = ctx.theme_manager.get_scripts()
+            search_box = ""
+            if search_enabled(ctx.config):
+                stylesheets = [*stylesheets, stylesheet_url()]
+                scripts = [*scripts, script_url()]
+                search_box = search_box_html(
+                    translator, base_path_from_config(ctx.config)
+                )
             self._shared = {
-                "stylesheets": ctx.theme_manager.get_stylesheets(),
-                "scripts": ctx.theme_manager.get_scripts(),
+                "stylesheets": stylesheets,
+                "scripts": scripts,
+                "search_box": search_box,
                 "theme_context": ctx.theme_manager.get_theme_context(),
                 "frontend_context": ctx.frontend_manager.get_context(),
                 "runtime_context": ctx.runtime_manager.get_context(),
@@ -125,6 +136,7 @@ class PageContextBuilder:
         context.update(shared["locale"])
         context["wg_translator"] = shared["translator"]
         context["feed_links"] = list(shared["feed_links"])
+        context["search_box"] = shared["search_box"]
         context["site_base_url"] = str(ctx.config.get("site.base_url", "") or "")
         context["page_image"] = with_base_path(context.get("page_image", ""), base_path)
         if base_path and not page.is_generated:

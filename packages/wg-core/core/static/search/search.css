@@ -1,0 +1,18 @@
+/* wg search island. Uses the theme's colours through currentColor and inherit. */
+.wg-search { position: relative; display: block; max-inline-size: 28rem; margin-block: .5rem; }
+.wg-search[hidden] { display: none; }
+.wg-search__label { display: block; font-size: .875rem; margin-block-end: .25rem; }
+.wg-search__input {
+  inline-size: 100%; box-sizing: border-box; padding: .5rem .75rem;
+  font: inherit; color: inherit; background: transparent;
+  border: 1px solid currentColor; border-radius: .375rem;
+}
+.wg-search__input:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.wg-search__status { font-size: .875rem; margin: .25rem 0; min-block-size: 1.25em; }
+.wg-search__results {
+  list-style: none; margin: 0; padding: 0; max-block-size: 60vh; overflow: auto;
+}
+.wg-search__result { padding-block: .5rem; border-block-end: 1px solid rgba(127, 127, 127, .35); }
+.wg-search__result a { font-weight: 600; }
+.wg-search__result a:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.wg-search__result p { margin: .25rem 0 0; font-size: .875rem; }

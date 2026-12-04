@@ -56,6 +56,27 @@ top-level `plugins:` key still works but prints a deprecation warning.
 `wg-core[jinja]`). A theme declares the engine it was written for in its
 `theme.yaml`; a mismatch stops the build with a clear error.
 
+## Search
+
+Every site gets a search box in the header. The build writes
+`search-index.json` (title, address, summary, tags and the start of each
+page's text) and a small script with no dependencies that searches it in the
+browser, so it works on any static host and under a `base_path`.
+
+```yaml
+search:
+  enabled: true      # false removes the index, the script and the box
+  text_chars: 1500   # how much of each page's text is indexed
+```
+
+Add `search: false` to a page's front matter to leave it out; pages with
+`noindex: true`, the 404 page, collection indexes and tag pages are never
+indexed. Matching ignores case and folds Persian and Arabic letter forms
+(`ك`/`ک`, `ي`/`ی`), diacritics, the zero-width non-joiner and Persian or
+Arabic digits, so `كتاب ۱۴۰۳` finds `کتاب 1403`. The box's texts come from the
+`search.*` keys of the site's language and can be changed in
+`site.translations`.
+
 ## Parallel builds
 
 Large sites build faster when pages are converted and rendered by several

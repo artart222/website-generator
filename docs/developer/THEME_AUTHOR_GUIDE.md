@@ -160,6 +160,21 @@ itself. Numbers passed to `t` use the site's digits. Output is escaped. The
 test suite fails when a theme template has literal UI text or a key that is
 missing from `en.json` or `fa.json`.
 
+## Search box
+
+When `search.enabled` is on (the default) every page context has
+`search_box`: the search island's markup, already escaped. Place it once per
+page, usually in the header:
+
+```django
+{% if search_box %}{{ search_box|safe }}{% endif %}
+```
+
+The same line works in a Jinja theme. The island is hidden until its script
+runs, has a visible label, announces the number of results in a live region,
+and uses `currentColor` so it follows the theme's colours; restyle it with the
+`.wg-search` classes.
+
 ## Assets and static files
 
 Theme `assets/` are copied into the final build output.

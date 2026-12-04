@@ -23,6 +23,8 @@ from .content_models import ContentModelError
 from .discovery import ContentDiscoverer
 from .exporting import JsonExporter
 from .rendering import PageRenderer
+from .search import search_enabled, write_index
+from .urls import base_path_from_config
 
 
 @dataclass
@@ -56,12 +58,17 @@ class BuildPipeline:
             BuildStep("after_pages_modeled_hook", self._after_pages_modeled_hook),
             BuildStep("load_site_data", self._load_site_data),
             BuildStep("assign_routes_initial", self._assign_routes),
-            BuildStep("after_collections_loaded_hooks", self._after_collections_loaded_hooks),
-            BuildStep("apply_content_models_generated", self._apply_content_models_generated),
+            BuildStep(
+                "after_collections_loaded_hooks", self._after_collections_loaded_hooks
+            ),
+            BuildStep(
+                "apply_content_models_generated", self._apply_content_models_generated
+            ),
             BuildStep("assign_routes_final", self._assign_routes),
             BuildStep("after_routes_built_hooks", self._after_routes_built_hooks),
             BuildStep("render_pages", self.renderer.render_all),
             BuildStep("export_json", self._export_json),
+            BuildStep("build_search_index", self._build_search_index),
             BuildStep("build_frontend_targets", self._build_frontend_targets),
             BuildStep("emit_runtime_manifest", self._emit_runtime_manifest),
             BuildStep("build_tailwind", self._build_tailwind),
@@ -105,11 +112,32 @@ class BuildPipeline:
         cache.remove_orphans()
         cache.save()
 
+    def _build_search_index(self) -> None:
+        """Write ``search-index.json`` and the search island's files (``search.enabled``)."""
+        ctx = self.ctx
+        if not search_enabled(ctx.config):
+            return
+        output_dir = Path(ctx.config.get("build.output_directory"))
+        written = write_index(
+            list(ctx.site.pages),
+            ctx.config,
+            base_path_from_config(ctx.config),
+            output_dir,
+            ctx.fs_manager,
+        )
+        cache = ctx.build_cache if ctx.incremental else None
+        for path in written:
+            if cache is not None:
+                cache.record_output(path)
+        self.logger.info("Wrote the search index (%s).", written[0])
+
     def _fetch_runtime_catalog(self) -> None:
         ctx = self.ctx
         snapshot_data, output_path = ctx.runtime_manager.fetch_catalog_snapshot()
         if snapshot_data is None:
-            self.logger.debug("Runtime catalog snapshot fetching is disabled or not configured.")
+            self.logger.debug(
+                "Runtime catalog snapshot fetching is disabled or not configured."
+            )
             return
         ctx.runtime_catalog_snapshot = snapshot_data
         if output_path is not None:
@@ -168,9 +196,7 @@ class BuildPipeline:
                     cursor = cursor.setdefault(part, {})
                 cursor[parts[-1]] = parsed
             except Exception:
-                self.logger.exception(
-                    "Failed to load data file %s", data_file
-                )
+                self.logger.exception("Failed to load data file %s", data_file)
                 if ctx.strict:
                     raise
 

@@ -1,0 +1,191 @@
+"""Phase 5: the build-time search index and the search island."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tests.site_factory import build_site, make_site, page, read
+
+SEARCH_JS = (
+    Path(__file__).resolve().parent.parent
+    / "packages"
+    / "wg-core"
+    / "core"
+    / "static"
+    / "search"
+    / "search.js"
+)
+
+FILES = {
+    "source/blog/tea.md": page(
+        "Persian tea",
+        "Brewing <em>كتاب</em> tea in ۱۴۰۳ with a samovar.",
+        date="2026-01-03",
+        tags=["drinks"],
+    ),
+    "source/pages/secret.md": page("Secret", "Hidden page.", search=False),
+    "source/pages/private.md": page("Private", "Not indexed.", noindex=True),
+}
+
+
+def _index(root: Path) -> dict:
+    return json.loads(read(root, "output/search-index.json"))
+
+
+def test_the_build_writes_an_index_of_searchable_pages(tmp_path, monkeypatch):
+    root = make_site(tmp_path / "site", files=FILES)
+    monkeypatch.chdir(root)
+    build_site(root)
+    index = _index(root)
+    assert index["version"] == 1 and index["language"] == "en"
+    titles = {entry["t"] for entry in index["pages"]}
+    assert {"Home", "About", "First Post", "Persian tea"} <= titles
+    assert not titles & {
+        "Secret",
+        "Private",
+        "Blog",
+    }  # opted out, noindex, collection index
+    tea = next(entry for entry in index["pages"] if entry["t"] == "Persian tea")
+    assert tea["u"] == "/blog/persian-tea/"
+    assert "<em>" not in tea["x"] and "samovar" in tea["x"]
+    assert tea["c"] == "blog" and tea["k"] == ["drinks"]
+    assert (root / "output/assets/wg/search/search.js").is_file()
+    assert (root / "output/assets/wg/search/search.css").is_file()
+
+    html = read(root, "output/about/index.html")
+    assert 'data-wg-search data-index="/search-index.json"' in html
+    assert (
+        '<label class="wg-search__label" for="wg-search-input">Search this site</label>'
+        in html
+    )
+    assert '<script src="/assets/wg/search/search.js" defer></script>' in html
+    assert 'href="/assets/wg/search/search.css"' in html
+
+
+def test_text_is_cut_to_text_chars(tmp_path, monkeypatch):
+    root = make_site(
+        tmp_path / "site",
+        {"search": {"text_chars": 10}},
+        files={"source/pages/long.md": page("Long", "word " * 200)},
+    )
+    monkeypatch.chdir(root)
+    build_site(root)
+    long_entry = next(entry for entry in _index(root)["pages"] if entry["t"] == "Long")
+    assert len(long_entry["x"]) == 10
+
+
+def test_search_can_be_turned_off(tmp_path, monkeypatch):
+    root = make_site(tmp_path / "site", {"search": {"enabled": False}})
+    monkeypatch.chdir(root)
+    build_site(root)
+    assert not (root / "output/search-index.json").exists()
+    assert not (root / "output/assets/wg/search").exists()
+    html = read(root, "output/about/index.html")
+    assert "wg-search" not in html and "search.js" not in html
+
+
+def test_index_and_island_work_under_base_path(tmp_path, monkeypatch):
+    root = make_site(
+        tmp_path / "site", {"site": {"base_url": "https://you.github.io/repo/"}}
+    )
+    monkeypatch.chdir(root)
+    build_site(root)
+    urls = {entry["u"] for entry in _index(root)["pages"]}
+    assert "/repo/about/" in urls and all(url.startswith("/repo/") for url in urls)
+    html = read(root, "output/about/index.html")
+    assert 'data-index="/repo/search-index.json"' in html
+    assert 'src="/repo/assets/wg/search/search.js"' in html
+
+
+@pytest.mark.parametrize(
+    "theme",
+    ["minimal-blog", "docs-basic", "editorial-ledger", "midnight-zine", "sunlit-notes"],
+)
+def test_every_theme_shows_the_island_in_persian(tmp_path, monkeypatch, theme):
+    root = make_site(
+        tmp_path / "site", {"site": {"language": "fa"}, "theme": {"name": theme}}
+    )
+    monkeypatch.chdir(root)
+    build_site(root)
+    html = read(root, "output/about/index.html")
+    assert html.count("data-wg-search") == 1
+    assert "جست‌وجو در سایت" in html
+    assert "نتیجه‌ای برای «{query}» پیدا نشد." in html
+    assert _index(root)["language"] == "fa"
+
+
+def test_built_pages_with_search_pass_the_accessibility_checks(tmp_path, monkeypatch):
+    from scripts.check_accessibility import check_html, html_files
+
+    root = make_site(tmp_path / "site", {"site": {"language": "fa"}})
+    monkeypatch.chdir(root)
+    build_site(root)
+    problems = []
+    for path in html_files([root / "output"]):
+        problems += check_html(path.read_text(encoding="utf-8"), str(path))
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("كتاب", "کتاب"),  # Arabic kaf/yeh -> Persian
+        ("علي", "علی"),
+        ("مدرسة", "مدرسه"),
+        ("كِتَابٌ", "کتاب"),  # diacritics dropped
+        ("می\u200cخواهم", "می خواهم"),  # ZWNJ is a word break
+        ("۱۴۰۳ و ٢٠٢٦", "1403 و 2026"),
+        ("آب أو إذا", "اب او اذا"),
+        ("  Hello   WORLD ", "hello world"),
+        ("ﻛﺘﺎﺏ", "کتاب"),  # presentation forms via NFKC
+        ("کـــتاب", "کتاب"),  # tatweel
+    ],
+)
+def test_normalize(text, expected):
+    from core.search import normalize
+
+    assert normalize(text) == expected
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_browser_normalizes_like_the_build():
+    from core.search import normalize
+
+    samples = [
+        "كتاب",
+        "علي",
+        "مدرسة",
+        "كِتَابٌ",
+        "می\u200cخواهم",
+        "۱۴۰۳ و ٢٠٢٦",
+        "آب أو إذا",
+        "ﻛﺘﺎﺏ",
+        "Ünïcode ÇA",
+        "کـــتاب",
+    ]
+    script = (
+        f"const s = require({json.dumps(str(SEARCH_JS))});"
+        f"const samples = {json.dumps(samples)};"
+        "const entries = s.prepare(["
+        "{t: 'Persian tea', x: 'Brewing كتاب tea in ۱۴۰۳'},"
+        "{t: 'Tea set', x: 'copper'},"
+        "{t: 'Coffee', x: 'no match'}]);"
+        "const hits = s.search(entries, 'TEA کتاب 1403').map(h => h.entry.page.t);"
+        "const order = s.search(entries, 'tea').map(h => h.entry.page.t);"
+        "console.log(JSON.stringify({n: samples.map(s.normalize), hits, order}));"
+    )
+    result = subprocess.run(
+        ["node", "-e", script], capture_output=True, text=True, check=True, timeout=30
+    )
+    data = json.loads(result.stdout)
+    assert data["n"] == [normalize(sample) for sample in samples]
+    assert data["hits"] == ["Persian tea"]
+    assert data["order"] == [
+        "Tea set",
+        "Persian tea",
+    ]  # title starting with the word first

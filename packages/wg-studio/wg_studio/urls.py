@@ -10,6 +10,7 @@ app_name = "wg_studio"
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("login/", views.login, name="login"),
+    path("setup/", views.first_run, name="setup"),
     path("logout/", views.logout, name="logout"),
     path("language/", views.set_language, name="set_language"),
     path("content/", views.content_list, name="content"),

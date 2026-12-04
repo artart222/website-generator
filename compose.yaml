@@ -1,5 +1,6 @@
-# `docker compose up` brings up the static site (http://localhost:8000) and
-# the commerce runtime with its admin panel (http://localhost:8787/admin/).
+# `docker compose up` brings up the static site (http://localhost:8000), the
+# commerce runtime with its admin panel (http://localhost:8787/admin/) and
+# the studio, the owner's web panel (http://localhost:8787/studio/).
 #
 # Postgres is the default database; secrets are generated on first start
 # into the `secrets` volume (nothing is hard-coded here). Everything can be
@@ -8,10 +9,15 @@
 #
 #   COMPOSE_PROFILES=worker   also start Redis + Celery (set WG_CELERY_EAGER=False)
 #   WG_DATABASE_URL=sqlite:////var/lib/wg/data/db.sqlite3   use SQLite instead
+#   WG_STUDIO_ENABLED=False   turn the studio off
 #
-# The studio (web panel at http://localhost:8787/studio/) needs the site
-# source and the published site on volumes: add compose.studio.yaml, e.g.
-#   docker compose -f compose.yaml -f compose.studio.yaml up -d
+# First run of the studio: open http://localhost:8787/studio/setup/, enter
+# the one-time setup code and choose the owner's password. Read the code with
+#   docker compose exec runtime cat /var/lib/wg-secrets/studio_setup_code
+# The site source (/srv/site) and the published site (/var/lib/wg/www) live
+# on volumes, so edits and publishes made in the studio survive restarts.
+# They are filled from the image only when the volumes are first created;
+# after that the studio's files win over a rebuilt image.
 
 name: website-generator
 
@@ -77,8 +83,20 @@ x-runtime-env: &runtime-env
   WG_ADMIN_LOGIN_IP_MAX_FAILURES: ${WG_ADMIN_LOGIN_IP_MAX_FAILURES:-}
   WG_ADMIN_LOGIN_WINDOW: ${WG_ADMIN_LOGIN_WINDOW:-}
   WG_ADMIN_LOGIN_LOCKOUT: ${WG_ADMIN_LOGIN_LOCKOUT:-}
-  # The studio is off unless compose.studio.yaml is added (see the top).
-  WG_STUDIO_ENABLED: ${WG_STUDIO_ENABLED:-False}
+  # The studio (docs/en/studio.md, فارسی: docs/fa/studio.md).
+  WG_STUDIO_ENABLED: ${WG_STUDIO_ENABLED:-True}
+  WG_STUDIO_SITE_DIR: /srv/site
+  WG_STUDIO_DATA_DIR: /var/lib/wg/data/studio
+  WG_STUDIO_PUBLISH_DIR: /var/lib/wg/www/current
+  WG_STUDIO_LANGUAGE: ${WG_STUDIO_LANGUAGE:-fa}
+  WG_STUDIO_TIME_ZONE: ${WG_STUDIO_TIME_ZONE:-Asia/Tehran}
+  # First-run setup code (the owner picks their password at /studio/setup/).
+  WG_STUDIO_SETUP_CODE_FILE: /var/lib/wg-secrets/studio_setup_code
+  # Studio sign-in limit (docs/en/studio.md#sign-in-limit).
+  WG_STUDIO_LOGIN_MAX_FAILURES: ${WG_STUDIO_LOGIN_MAX_FAILURES:-5}
+  WG_STUDIO_LOGIN_IP_MAX_FAILURES: ${WG_STUDIO_LOGIN_IP_MAX_FAILURES:-20}
+  WG_STUDIO_LOGIN_WINDOW: ${WG_STUDIO_LOGIN_WINDOW:-900}
+  WG_STUDIO_LOGIN_LOCKOUT: ${WG_STUDIO_LOGIN_LOCKOUT:-900}
 
 services:
   # One-shot: create missing secrets in the `secrets` volume, then exit.
@@ -117,6 +135,9 @@ services:
       - runtime-static:/var/lib/wg/static
       - runtime-media:/var/lib/wg/media
       - runtime-data:/var/lib/wg/data
+      # The studio edits the site source and publishes into the web root.
+      - site-source:/srv/site
+      - site-www:/var/lib/wg/www
     depends_on:
       init:
         condition: service_completed_successfully
@@ -144,6 +165,8 @@ services:
       - "${WG_RUNTIME_PORT:-8787}:8787"
     volumes:
       - runtime-static:/srv/runtime-static:ro
+      # What the studio publishes (html/current is swapped as a whole).
+      - site-www:/usr/share/nginx/html:ro
     depends_on:
       runtime:
         condition: service_healthy
@@ -199,3 +222,5 @@ volumes:
   runtime-static:
   runtime-media:
   runtime-data:
+  site-source:
+  site-www:

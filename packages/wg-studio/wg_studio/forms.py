@@ -23,6 +23,43 @@ class OwnerLoginForm(AuthenticationForm):
             raise forms.ValidationError(self.error_messages["not_owner"], code="not_owner")
 
 
+class OwnerSetupForm(forms.Form):
+    """First run: the setup code, the owner's user name and a new password."""
+
+    code = forms.CharField(label=_("Setup code"), strip=True, max_length=200)
+    username = forms.CharField(label=_("Username"), initial="owner", max_length=150, strip=True)
+    password1 = forms.CharField(label=_("New password"), strip=False, widget=forms.PasswordInput)
+    password2 = forms.CharField(label=_("New password again"), strip=False, widget=forms.PasswordInput)
+
+    def clean_username(self) -> str:
+        from django.contrib.auth import get_user_model
+
+        username = str(self.cleaned_data["username"])
+        user_model = get_user_model()
+        field = user_model._meta.get_field(user_model.USERNAME_FIELD)
+        for validator in field.validators:
+            validator(username)
+        if user_model.objects.filter(username=username).exists():
+            raise forms.ValidationError(_("An account with this name already exists. Choose another name."))
+        return username
+
+    def clean(self) -> dict[str, Any]:
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.password_validation import validate_password
+
+        data = super().clean() or {}
+        first, second = data.get("password1"), data.get("password2")
+        if first and second and first != second:
+            self.add_error("password2", _("The two passwords are not the same."))
+        elif first and data.get("username"):
+            user = get_user_model()(username=data["username"])
+            try:
+                validate_password(first, user)
+            except forms.ValidationError as exc:
+                self.add_error("password1", exc)
+        return data
+
+
 def _yaml_mapping(text: str) -> dict[str, Any]:
     import yaml
 

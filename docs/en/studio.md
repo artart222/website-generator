@@ -59,6 +59,16 @@ never written to a file or the repository, and Django's password rules
 apply. Every change in the panel is a POST form with a CSRF token; signing
 out is a POST too.
 
+**First-run setup.** Instead of creating the owner beforehand, a server can
+let the owner choose their own password: set `WG_STUDIO_SETUP_CODE_FILE`
+(or `WG_STUDIO_SETUP_CODE`) to a random one-time code. While no member of
+`studio_owner` exists, the sign-in page links to `/studio/setup/`, which
+asks for that code, a user name (`owner` by default; an existing account
+name is refused) and the new password twice. The owner is created and
+signed in, and the page closes for good. Wrong codes count as failed
+sign-ins under the limit below. Docker Compose does this by default: see
+[Docker Compose](docker.md#studio-in-compose).
+
 ## Sign-in limit
 
 Failed sign-ins are counted per account and per IP address. After 5
@@ -201,7 +211,7 @@ shows the log and, when done, the site address.
 
 When `WG_STUDIO_PUBLISH_DIR` is set, a **this_server** target publishes
 into that folder (a `same_server` target that is not written to
-`config.yaml`). Docker Compose with `compose.studio.yaml` sets it to the
+`config.yaml`). Docker Compose sets it to the
 folder nginx serves; see [Docker Compose](docker.md).
 
 ## Products and stock
@@ -330,6 +340,7 @@ All settings are environment variables; secrets are never stored in files.
 | `WG_STUDIO_LANGUAGE` | `fa` | Default panel language. |
 | `WG_STUDIO_TIME_ZONE` | `Asia/Tehran` | Time zone for dates in the panel. |
 | `WG_STUDIO_ENABLED` | `True` | Set `False` to keep the runtime from mounting `/studio/`. |
+| `WG_STUDIO_SETUP_CODE` / `WG_STUDIO_SETUP_CODE_FILE` | (empty) | One-time code for the first-run setup page; see [The owner account](#the-owner-account). |
 | `WG_STUDIO_LOGIN_MAX_FAILURES` | `5` | Failed sign-ins per account before a lockout (`0`: no limit). |
 | `WG_STUDIO_LOGIN_IP_MAX_FAILURES` | `20` | Failed sign-ins per IP address before a lockout (`0`: no limit). |
 | `WG_STUDIO_LOGIN_WINDOW` | `900` | Seconds the failures are counted over. |

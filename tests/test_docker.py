@@ -334,20 +334,43 @@ def test_ensure_admin_creates_only_the_first_superuser():
     assert container.ensure_admin("", "x") is False
 
 
-def test_compose_studio_override_shares_the_site_and_web_root():
-    studio = yaml.safe_load((REPO_ROOT / "compose.studio.yaml").read_text(encoding="utf-8"))
-    runtime = studio["services"]["runtime"]
-    assert runtime["environment"]["WG_STUDIO_ENABLED"] == "True"
-    assert runtime["environment"]["WG_STUDIO_PUBLISH_DIR"] == "/var/lib/wg/www/current"
-    assert runtime["environment"]["WG_STUDIO_OWNER_PASSWORD_FILE"].startswith("/var/lib/wg-secrets/")
+def test_plain_compose_up_runs_the_studio_and_shares_the_site_and_web_root():
+    assert not (REPO_ROOT / "compose.studio.yaml").exists()
+    services = _compose()["services"]
+    runtime = services["runtime"]
+    env = runtime["environment"]
+    assert env["WG_STUDIO_ENABLED"] == "${WG_STUDIO_ENABLED:-True}"
+    assert env["WG_STUDIO_SITE_DIR"] == "/srv/site"
+    assert env["WG_STUDIO_PUBLISH_DIR"] == "/var/lib/wg/www/current"
+    # The owner picks a password on the first-run page; no generated password.
+    assert env["WG_STUDIO_SETUP_CODE_FILE"] == "/var/lib/wg-secrets/studio_setup_code"
+    assert "WG_STUDIO_OWNER_PASSWORD_FILE" not in env
+    assert "studio_setup_code" in container.SECRET_FILES
+    assert "studio_owner_password" not in container.SECRET_FILES
     assert "site-source:/srv/site" in runtime["volumes"]
     assert "site-www:/var/lib/wg/www" in runtime["volumes"]
-    assert "site-www:/usr/share/nginx/html:ro" in studio["services"]["web"]["volumes"]
-    assert _compose()["services"]["runtime"]["environment"]["WG_STUDIO_ENABLED"].endswith(":-False}")
+    assert "site-www:/usr/share/nginx/html:ro" in services["web"]["volumes"]
+    assert {"site-source", "site-www"} <= set(_compose()["volumes"])
     assert "root /usr/share/nginx/html/current;" in NGINX.read_text(encoding="utf-8")
     dockerfile = DOCKERFILE.read_text(encoding="utf-8")
-    assert "./packages/wg-studio" in dockerfile
+    assert "./packages/wg-studio" in dockerfile and "compose.studio" not in dockerfile
     assert "/srv/www /var/lib/wg/www/current" in dockerfile and "/srv/www /usr/share/nginx/html/current" in dockerfile
+
+
+@pytest.mark.django_db
+def test_container_points_at_the_setup_code_until_an_owner_exists(settings, monkeypatch, tmp_path, caplog):
+    from wg_studio.auth import make_owner
+
+    code = tmp_path / "studio_setup_code"
+    code.write_text("one-time-code\n", encoding="utf-8")
+    monkeypatch.setenv("WG_STUDIO_SETUP_CODE_FILE", str(code))
+    monkeypatch.delenv("WG_STUDIO_SETUP_CODE", raising=False)
+    settings.WG_STUDIO_ENABLED = True
+    assert container.studio_needs_setup() is True
+    make_owner("owner", "correct-horse-battery-staple")
+    assert container.studio_needs_setup() is False
+    settings.WG_STUDIO_ENABLED = False
+    assert container.studio_needs_setup() is False
 
 
 @pytest.mark.django_db

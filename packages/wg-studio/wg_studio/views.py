@@ -18,12 +18,13 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 from wg_contracts.l10n import localize_digits
 
-from . import content, nav, throttle
+from . import content, nav, setup, throttle
 from .auth import STUDIO_LANGUAGES, owner_required, with_language
 from .forms import (
     EntryForm,
     NewEntryForm,
     OwnerLoginForm,
+    OwnerSetupForm,
     SiteSettingsForm,
     ThemeTokensForm,
 )
@@ -76,7 +77,61 @@ class StudioLoginView(auth_views.LoginView):
         return super().form_invalid(form)
 
 
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context: dict[str, Any] = super().get_context_data(**kwargs)
+        context["needs_setup"] = setup.needs_setup()
+        return context
+
+
 login = with_language(StudioLoginView.as_view())
+
+
+@with_language
+def first_run(request: HttpRequest) -> HttpResponse:
+    """First run: create the owner with the setup code (see ``setup``)."""
+    from django.contrib.auth import login as auth_login
+
+    from .auth import make_owner
+
+    if not setup.needs_setup():
+        return redirect("wg_studio:login")
+    ip = throttle.client_ip(request)
+    form = OwnerSetupForm(request.POST or None)
+    status = 200
+    if request.method == "POST":
+        until = throttle.locked_until(ip, setup.THROTTLE_KEY)
+        if until is not None:
+            throttle.blocked(ip, setup.THROTTLE_KEY)
+            form.is_valid()
+            form.errors.clear()  # locked: say only that
+            form.add_error(None, _locked_message(until))
+            status = 429
+        elif not setup.code_matches(str(request.POST.get("code", ""))):
+            until = throttle.record_failure(ip, setup.THROTTLE_KEY)
+            form.is_valid()
+            if until is not None:
+                form.errors.clear()
+                form.add_error(None, _locked_message(until))
+                status = 429
+            else:
+                form.add_error("code", _("This setup code is not right."))
+                status = 400
+        elif form.is_valid():
+            throttle.record_success(ip, setup.THROTTLE_KEY)
+            user, _created = make_owner(form.cleaned_data["username"], form.cleaned_data["password1"])
+            throttle.audit(
+                "studio.owner_created",
+                user.username,
+                ip,
+                "owner created with the first-run setup",
+                {},
+            )
+            auth_login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            messages.success(request, _("The studio is yours. Keep your password somewhere safe."))
+            return redirect("wg_studio:dashboard")
+        else:
+            status = 400
+    return render(request, "wg_studio/setup.html", studio_context(request, form=form), status=status)
 
 
 @require_POST

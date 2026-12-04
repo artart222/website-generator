@@ -3,7 +3,7 @@
 # Images for `docker compose up` (see compose.yaml and docs/en/docker.md):
 #   web      nginx serving the built static site and proxying the runtime
 #   runtime  the Django commerce runtime (gunicorn), also used for Celery;
-#            it serves the studio at /studio/ with compose.studio.yaml
+#            it also serves the studio at /studio/
 #
 # Nothing is downloaded at build or run time except pinned Python wheels
 # (from PyPI, a mirror via PIP_INDEX_URL, or docker/wheelhouse/ offline).
@@ -63,7 +63,7 @@ ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     NGINX_ENVSUBST_FILTER=^NGINX_
 COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 # The site lives in html/current so the studio can publish a new version by
-# swapping that folder (compose.studio.yaml shares it with the runtime).
+# swapping that folder (compose.yaml shares it with the runtime).
 COPY --from=site /srv/www /usr/share/nginx/html/current
 EXPOSE 80 8787
 
@@ -78,7 +78,7 @@ RUN groupadd --system --gid 10001 wg \
 COPY --from=python-deps /opt/wg /opt/wg
 # The runtime reads the integrations (payments, tax, ...) from the site config.
 COPY --from=site --chown=wg:wg /srv/site /srv/site
-# The published site, for the studio's "this server" target (compose.studio.yaml).
+# The published site, for the studio's "this server" target (compose.yaml).
 COPY --from=site --chown=wg:wg /srv/www /var/lib/wg/www/current
 ENV DJANGO_SETTINGS_MODULE=wg_runtime.settings \
     WG_CONFIG_PATH=/srv/site/${WG_SITE_CONFIG} \

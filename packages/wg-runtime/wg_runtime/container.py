@@ -4,12 +4,15 @@ Commands:
 
 ``init-secrets``
     Create any missing secret files (Django key, payment callback secret,
-    Postgres and admin passwords) in ``$WG_SECRETS_DIR`` with random values.
+    Postgres and admin passwords, the studio's one-time setup code) in
+    ``$WG_SECRETS_DIR`` with random values.
     Nothing is hard-coded; existing files are never overwritten.
 ``serve``
     Wait for the database, migrate, collect static files, create the role
-    groups, the first admin user and (with the studio on) the studio owner,
-    then ``exec`` gunicorn.
+    groups and the first admin user, then ``exec`` gunicorn. With the studio
+    on and no owner yet, the log says where the first-run setup code is
+    (the owner chooses their own password at ``/studio/setup/``); setting
+    ``WG_STUDIO_OWNER_PASSWORD(_FILE)`` creates the owner directly instead.
 ``worker`` / ``beat``
     ``exec`` a Celery worker or the beat scheduler (the ``worker`` profile).
 ``manage <args>``
@@ -39,7 +42,8 @@ SECRET_FILES: dict[str, int] = {
     "payment_callback_secret": 0o600,
     "postgres_password": 0o644,
     "admin_password": 0o600,
-    "studio_owner_password": 0o600,
+    # One-time code for the studio's first-run setup page (wg_studio.setup).
+    "studio_setup_code": 0o600,
 }
 
 
@@ -150,6 +154,17 @@ def ensure_studio_owner(username: str, password: str) -> bool:
     return True
 
 
+def studio_needs_setup() -> bool:
+    """The studio is on, has a setup code and no owner yet. Needs Django set up."""
+    from django.conf import settings
+
+    if not getattr(settings, "WG_STUDIO_ENABLED", False):
+        return False
+    from wg_studio.setup import needs_setup
+
+    return needs_setup()
+
+
 def _django_setup() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "wg_runtime.settings")
     import django
@@ -193,6 +208,12 @@ def prepare(environ: Mapping[str, str]) -> None:
             "docker compose exec runtime cat %s",
             owner,
             environ.get("WG_STUDIO_OWNER_PASSWORD_FILE", "") or "<WG_STUDIO_OWNER_PASSWORD_FILE>",
+        )
+    elif studio_needs_setup():
+        logger.warning(
+            "The studio has no owner yet. Open /studio/setup/ and enter the setup code from: "
+            "docker compose exec runtime cat %s",
+            environ.get("WG_STUDIO_SETUP_CODE_FILE", "") or "<WG_STUDIO_SETUP_CODE_FILE>",
         )
 
 

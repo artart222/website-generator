@@ -792,3 +792,42 @@ msgstr "«%(name)s» و تاریخچهٔ موجودی آن حذف می‌شون�
 
 msgid "“%(name)s”, its variants and their stock history will be deleted. No order uses it."
 msgstr "«%(name)s»، گونه‌هایش و تاریخچهٔ موجودی آن‌ها حذف می‌شوند. هیچ سفارشی از آن استفاده نمی‌کند."
+
+msgid "Setup code"
+msgstr "کد راه‌اندازی"
+
+msgid "New password"
+msgstr "گذرواژهٔ تازه"
+
+msgid "New password again"
+msgstr "تکرار گذرواژهٔ تازه"
+
+msgid "An account with this name already exists. Choose another name."
+msgstr "حسابی با این نام وجود دارد. نام دیگری انتخاب کنید."
+
+msgid "The two passwords are not the same."
+msgstr "دو گذرواژه یکسان نیستند."
+
+msgid "This setup code is not right."
+msgstr "این کد راه‌اندازی درست نیست."
+
+msgid "The studio is yours. Keep your password somewhere safe."
+msgstr "استودیو اکنون مال شماست. گذرواژه‌تان را جای امنی نگه دارید."
+
+msgid "Set up the studio"
+msgstr "راه‌اندازی استودیو"
+
+msgid "Nobody owns this studio yet. Enter the setup code and choose the owner's user name and password."
+msgstr "این استودیو هنوز مالکی ندارد. کد راه‌اندازی را وارد کنید و نام کاربری و گذرواژهٔ مالک را انتخاب کنید."
+
+msgid "With Docker Compose, read the setup code on the server with:"
+msgstr "در Docker Compose، کد راه‌اندازی را روی سرور با این فرمان بخوانید:"
+
+msgid "At least 10 characters, not only digits, and not a common password."
+msgstr "دست‌کم ۱۰ نویسه، نه فقط رقم و نه یک گذرواژهٔ رایج."
+
+msgid "Create the owner and sign in"
+msgstr "ساختن مالک و ورود"
+
+msgid "First run: nobody owns this studio yet. Set it up with the setup code."
+msgstr "نخستین اجرا: این استودیو هنوز مالکی ندارد. آن را با کد راه‌اندازی راه‌اندازی کنید."

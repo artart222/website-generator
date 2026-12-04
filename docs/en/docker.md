@@ -8,6 +8,7 @@
 |------------|----------------------------------------------------------------|----------------------------------|
 | `web`      | nginx serving the built static site                            | http://localhost:8000            |
 | `web`      | the same nginx, proxying the runtime (checkout API + admin)    | http://localhost:8787/admin/     |
+| `web`      | the same nginx, proxying the studio (the owner's panel)        | http://localhost:8787/studio/    |
 | `runtime`  | the Django commerce runtime (gunicorn)                         | (behind nginx)                   |
 | `postgres` | PostgreSQL 17, the default database                            | (internal only)                  |
 | `init`     | one-shot job that creates missing secrets, then exits          |                                  |
@@ -24,14 +25,16 @@ docker compose exec runtime cat /var/lib/wg-secrets/admin_password
 ```
 
 Open http://localhost:8000 for the site and http://localhost:8787/admin/
-for the panel (user `admin`, the password printed above).
+for the panel (user `admin`, the password printed above). The studio is at
+http://localhost:8787/studio/; on the first run it asks for a setup code
+(see [Studio in Compose](#studio-in-compose)).
 
 ## Secrets
 
 Nothing secret is written in `compose.yaml` or the images. On the first
 start the `init` service writes random values to the `secrets` volume:
-the Django secret key, the payment-callback secret, the Postgres password
-and the first admin password. They are passed to the containers as
+the Django secret key, the payment-callback secret, the Postgres password,
+the first admin password and the studio's one-time setup code. They are passed to the containers as
 `*_FILE` paths and survive restarts. To use your own values, set the
 variable itself (for example `DJANGO_SECRET_KEY`) in the runtime's
 environment; a direct value wins over the file.
@@ -67,6 +70,9 @@ the secrets.
 | `WG_EMAIL_SELLER` / `WG_EMAIL_FROM` | (empty) | Your address(es) and the sender |
 | `WG_SMTP_HOST` / `WG_SMTP_PORT` / `WG_SMTP_USER` | (empty) / `587` | SMTP server; the password is the `smtp_password` secret (see Secrets) |
 | `WG_SMTP_SSL` / `WG_SMTP_STARTTLS` | `False` / `True` | TLS from the start (port 465) or STARTTLS |
+| `WG_STUDIO_ENABLED` | `True` | `False` turns the studio off |
+| `WG_STUDIO_LANGUAGE` / `WG_STUDIO_TIME_ZONE` | `fa` / `Asia/Tehran` | Studio language and the time zone of its dates |
+| `WG_STUDIO_LOGIN_MAX_FAILURES` / `WG_STUDIO_LOGIN_IP_MAX_FAILURES` | `5` / `20` | Studio sign-in limit; see [Studio](studio.md#sign-in-limit) |
 | `COMPOSE_PROFILES` | (empty) | `worker` also starts Redis + Celery |
 
 ### SQLite instead of Postgres
@@ -142,20 +148,46 @@ Iran. Run this stack on the VPS, then:
 
 ## Studio in Compose
 
-Add `compose.studio.yaml` to run the studio inside the stack (the runtime
-serves it at `http://localhost:8787/studio/`):
+The studio, the owner's web panel, is part of the plain `docker compose up`:
+the runtime serves it at http://localhost:8787/studio/. Set
+`WG_STUDIO_ENABLED=False` in `.env` to turn it off.
+
+**First run.** Nobody owns the studio yet, so it shows a setup page. Read
+the one-time setup code from the secrets volume, open
+http://localhost:8787/studio/setup/, enter the code and choose the owner's
+user name and password (at least 10 characters; Django's password rules
+apply). The owner is created and signed in, and the setup page closes for
+good: once an owner exists the code no longer works. Wrong codes count as
+failed sign-ins, so the code cannot be guessed. The runtime's log repeats
+the hint on every start until the owner exists.
 
 ```bash
-docker compose -f compose.yaml -f compose.studio.yaml up -d
-docker compose exec runtime cat /var/lib/wg-secrets/studio_owner_password
+docker compose exec runtime cat /var/lib/wg-secrets/studio_setup_code
 ```
 
-The owner (`WG_STUDIO_OWNER`, default `owner`) is created on the first
-start with a generated password in the secrets volume. The site source and
-the published site move to the `site-source` and `site-www` volumes, so
-studio edits and publishes survive restarts; nginx serves
-`/usr/share/nginx/html/current`, which the studio's **this_server** target
-replaces in one step. The volumes are filled from the image only when they
-are created: after that a rebuilt image does not replace the studio's files
-(remove the volumes to start again from the repository). Without the
-override file the stack behaves as before and the studio is off.
+To create or reset the owner from the command line instead (the password is
+asked for, never passed as an argument), run
+`docker compose exec runtime python -m wg_runtime.container manage create_studio_owner owner`.
+
+**Locked out.** After too many failed sign-ins the studio or the admin
+refuses sign-in for 15 minutes (see [Studio](studio.md#sign-in-limit) and
+[Admin sign-in limit](commerce.md#admin-sign-in-limit)). Wait, or lift the
+lockout on the server:
+
+```bash
+docker compose exec runtime python -m wg_runtime.container manage studio_unlock --all
+docker compose exec runtime python -m wg_runtime.container manage admin_unlock --all
+```
+
+`--user NAME` or `--ip ADDRESS` lift a single lockout instead of all of
+them. A forgotten password is reset with `create_studio_owner` (studio) or
+`changepassword` (admin) through the same `manage` command.
+
+The site source and the published site live on the `site-source` and
+`site-www` volumes, so studio edits and publishes survive restarts; nginx
+serves `/usr/share/nginx/html/current`, which the studio's **this_server**
+target replaces in one step. The volumes are filled from the image only when
+they are created: after that a rebuilt image does not replace the studio's
+files (remove the volumes to start again from the repository).
+`compose.studio.yaml` is gone; remove it from `COMPOSE_FILE` if you added it
+there.

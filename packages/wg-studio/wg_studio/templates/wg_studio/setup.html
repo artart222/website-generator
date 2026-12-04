@@ -1,0 +1,29 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Set up the studio" %}{% endblock %}
+{% block content %}
+<section class="card" style="max-width: 30rem; margin-inline: auto;" aria-labelledby="setup-title">
+  <h1 id="setup-title">{% translate "Set up the studio" %}</h1>
+  <p>{% translate "Nobody owns this studio yet. Enter the setup code and choose the owner's user name and password." %}</p>
+  <p class="help">{% translate "With Docker Compose, read the setup code on the server with:" %}</p>
+  <pre class="log"><code>docker compose exec runtime cat /var/lib/wg-secrets/studio_setup_code</code></pre>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <label for="id_code">{% translate "Setup code" %}</label>
+    <input type="text" name="code" id="id_code" autocomplete="one-time-code" required autofocus dir="ltr"{% if form.code.errors %} aria-invalid="true" aria-describedby="code-errors"{% endif %}>
+    {% if form.code.errors %}<ul class="errorlist" id="code-errors">{% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <label for="id_username">{% translate "Username" %}</label>
+    <input type="text" name="username" id="id_username" autocomplete="username" required dir="ltr" value="{{ form.username.value|default:"owner" }}"{% if form.username.errors %} aria-invalid="true" aria-describedby="username-errors"{% endif %}>
+    {% if form.username.errors %}<ul class="errorlist" id="username-errors">{% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <label for="id_password1">{% translate "New password" %}</label>
+    <input type="password" name="password1" id="id_password1" autocomplete="new-password" required aria-describedby="password-help{% if form.password1.errors %} password1-errors{% endif %}"{% if form.password1.errors %} aria-invalid="true"{% endif %}>
+    <p class="help" id="password-help">{% translate "At least 10 characters, not only digits, and not a common password." %}</p>
+    {% if form.password1.errors %}<ul class="errorlist" id="password1-errors">{% for error in form.password1.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <label for="id_password2">{% translate "New password again" %}</label>
+    <input type="password" name="password2" id="id_password2" autocomplete="new-password" required{% if form.password2.errors %} aria-invalid="true" aria-describedby="password2-errors"{% endif %}>
+    {% if form.password2.errors %}<ul class="errorlist" id="password2-errors">{% for error in form.password2.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    <div class="actions"><button type="submit">{% translate "Create the owner and sign in" %}</button></div>
+  </form>
+</section>
+{% endblock %}

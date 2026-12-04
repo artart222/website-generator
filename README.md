@@ -239,7 +239,8 @@ With the order runtime installed, the runtime serves the studio at
 - **Publish**: the `wg deploy` adapters (same server, GitHub Pages,
   Cloudflare Pages, Git) from `deploy.targets`, secrets from the
   environment only; `WG_STUDIO_PUBLISH_DIR` adds a `this_server` target
-  (Compose: `docker compose -f compose.yaml -f compose.studio.yaml up -d`).
+  (on in a plain `docker compose up`; the owner picks a password on the
+  first-run setup page).
 - **Products** (with the runtime): products, variants and stock; every stock
   change is recorded like in the admin, reserved stock can be corrected but
   not below open orders without an explicit confirmation, prices show in

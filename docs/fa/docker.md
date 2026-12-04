@@ -8,6 +8,7 @@
 |------------|----------------------------------------------------------|----------------------------------|
 | `web`      | nginx که سایت استاتیک ساخته‌شده را سرو می‌کند           | http://localhost:8000            |
 | `web`      | همان nginx که درخواست‌ها را به runtime می‌فرستد (پرداخت و پنل) | http://localhost:8787/admin/     |
+| `web`      | همان nginx که استودیو (پنل مالک) را ارائه می‌دهد          | http://localhost:8787/studio/    |
 | `runtime`  | runtime فروشگاه با جنگو (gunicorn)                       | (پشت nginx)                      |
 | `postgres` | PostgreSQL 17، پایگاه‌داده پیش‌فرض                        | (فقط داخلی)                      |
 | `init`     | کار یک‌باره که رازهای (secret) ناموجود را می‌سازد و تمام می‌شود |                                  |
@@ -24,13 +25,16 @@ docker compose exec runtime cat /var/lib/wg-secrets/admin_password
 ```
 
 سایت در http://localhost:8000 و پنل در http://localhost:8787/admin/ است
-(کاربر `admin` و رمزی که دستور بالا نشان می‌دهد).
+(کاربر `admin` و رمزی که دستور بالا نشان می‌دهد). استودیو در
+http://localhost:8787/studio/ است و در نخستین اجرا کد راه‌اندازی می‌خواهد
+([استودیو در کامپوز](#استودیو-در-کامپوز) را ببینید).
 
 ## رازها (Secrets)
 
 هیچ مقدار محرمانه‌ای در `compose.yaml` یا ایمیج‌ها نوشته نشده است. در
 اولین اجرا سرویس `init` مقدارهای تصادفی را در ولوم `secrets` می‌نویسد:
-کلید جنگو، راز امضای بازگشت پرداخت، رمز Postgres و رمز اولین مدیر. این
+کلید جنگو، راز امضای بازگشت پرداخت، رمز Postgres، رمز اولین مدیر و کد
+یک‌بارمصرف راه‌اندازی استودیو. این
 مقدارها به‌صورت مسیرهای `*_FILE` به کانتینرها داده می‌شوند و با ری‌استارت
 از بین نمی‌روند. برای استفاده از مقدار خودتان، خود متغیر (مثلاً
 `DJANGO_SECRET_KEY`) را در محیط runtime تنظیم کنید؛ مقدار مستقیم بر فایل
@@ -65,6 +69,9 @@ docker compose run --rm -T --entrypoint sh init -c 'cat > /var/lib/wg-secrets/sm
 | `WG_EMAIL_SELLER` / `WG_EMAIL_FROM` | (خالی) | نشانی‌های شما و فرستنده |
 | `WG_SMTP_HOST` / `WG_SMTP_PORT` / `WG_SMTP_USER` | (خالی) / `587` | سرور SMTP؛ رمز، راز `smtp_password` است (بخش رازها) |
 | `WG_SMTP_SSL` / `WG_SMTP_STARTTLS` | `False` / `True` | TLS از ابتدا (پورت ۴۶۵) یا STARTTLS |
+| `WG_STUDIO_ENABLED` | `True` | با `False` استودیو خاموش می‌شود |
+| `WG_STUDIO_LANGUAGE` / `WG_STUDIO_TIME_ZONE` | `fa` / `Asia/Tehran` | زبان استودیو و منطقهٔ زمانی تاریخ‌هایش |
+| `WG_STUDIO_LOGIN_MAX_FAILURES` / `WG_STUDIO_LOGIN_IP_MAX_FAILURES` | `5` / `20` | محدودیت ورود استودیو؛ [استودیو](studio.md#محدودیت-ورود) را ببینید |
 | `COMPOSE_PROFILES` | (خالی) | با `worker`، Redis و Celery هم اجرا می‌شوند |
 
 ### SQLite به‌جای Postgres
@@ -140,20 +147,46 @@ WG_CELERY_EAGER=False
 
 ## استودیو در کامپوز
 
-برای اجرای استودیو داخل مجموعه، `compose.studio.yaml` را اضافه کنید
-(runtime آن را در `http://localhost:8787/studio/` ارائه می‌دهد):
+استودیو، پنل وب مالک سایت، بخشی از همان `docker compose up` ساده است:
+runtime آن را در http://localhost:8787/studio/ ارائه می‌دهد. برای خاموش
+کردنش در `.env` مقدار `WG_STUDIO_ENABLED=False` را بگذارید.
+
+**نخستین اجرا.** استودیو هنوز مالکی ندارد، پس یک صفحهٔ راه‌اندازی نشان
+می‌دهد. کد یک‌بارمصرف راه‌اندازی را از ولوم رازها بخوانید، به
+http://localhost:8787/studio/setup/ بروید، کد را وارد کنید و نام کاربری و
+گذرواژهٔ مالک را انتخاب کنید (دست‌کم ۱۰ نویسه؛ قواعد گذرواژهٔ جنگو اعمال
+می‌شود). مالک ساخته می‌شود و وارد می‌شود و صفحهٔ راه‌اندازی برای همیشه بسته
+می‌شود: وقتی مالکی وجود داشته باشد کد دیگر کار نمی‌کند. کدهای نادرست
+ورود ناموفق حساب می‌شوند، پس نمی‌توان کد را حدس زد. لاگ runtime تا وقتی
+مالکی ساخته نشده، در هر اجرا همین راهنما را تکرار می‌کند.
 
 ```bash
-docker compose -f compose.yaml -f compose.studio.yaml up -d
-docker compose exec runtime cat /var/lib/wg-secrets/studio_owner_password
+docker compose exec runtime cat /var/lib/wg-secrets/studio_setup_code
 ```
 
-مالک (`WG_STUDIO_OWNER`، پیش‌فرض `owner`) در اولین اجرا با گذرواژه‌ای
-تصادفی در volume رازها ساخته می‌شود. منبع سایت و سایت منتشرشده به
-volumeهای `site-source` و `site-www` می‌روند، پس ویرایش‌ها و انتشارهای
-استودیو پس از راه‌اندازی دوباره می‌مانند؛ nginx پوشهٔ
-`/usr/share/nginx/html/current` را ارائه می‌دهد که مقصد **this_server**
-استودیو آن را یک‌جا جایگزین می‌کند. volumeها فقط هنگام ساخته شدن از image
-پر می‌شوند: پس از آن image بازسازی‌شده جای فایل‌های استودیو را نمی‌گیرد
-(برای شروع دوباره از مخزن، volumeها را حذف کنید). بدون فایل override
-مجموعه مثل قبل کار می‌کند و استودیو خاموش است.
+برای ساختن یا بازنشانی مالک از خط فرمان (گذرواژه پرسیده می‌شود و هرگز
+آرگومان فرمان نیست)، این را اجرا کنید:
+`docker compose exec runtime python -m wg_runtime.container manage create_studio_owner owner`.
+
+**قفل شدن ورود.** پس از ورودهای ناموفق زیاد، استودیو یا پنل مدیریت ۱۵
+دقیقه ورود را رد می‌کند ([استودیو](studio.md#محدودیت-ورود) و
+[محدودیت ورود به پنل مدیریت](commerce.md#محدودیت-ورود-به-پنل-مدیریت) را
+ببینید). صبر کنید یا قفل را روی سرور بردارید:
+
+```bash
+docker compose exec runtime python -m wg_runtime.container manage studio_unlock --all
+docker compose exec runtime python -m wg_runtime.container manage admin_unlock --all
+```
+
+با `--user NAME` یا `--ip ADDRESS` به جای همه فقط یک قفل برداشته می‌شود.
+گذرواژهٔ فراموش‌شده با `create_studio_owner` (استودیو) یا `changepassword`
+(پنل مدیریت) از طریق همان فرمان `manage` بازنشانی می‌شود.
+
+منبع سایت و سایت منتشرشده در ولوم‌های `site-source` و `site-www` هستند،
+پس ویرایش‌ها و انتشارهای استودیو پس از راه‌اندازی دوباره می‌مانند؛ nginx
+پوشهٔ `/usr/share/nginx/html/current` را ارائه می‌دهد که مقصد
+**this_server** استودیو آن را یک‌جا جایگزین می‌کند. ولوم‌ها فقط هنگام
+ساخته شدن از ایمیج پر می‌شوند: پس از آن ایمیج بازسازی‌شده جای فایل‌های
+استودیو را نمی‌گیرد (برای شروع دوباره از مخزن، ولوم‌ها را حذف کنید). فایل
+`compose.studio.yaml` حذف شده است؛ اگر آن را در `COMPOSE_FILE` گذاشته‌اید،
+از آن‌جا بردارید.

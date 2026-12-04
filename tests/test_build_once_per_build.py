@@ -77,9 +77,9 @@ def test_one_markdown_processor_per_build(tmp_path, monkeypatch):
     created: list[str] = []
     original = discovery_module.create_content_processor
 
-    def counting_factory(name):
+    def counting_factory(name, *args):
         created.append(name)
-        return original(name)
+        return original(name, *args)
 
     monkeypatch.setattr(discovery_module, "create_content_processor", counting_factory)
     root = make_site(tmp_path / "site", files=MANY_POSTS)

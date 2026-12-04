@@ -58,3 +58,10 @@ blocks:
     - cta
     - faq
   custom: []
+# Code highlighting defaults (markdown.highlight in config.yaml overrides them).
+# style is for light backgrounds, dark_style for dark ones; the build picks by the
+# theme's resolved colors.bg (or markdown.highlight.appearance).
+# Dracula, to match the theme's navy and pink.
+highlight:
+  style: friendly
+  dark_style: dracula

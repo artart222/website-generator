@@ -6,6 +6,16 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from processor.highlighting import (
+    ASSET_DIR as HIGHLIGHT_ASSET_DIR,
+)
+from processor.highlighting import (
+    ASSET_NAME as HIGHLIGHT_ASSET_NAME,
+)
+from processor.highlighting import (
+    HighlightSettings,
+    resolve_highlight,
+)
 from utils.fs_manager import FileSystemManager
 
 from .config import Config
@@ -209,6 +219,16 @@ class ThemeManager:
 
         return layout_options
 
+    def highlight_settings(self) -> HighlightSettings:
+        """``markdown.highlight`` over the theme's ``highlight:`` defaults."""
+        theme_defaults = self.manifest.get("highlight")
+        colors = self.get_resolved_tokens().get("colors")
+        return resolve_highlight(
+            self.config.get("markdown.highlight"),
+            theme_defaults if isinstance(theme_defaults, dict) else None,
+            colors.get("bg") if isinstance(colors, dict) else None,
+        )
+
     def get_stylesheets(self) -> list[str]:
         stylesheets = ["/styles/theme-base.css", "/styles/theme.css"]
         font = site_font(self.config)
@@ -217,6 +237,10 @@ class ThemeManager:
 
         if (self.site_theme_dir / "styles" / "overrides.css").exists():
             stylesheets.append("/styles/theme-overrides.css")
+
+        # Before the site's own stylesheets, so they can still adjust it.
+        if self.highlight_settings().enabled:
+            stylesheets.append(f"/{HIGHLIGHT_ASSET_DIR}/{HIGHLIGHT_ASSET_NAME}")
 
         stylesheets.extend(self.project_settings.get("stylesheets", []))
         stylesheets.extend(self.config.get("theme.extra_css_urls", []))

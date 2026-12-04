@@ -15,6 +15,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+from processor.highlighting import (
+    ASSET_DIR as HIGHLIGHT_ASSET_DIR,
+)
+from processor.highlighting import (
+    ASSET_NAME as HIGHLIGHT_ASSET_NAME,
+)
+from processor.highlighting import (
+    highlight_css,
+)
 from processor.tailwind_processor import build_tailwind
 
 from .assets import AssetCopier, OutputPreparer
@@ -69,6 +78,7 @@ class BuildPipeline:
             BuildStep("render_pages", self.renderer.render_all),
             BuildStep("export_json", self._export_json),
             BuildStep("build_search_index", self._build_search_index),
+            BuildStep("write_highlight_css", self._write_highlight_css),
             BuildStep("build_frontend_targets", self._build_frontend_targets),
             BuildStep("emit_runtime_manifest", self._emit_runtime_manifest),
             BuildStep("build_tailwind", self._build_tailwind),
@@ -130,6 +140,24 @@ class BuildPipeline:
             if cache is not None:
                 cache.record_output(path)
         self.logger.info("Wrote the search index (%s).", written[0])
+
+    def _write_highlight_css(self) -> None:
+        """Write the Pygments stylesheet for ``markdown.highlight`` (skipped when disabled)."""
+        ctx = self.ctx
+        settings = ctx.theme_manager.highlight_settings()
+        if not settings.enabled:
+            return
+        target = (
+            Path(ctx.config.get("build.output_directory"))
+            / HIGHLIGHT_ASSET_DIR
+            / HIGHLIGHT_ASSET_NAME
+        )
+        ctx.fs_manager.write_file(target, highlight_css(settings))
+        if ctx.incremental and ctx.build_cache is not None:
+            ctx.build_cache.record_output(target)
+        self.logger.info(
+            "Wrote the highlight stylesheet (%s, %s).", target, settings.appearance
+        )
 
     def _fetch_runtime_catalog(self) -> None:
         ctx = self.ctx

@@ -16,6 +16,7 @@ from typing import Any
 
 from processor.base_processor import ContentProcessor
 from processor.factory import _PROCESSOR_MAP, create_content_processor
+from processor.highlighting import HighlightSettings
 from wg_contracts.hooks import LifecycleEvent
 
 from .build_context import BuildContext
@@ -23,6 +24,10 @@ from .content_sources import load_documents
 from .page import Page
 
 supported_extensions = list(_PROCESSOR_MAP.keys())
+
+# Highlighting settings for the forked parse workers; set by the parent right
+# before it forks, so each worker builds its processors with the site's settings.
+_WORKER_HIGHLIGHT: HighlightSettings | None = None
 
 
 class ExternalCollectionLoader:
@@ -186,7 +191,9 @@ class ContentDiscoverer:
                 # build; MarkdownProcessor resets its state for each page.
                 processor = processors.get(ext)
                 if processor is None:
-                    processor = processors[ext] = create_content_processor(ext)
+                    processor = processors[ext] = create_content_processor(
+                        ext, self.ctx.theme_manager.highlight_settings()
+                    )
                 page.load(processor, parsed.get(path))
                 apply_collection_defaults(page, cfg)
 
@@ -226,7 +233,9 @@ class ContentDiscoverer:
             else:
                 processor = processors.get("md")
                 if processor is None:
-                    processor = processors["md"] = create_content_processor("md")
+                    processor = processors["md"] = create_content_processor(
+                        "md", self.ctx.theme_manager.highlight_settings()
+                    )
                 html = processor.process(body)
                 front_matter = processor.get_metadata()
                 if isinstance(front_matter, dict) and front_matter:
@@ -260,6 +269,8 @@ class ContentDiscoverer:
         ]
         if workers <= 1 or len(paths) < 2 * workers or parallel_mode(mode) != "process":
             return {}
+        global _WORKER_HIGHLIGHT
+        _WORKER_HIGHLIGHT = self.ctx.theme_manager.highlight_settings()
         context = multiprocessing.get_context("fork")
         chunk = max(1, len(paths) // (workers * 4))
         with context.Pool(workers) as pool:
@@ -285,7 +296,9 @@ class ContentDiscoverer:
 
             processor = processors.get(ext)
             if processor is None:
-                processor = processors[ext] = create_content_processor(ext)
+                processor = processors[ext] = create_content_processor(
+                        ext, self.ctx.theme_manager.highlight_settings()
+                    )
             page.load(processor)
             if page.draft:
                 continue
@@ -306,7 +319,9 @@ def _parse_source(path: Path) -> tuple[str, str, dict]:
     ext = os.path.splitext(path)[1].lstrip(".").lower()
     processor = _WORKER_PROCESSORS.get(ext)
     if processor is None:
-        processor = _WORKER_PROCESSORS[ext] = create_content_processor(ext)
+        processor = _WORKER_PROCESSORS[ext] = create_content_processor(
+            ext, _WORKER_HIGHLIGHT
+        )
     raw = Path(path).read_text(encoding="utf-8")
     html = processor.process(raw)
     metadata = processor.get_metadata()

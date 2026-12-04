@@ -1,6 +1,7 @@
 import logging
 
 from .base_processor import ContentProcessor
+from .highlighting import HighlightSettings, markdown_extensions
 from .markdown_processor import MarkdownProcessor
 
 logger = logging.getLogger(__name__)
@@ -13,12 +14,17 @@ _PROCESSOR_MAP = {"md": MarkdownProcessor}
 _DEFAULT_EXTENSIONS = {"md": ["extra", "meta", "codehilite"]}
 
 
-def create_content_processor(name: str) -> ContentProcessor:
+def create_content_processor(
+    name: str, highlight: HighlightSettings | None = None
+) -> ContentProcessor:
     """
     Looks up and returns an instance of the requested content processor.
 
     Args:
         name: The name of the processor (e.g., "md").
+        highlight: Code highlighting settings (``markdown.highlight`` merged
+            with the theme's defaults); ``None`` keeps ``codehilite`` on with
+            its defaults. Only the Markdown processor uses it.
 
     Returns:
         An initialized instance of the content processor.
@@ -38,7 +44,10 @@ def create_content_processor(name: str) -> ContentProcessor:
     try:
         # Check if there are default extensions for this processor type
         extensions = _DEFAULT_EXTENSIONS.get(name.lower())
-        if extensions:
+        if extensions and processor_class is MarkdownProcessor:
+            chosen, configs = markdown_extensions(extensions, highlight)
+            instance = processor_class(extensions=chosen, extension_configs=configs)
+        elif extensions:
             instance = processor_class(extensions=extensions)
         else:
             instance = processor_class()

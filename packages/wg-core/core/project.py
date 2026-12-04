@@ -156,6 +156,7 @@ class Project:
                 "config": self.config.settings,
                 "theme_tokens": self.theme_manager.get_resolved_tokens(),
                 "theme_presets": self.theme_manager.get_component_presets(),
+                "highlight": self.theme_manager.highlight_settings().signature(),
                 "theme_settings_file": hash_files([theme_settings] if theme_settings else []),
                 "templates": hash_files([Path(d) for d in template_dirs], TEMPLATE_SUFFIXES),
                 "locales": hash_files([CORE_LOCALES_DIR, project_locale_dir(self.config)]),

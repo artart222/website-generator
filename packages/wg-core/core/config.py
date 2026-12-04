@@ -60,6 +60,18 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "enabled": [],
         "local_paths": ["./extensions"],
     },
+    "markdown": {
+        # Code highlighting. Empty style/dark_style/appearance mean "the
+        # theme's default" (theme.yaml ``highlight:``); see
+        # processor.highlighting.
+        "highlight": {
+            "enabled": True,
+            "style": "",
+            "dark_style": "",
+            "appearance": "",
+            "line_numbers": False,
+        },
+    },
     "frontend": {
         "targets": [],
         "islands": [],
@@ -302,6 +314,8 @@ class Config:
                 "build.template_engine must be an engine name such as 'django' or 'jinja'."
             )
 
+        self._validate_highlight()
+
         runtime_targets = self.get("runtime.targets", [])
         allowed_runtime_types = {"django_service", "fastapi_service", "mock_runtime"}
         if isinstance(runtime_targets, list):
@@ -369,6 +383,15 @@ class Config:
                 )
 
         self._validate_integration_provider_maps()
+
+    def _validate_highlight(self) -> None:
+        """``markdown.highlight``: known keys, booleans, real Pygments style names."""
+        from processor.highlighting import validate_highlight_config
+
+        try:
+            validate_highlight_config(self.get("markdown.highlight"))
+        except ValueError as exc:
+            raise ConfigError(str(exc)) from exc
 
     def _validate_integration_provider_maps(self) -> None:
         integrations_cfg = self.get("integrations", {})
@@ -450,6 +473,7 @@ class Config:
             ("theme", DEFAULT_SETTINGS["theme"]),
             ("build", DEFAULT_SETTINGS["build"]),
             ("extensions", DEFAULT_SETTINGS["extensions"]),
+            ("markdown", DEFAULT_SETTINGS["markdown"]),
             ("frontend", DEFAULT_SETTINGS["frontend"]),
             ("runtime", DEFAULT_SETTINGS["runtime"]),
             ("experimental", DEFAULT_SETTINGS["experimental"]),

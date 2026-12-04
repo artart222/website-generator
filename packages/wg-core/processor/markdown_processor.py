@@ -14,17 +14,25 @@ class MarkdownProcessor(ContentProcessor):
     Processes content written in Markdown format and converts it to HTML.
     """
 
-    def __init__(self, extensions: list[str] | None = None) -> None:
+    def __init__(
+        self,
+        extensions: list[str] | None = None,
+        extension_configs: dict[str, dict[str, Any]] | None = None,
+    ) -> None:
         """
         Initializes the MarkdownProcessor.
 
         Args:
             extensions: Optional list of Markdown extensions to use
                         (e.g., ['fenced_code', 'tables']).
+            extension_configs: Optional settings per extension (for example
+                        the ``codehilite`` options from ``markdown.highlight``).
         """
         self.logger = logging.getLogger(__name__)
         self.extensions = extensions if extensions is not None else []
-        self._converter = markdown.Markdown(extensions=self.extensions)
+        self._converter = markdown.Markdown(
+            extensions=self.extensions, extension_configs=extension_configs or {}
+        )
         self.meta: dict[str, Any] = {}
         self.front_matter: dict[str, Any] = {}
 

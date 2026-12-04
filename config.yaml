@@ -65,8 +65,13 @@ theme:
   name: minimal-blog
   settings: ./theme.settings.yaml
   site_theme_dir: ./site-theme
-  extra_css_urls:
-    - /styles/code.css
+
+# Code highlighting (Pygments). minimal-blog is a dark theme, so dark_style is
+# the one readers see; the old hand-made styles/code.css was Monokai.
+markdown:
+  highlight:
+    style: default
+    dark_style: monokai
 
 build:
   output_directory: ./output

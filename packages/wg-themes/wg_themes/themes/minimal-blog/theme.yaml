@@ -65,3 +65,10 @@ blocks:
     - faq
   custom:
     - minimal-blog/spotlight
+# Code highlighting defaults (markdown.highlight in config.yaml overrides them).
+# style is for light backgrounds, dark_style for dark ones; the build picks by the
+# theme's resolved colors.bg (or markdown.highlight.appearance).
+# One Dark, to match the theme's dark palette.
+highlight:
+  style: default
+  dark_style: one-dark

@@ -161,7 +161,7 @@ The admin panel is at http://127.0.0.1:8787/admin/. For production use
 ## Payments
 
 `integrations.payments` in `config.yaml` lists the providers; `default` is
-the one new orders use. The store starters use card-to-card.
+the one new orders use. The demo site in this repository, and the store starters, use card-to-card.
 
 **Card-to-card** (`commerce.payment.manual`):
 
@@ -197,10 +197,10 @@ given. The public order status (`GET /orders/<id>`) returns the lines, the
 totals and these payment details, but not what the customer entered at
 checkout.
 
-**The demo gateway** (`commerce.payment.ir.shaparak_like`) is a mock for
+**The bundled mock gateway** (`commerce.payment.ir.shaparak_like`) is for
 development only: the runtime refuses it when `DEBUG` is off unless
-`WG_ALLOW_MOCK_PAYMENTS=True` is set for a demo. Never use it for real
-orders. Payment callbacks must be signed with `WG_PAYMENT_CALLBACK_SECRET`.
+`WG_ALLOW_MOCK_PAYMENTS=True` is set to try it. The demo site does not use
+it. Never use it for real orders. Payment callbacks must be signed with `WG_PAYMENT_CALLBACK_SECRET`.
 
 **Adding a real gateway** needs no change to the core or the runtime:
 write a class that implements

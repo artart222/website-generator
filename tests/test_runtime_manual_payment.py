@@ -114,7 +114,7 @@ def test_confirm_payment_requires_staff():
 def test_confirm_payment_refused_for_gateway_orders(jwt_client):
     response = Client().post(
         "/checkout/session",
-        data=json.dumps({"lines": [{"sku": "COPPER-TRAY-34", "quantity": 1}]}),
+        data=json.dumps({"provider": "iran_gateway", "lines": [{"sku": "COPPER-TRAY-34", "quantity": 1}]}),
         content_type="application/json",
     )
     order_id = response.json()["order_id"]
@@ -165,7 +165,7 @@ def test_mock_gateway_is_refused_when_mock_payments_disabled(settings):
     settings.WG_ALLOW_MOCK_PAYMENTS = False
     response = Client().post(
         "/checkout/session",
-        data=json.dumps({"lines": [{"sku": "COPPER-TRAY-34", "quantity": 1}]}),
+        data=json.dumps({"provider": "iran_gateway", "lines": [{"sku": "COPPER-TRAY-34", "quantity": 1}]}),
         content_type="application/json",
     )
     assert response.status_code == 400

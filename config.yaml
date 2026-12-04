@@ -115,25 +115,29 @@ integrations:
   commerce:
     provider: wg-commerce
   payments:
-    default: iran_gateway
+    # Card-to-card: the shopper sees these details on the order status
+    # page and enters nothing; you confirm the payment in the studio
+    # (Orders) or the admin. The card details below are placeholders,
+    # not a real card. A real gateway is another provider whose adapter
+    # implements PaymentProviderAdapter.
+    default: card_to_card
     providers:
-      # Development only: a fake gateway for the demo. The runtime refuses it
-      # when DEBUG is off (unless WG_ALLOW_MOCK_PAYMENTS=True). A real gateway
-      # is a provider whose adapter implements PaymentProviderAdapter.
-      iran_gateway:
-        adapter: commerce.payment.ir.shaparak_like
-        runtime_target: commerce-api
-        currency: IRR
-        callback_url: http://localhost:8787/payments/callback
       card_to_card:
-        # Offline card-to-card payment: the shopper sees these instructions on
-        # the order status page and the seller confirms payment in the admin.
         adapter: commerce.payment.manual
         runtime_target: commerce-api
         currency: IRR
         instructions: Transfer the order total by card-to-card and keep the receipt. We confirm your order as soon as the payment arrives.
         card_number: "0000-0000-0000-0000"
         account_holder: Bazaar Atelier (demo)
+        bank_name: Example Bank
+      # Development only: a fake gateway to try checkout locally. The
+      # runtime refuses it when DEBUG is off (unless
+      # WG_ALLOW_MOCK_PAYMENTS=True). Never use it for real orders.
+      iran_gateway:
+        adapter: commerce.payment.ir.shaparak_like
+        runtime_target: commerce-api
+        currency: IRR
+        callback_url: http://localhost:8787/payments/callback
   notifications:
     default: local_console
     providers:

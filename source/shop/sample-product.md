@@ -31,8 +31,8 @@ highlights:
 shipping_note: Packed in padded compartments with replacement coverage for transit breakage.
 lead_time: Ships in 2 to 3 business days.
 payment_methods:
-  - iran_gateway
-checkout_provider: iran_gateway
+  - card_to_card
+checkout_provider: card_to_card
 attributes:
   Material: hand-finished ceramic
   Serve count: 6 pieces

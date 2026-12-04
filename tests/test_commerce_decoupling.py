@@ -562,6 +562,26 @@ def test_store_starters_default_to_card_to_card_and_mark_the_mock_dev_only():
         assert "Development only" in text
 
 
+def test_demo_site_defaults_to_card_to_card_and_marks_the_mock_dev_only():
+    import yaml
+
+    from tests.site_factory import REPO_ROOT
+
+    text = (REPO_ROOT / "config.yaml").read_text(encoding="utf-8")
+    payments = yaml.safe_load(text)["integrations"]["payments"]
+    assert payments["default"] == "card_to_card"
+    provider = payments["providers"]["card_to_card"]
+    assert provider["adapter"] == "commerce.payment.manual"
+    assert provider["card_number"] == "0000-0000-0000-0000"
+    assert "Development only" in text
+    # Product pages check out with the default method.
+    for path in (REPO_ROOT / "source" / "shop").glob("*.md"):
+        page = path.read_text(encoding="utf-8")
+        if "checkout_provider:" in page:
+            assert "checkout_provider: card_to_card" in page
+            assert "iran_gateway" not in page
+
+
 
 # -- 4.9: rial by default, Persian digits and Jalali dates in the shop islands
 

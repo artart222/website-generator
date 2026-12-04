@@ -191,7 +191,7 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   with rial amounts and Jalali dates. SMTP comes from the environment only;
   sent through Celery, or right away when no worker runs. See
   [Order e-mails](docs/en/commerce.md#order-e-mails).
-- Payments: the store starters use card-to-card. The order status page
+- Payments: the demo site and the store starters use card-to-card. The order status page
   shows the amount and your card details, the shopper enters nothing, and
   only the seller marks the order paid (studio or admin). The bundled
   Shaparak-like gateway is a development mock, refused when `DEBUG` is

@@ -59,7 +59,7 @@ the secrets.
 | `WG_DATABASE_URL` | `postgres://wg@postgres:5432/wg` | Database; the password comes from the secrets volume |
 | `WG_HTTPS` | `False` | `True` behind HTTPS: secure cookies and HTTPS redirect |
 | `WG_BEHIND_TLS_PROXY` | `False` | `True` when a proxy in front terminates TLS |
-| `WG_ALLOW_MOCK_PAYMENTS` | `False` | Allow the demo payment gateway |
+| `WG_ALLOW_MOCK_PAYMENTS` | `False` | Allow the mock payment gateway |
 | `WG_RUNTIME_LANGUAGE` | `fa` | Admin language (`fa` or `en`) |
 | `WG_EMAIL_NOTIFICATIONS` | `False` | Order e-mails; see [Order e-mails](commerce.md#order-e-mails) |
 | `WG_EMAIL_SELLER` / `WG_EMAIL_FROM` | (empty) | Your address(es) and the sender |

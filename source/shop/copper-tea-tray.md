@@ -31,8 +31,8 @@ highlights:
 shipping_note: Ships in a rigid sleeve with edge guards to protect the hammered rim.
 lead_time: Leaves the workshop in 3 business days.
 payment_methods:
-  - iran_gateway
-checkout_provider: iran_gateway
+  - card_to_card
+checkout_provider: card_to_card
 attributes:
   Finish: hammered copper
   Diameter: 34 cm base model

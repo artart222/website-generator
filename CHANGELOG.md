@@ -438,6 +438,8 @@ All notable changes to this project are documented here. The format follows
   demo config drop `output_file: ./output/runtime/accounting-export.jsonl`;
   `runtime-data/` is git-ignored.
 
+- The demo site now uses card-to-card by default (`config.yaml` and the sample products). The bundled Shaparak-like gateway stays in the config as a development-only provider; the card details are placeholders (`0000-0000-0000-0000`).
+
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute

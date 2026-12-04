@@ -31,8 +31,8 @@ highlights:
 shipping_note: Gift wrap and a handwritten card can be added at checkout.
 lead_time: Dispatches within 24 hours while limited stock lasts.
 payment_methods:
-  - iran_gateway
-checkout_provider: iran_gateway
+  - card_to_card
+checkout_provider: card_to_card
 attributes:
   Origin: Khorasan
   Weight: 8 grams

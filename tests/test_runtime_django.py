@@ -70,7 +70,10 @@ def catalog():
 
 
 def _checkout(client: Client, lines, **extra):
+    # The demo site defaults to card-to-card; these tests cover signed
+    # callbacks of the bundled mock, so they name that provider.
     payload = {
+        "provider": "iran_gateway",
         "success_url": "http://example.com/success",
         "failure_url": "http://example.com/failure",
         "status_url": "http://example.com/status",

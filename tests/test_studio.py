@@ -629,7 +629,7 @@ def test_gateway_orders_cannot_be_confirmed_by_hand(site_dir, owner_client, manu
     from wg_runtime.runtime.models import Order
 
     manual_order.metadata = {}
-    manual_order.provider = "local_gateway"
+    manual_order.provider = "iran_gateway"
     manual_order.save()
     response = owner_client.post(
         f"/studio/orders/{manual_order.order_id}/action/", {"action": "confirm_payment"}, follow=True

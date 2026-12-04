@@ -31,6 +31,8 @@ from wg_runtime.runtime.inventory import (
 from wg_runtime.runtime.models import InventoryItem, Product, ProductVariant
 
 from .auth import owner_required
+from .forms import ImageUploadForm
+from .media_views import limit_text, store_upload
 from .money import default_currency, money, panel_locale
 from .shop_forms import (
     ManualPaymentForm,
@@ -105,8 +107,61 @@ def product_edit(request: HttpRequest, pk: int | None = None) -> HttpResponse:
         studio_context(
             request, site=site, form=form, product=product, variants=variants,
             archived=product is not None and catalog_removal.is_archived(product),
+            images=product_images(product) if product is not None else [],
+            image_form=ImageUploadForm() if product is not None else None, limit=limit_text(),
         ),
     )
+
+
+def product_images(product: Product) -> list[str]:
+    """The product's picture addresses (``metadata["images"]``, the first is the main one)."""
+    images = (product.metadata or {}).get("images") if isinstance(product.metadata, dict) else None
+    return [str(item) for item in images] if isinstance(images, list) else []
+
+
+@owner_required
+@require_POST
+def product_image_add(request: HttpRequest, pk: int) -> HttpResponse:
+    """Upload an image into the site's assets and add it to the product's pictures."""
+    product = get_object_or_404(Product, pk=pk)
+    form = ImageUploadForm(request.POST, request.FILES)
+    stored = store_upload(request, load_site_config(), form) if form.is_valid() else None
+    if stored is None:
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, error)
+        return redirect("wg_studio:product_edit", pk=product.pk)
+    with transaction.atomic():
+        locked = Product.objects.select_for_update().get(pk=product.pk)
+        metadata = dict(locked.metadata) if isinstance(locked.metadata, dict) else {}
+        images = product_images(locked)
+        if stored.url not in images:
+            images.append(stored.url)
+        metadata["images"] = images
+        locked.metadata = metadata
+        locked.save(update_fields=["metadata", "updated_at"])
+        _audit(request, locked, created=False)
+    messages.success(request, _("Image added to the product's pictures. Build the site to see it."))
+    return redirect("wg_studio:product_edit", pk=product.pk)
+
+
+@owner_required
+@require_POST
+def product_image_remove(request: HttpRequest, pk: int) -> HttpResponse:
+    """Take a picture off the product (the file stays in the site's assets)."""
+    url = str(request.POST.get("url", ""))
+    with transaction.atomic():
+        product = get_object_or_404(Product.objects.select_for_update(), pk=pk)
+        images = product_images(product)
+        if url in images:
+            images.remove(url)
+            metadata = dict(product.metadata) if isinstance(product.metadata, dict) else {}
+            metadata["images"] = images
+            product.metadata = metadata
+            product.save(update_fields=["metadata", "updated_at"])
+            _audit(request, product, created=False)
+            messages.success(request, _("Image removed from the product. The file stays in the media library."))
+    return redirect("wg_studio:product_edit", pk=pk)
 
 
 @owner_required

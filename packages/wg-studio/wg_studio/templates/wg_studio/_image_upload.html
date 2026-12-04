@@ -1,0 +1,7 @@
+{% load i18n %}
+<form method="post" action="{{ image_action }}" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% include "wg_studio/_form_fields.html" with form=image_form %}
+  <p class="help">{% blocktranslate %}Up to {{ limit }} MB. The file gets a safe Latin name and is never overwritten.{% endblocktranslate %}</p>
+  <div class="actions"><button type="submit">{% translate "Upload" %}</button></div>
+</form>

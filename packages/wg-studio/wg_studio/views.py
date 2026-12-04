@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from core.content_files import FrontMatterError
 from django.conf import settings
@@ -22,6 +22,7 @@ from . import content, nav, setup, throttle
 from .auth import STUDIO_LANGUAGES, owner_required, with_language
 from .forms import (
     EntryForm,
+    ImageUploadForm,
     NewEntryForm,
     OwnerLoginForm,
     OwnerSetupForm,
@@ -238,6 +239,8 @@ def content_edit(request: HttpRequest) -> HttpResponse:
         messages.error(request, _("The front matter of this file is not valid YAML. Fix it in a text editor."))
         return redirect("wg_studio:content")
 
+    from . import media_views  # it imports this module
+
     preview = ""
     if request.method == "POST":
         form = EntryForm(request.POST)
@@ -262,7 +265,11 @@ def content_edit(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "wg_studio/content_edit.html",
-        studio_context(request, site=site, form=form, rel=rel, collection=collection, preview=preview),
+        studio_context(
+            request, site=site, form=form, rel=rel, collection=collection, preview=preview,
+            image_form=ImageUploadForm(initial={"fingerprint": digest}), image_rel=quote(rel, safe=""),
+            image_for_product=media_views.is_product(collection, meta), limit=media_views.limit_text(),
+        ),
     )
 
 

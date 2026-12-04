@@ -1,0 +1,31 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n wg_studio_l10n %}
+{% block title %}{% translate "Images" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Images" %}</h1>
+<p class="help">{% translate "Images are stored with the site's files and published with the next build. Add them to a page or a product from its edit page, or copy an address below." %}{% if folder %} <span dir="ltr"><code>{{ folder }}</code></span>{% endif %}</p>
+<section class="card">
+  <h2>{% translate "Upload an image" %}</h2>
+  {% url "wg_studio:media" as image_action %}
+  {% include "wg_studio/_image_upload.html" with image_form=form image_action=image_action %}
+</section>
+<section class="card">
+  <h2>{% translate "Uploaded images" %}</h2>
+  {% if images %}
+  <table>
+    <thead><tr><th scope="col">{% translate "Image" %}</th><th scope="col">{% translate "Address" %}</th><th scope="col">{% translate "Size" %}</th></tr></thead>
+    <tbody>
+    {% for image in images %}
+      <tr>
+        <td><img src="{% url "wg_studio:media_file" image.name %}" alt="" width="96" loading="lazy" class="thumb"></td>
+        <td dir="ltr"><code>{{ image.url }}</code></td>
+        <td>{{ image.size|filesizeformat }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{% translate "No images yet." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

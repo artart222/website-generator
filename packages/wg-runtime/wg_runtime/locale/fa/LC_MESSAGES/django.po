@@ -48,3 +48,19 @@ msgstr "ناموفق نهایی"
 #: runtime/admin_login.py
 msgid "Too many failed sign-ins. Try again in %(minutes)s minutes."
 msgstr "ورودهای ناموفق زیاد بود. %(minutes)s دقیقهٔ دیگر دوباره تلاش کنید."
+
+#: runtime/media.py
+msgid "The file is empty."
+msgstr "فایل خالی است."
+
+#: runtime/media.py
+msgid "The file is too large."
+msgstr "فایل خیلی بزرگ است."
+
+#: runtime/media.py
+msgid "Upload a JPEG, PNG, GIF, WebP or AVIF image."
+msgstr "یک تصویر JPEG، PNG، GIF، WebP یا AVIF بارگذاری کنید."
+
+#: runtime/media.py
+msgid "The file name does not match the image type."
+msgstr "نام فایل با نوع تصویر جور نیست."

@@ -4,6 +4,8 @@ from decimal import Decimal
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from .media import media_upload_to, validate_image_file
+
 
 class Product(models.Model):
     name = models.CharField(max_length=240)
@@ -232,7 +234,7 @@ class MediaAsset(models.Model):
     title = models.CharField(max_length=240)
     file_name = models.CharField(max_length=240)
     file_url = models.URLField(blank=True)
-    media_file = models.FileField(upload_to="runtime-media/", blank=True)
+    media_file = models.FileField(upload_to=media_upload_to, blank=True, validators=[validate_image_file])
     metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

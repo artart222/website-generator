@@ -198,6 +198,7 @@ def _studio_pages(product, variant, order) -> list[str]:
         f"/studio/products/{product.pk}/delete/",
         f"/studio/variants/{variant.pk}/",
         f"/studio/products/{product.pk}/variants/new/",
+        "/studio/media/",
         "/studio/payments/",
         "/studio/orders/",
         f"/studio/orders/{order.order_id}/",

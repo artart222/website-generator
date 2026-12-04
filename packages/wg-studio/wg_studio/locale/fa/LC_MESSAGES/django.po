@@ -831,3 +831,96 @@ msgstr "ساختن مالک و ورود"
 
 msgid "First run: nobody owns this studio yet. Set it up with the setup code."
 msgstr "نخستین اجرا: این استودیو هنوز مالکی ندارد. آن را با کد راه‌اندازی راه‌اندازی کنید."
+
+msgid "Add a product picture"
+msgstr "افزودن تصویر محصول"
+
+msgid "Add an image"
+msgstr "افزودن تصویر"
+
+msgid "Address"
+msgstr "نشانی"
+
+msgid "Description (alt text)"
+msgstr "توضیح تصویر (متن جایگزین)"
+
+msgid "Image"
+msgstr "تصویر"
+
+msgid "Image added at the end of the text. Build the site to see it."
+msgstr "تصویر به پایان متن افزوده شد. برای دیدنش سایت را بسازید."
+
+msgid "Image added to the product's pictures. Build the site to see it."
+msgstr "تصویر به تصویرهای محصول افزوده شد. برای دیدنش سایت را بسازید."
+
+msgid "Image removed from the product. The file stays in the media library."
+msgstr "تصویر از محصول برداشته شد. فایل در کتابخانهٔ تصویرها می‌ماند."
+
+msgid "Image uploaded. Use its address in a page or a product."
+msgstr "تصویر بارگذاری شد. نشانی‌اش را در یک صفحه یا محصول به کار ببرید."
+
+msgid "Images"
+msgstr "تصویرها"
+
+msgid "Images are stored with the site's files and published with the next build. Add them to a page or a product from its edit page, or copy an address below."
+msgstr "تصویرها کنار فایل‌های سایت نگه‌داری می‌شوند و با ساخت بعدی منتشر می‌شوند. آن‌ها را از صفحهٔ ویرایش یک صفحه یا محصول بیفزایید، یا نشانی‌ای را از پایین رونوشت کنید."
+
+msgid "JPEG, PNG, GIF, WebP or AVIF. SVG files are not accepted."
+msgstr "JPEG، PNG، GIF، WebP یا AVIF. فایل SVG پذیرفته نمی‌شود."
+
+msgid "No images yet."
+msgstr "هنوز تصویری نیست."
+
+msgid "No pictures yet."
+msgstr "هنوز تصویری ندارد."
+
+msgid "Pictures"
+msgstr "تصویرها"
+
+msgid "Remove %(url)s"
+msgstr "برداشتن %(url)s"
+
+msgid "Size"
+msgstr "اندازه"
+
+msgid "The file is empty."
+msgstr "فایل خالی است."
+
+msgid "The file name does not match the image type. Check the file and try again."
+msgstr "نام فایل با نوع تصویر جور نیست. فایل را بررسی کنید و دوباره تلاش کنید."
+
+msgid "The first picture is the main one in the shop. Build the site to publish changes."
+msgstr "نخستین تصویر، تصویر اصلی در فروشگاه است. برای انتشار تغییرها سایت را بسازید."
+
+msgid "The image is added at the end of the text. Save your changes first: the page reloads after the upload."
+msgstr "تصویر به پایان متن افزوده می‌شود. نخست تغییرهایتان را ذخیره کنید: پس از بارگذاری، صفحه دوباره باز می‌شود."
+
+msgid "The image is added to this product's pictures (the first one is the main picture)."
+msgstr "تصویر به تصویرهای این محصول افزوده می‌شود (نخستین تصویر، تصویر اصلی است)."
+
+msgid "The image is too large. The limit is %(size)s MB."
+msgstr "تصویر خیلی بزرگ است. حداکثر %(size)s مگابایت است."
+
+msgid "The image was uploaded (%(url)s), but this file was changed somewhere else. Reload and add it again."
+msgstr "تصویر بارگذاری شد (%(url)s)، اما این فایل جای دیگری تغییر کرده است. صفحه را دوباره باز کنید و تصویر را دوباره بیفزایید."
+
+msgid "The site has no assets folder inside it (build.asset_dirs), so images cannot be stored."
+msgstr "سایت پوشهٔ دارایی‌ای درون خودش ندارد (build.asset_dirs)، پس تصویرها را نمی‌توان نگه داشت."
+
+msgid "This is not an accepted image. Upload a JPEG, PNG, GIF, WebP or AVIF file."
+msgstr "این تصویرِ پذیرفتنی نیست. یک فایل JPEG، PNG، GIF، WebP یا AVIF بارگذاری کنید."
+
+msgid "Up to %(limit)s MB. The file gets a safe Latin name and is never overwritten."
+msgstr "تا %(limit)s مگابایت. فایل یک نام لاتین امن می‌گیرد و هرگز رونویسی نمی‌شود."
+
+msgid "Upload"
+msgstr "بارگذاری"
+
+msgid "Upload an image"
+msgstr "بارگذاری تصویر"
+
+msgid "Uploaded images"
+msgstr "تصویرهای بارگذاری‌شده"
+
+msgid "What the picture shows, for people who cannot see it."
+msgstr "آنچه تصویر نشان می‌دهد، برای کسانی که نمی‌توانند آن را ببینند."

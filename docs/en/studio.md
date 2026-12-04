@@ -134,6 +134,32 @@ change in the YAML box (for example a list of tags) is written again as a
 whole, so comments inside that one value are not kept. If the front matter
 cannot be edited in place, it is written fresh as before.
 
+## Images
+
+**Images** uploads pictures into the site's own files, so they are published
+with the next build. The edit page of every page or post has an **Add an
+image** box too: on a product page the picture is added to the front matter's
+`images` list (the first one is the main picture), on any other page it is
+added at the end of the text as a Markdown image with your description. On a shop product
+(**Products**), the picture goes to the product's pictures, which the runtime
+catalog hands to the build.
+
+- Accepted: JPEG, PNG, GIF, WebP and AVIF, up to `WG_MEDIA_MAX_BYTES`
+  (5 MB by default). The type is read from the file itself, not its name;
+  SVG is refused because it can carry scripts, and a name that does not match
+  the content (`photo.jpg` holding a PNG) is refused.
+- Files are stored in the first `build.asset_dirs` folder under `uploads/`
+  (`source/assets/uploads/`), served at `/assets/uploads/`. The name is
+  lowercase Latin letters, digits and dashes from the original name plus part
+  of the content hash (`tea-tray-1a2b3c4d5e.png`), so a file is never
+  overwritten by a different one. When `build.asset_dirs` is empty, or points
+  outside the site, the studio refuses uploads because nothing would be
+  published.
+- Removing a picture from a product keeps the file. Delete unused files from
+  the `uploads` folder by hand.
+- Uploads made in the runtime's Django admin (`MediaAsset`) follow the same
+  rules.
+
 ## Site and theme
 
 **Site and theme** changes three files:
@@ -343,6 +369,7 @@ All settings are environment variables; secrets are never stored in files.
 | `WG_STUDIO_SETUP_CODE` / `WG_STUDIO_SETUP_CODE_FILE` | (empty) | One-time code for the first-run setup page; see [The owner account](#the-owner-account). |
 | `WG_STUDIO_LOGIN_MAX_FAILURES` | `5` | Failed sign-ins per account before a lockout (`0`: no limit). |
 | `WG_STUDIO_LOGIN_IP_MAX_FAILURES` | `20` | Failed sign-ins per IP address before a lockout (`0`: no limit). |
+| `WG_MEDIA_MAX_BYTES` | `5242880` | Largest image upload in bytes; see [Images](#images). |
 | `WG_STUDIO_LOGIN_WINDOW` | `900` | Seconds the failures are counted over. |
 | `WG_STUDIO_LOGIN_LOCKOUT` | `900` | Seconds a lockout lasts. |
 | `DJANGO_SECRET_KEY` / `DJANGO_SECRET_KEY_FILE` | none | Required outside `DJANGO_DEBUG=True`. |

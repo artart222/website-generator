@@ -97,6 +97,8 @@ x-runtime-env: &runtime-env
   WG_STUDIO_LOGIN_IP_MAX_FAILURES: ${WG_STUDIO_LOGIN_IP_MAX_FAILURES:-20}
   WG_STUDIO_LOGIN_WINDOW: ${WG_STUDIO_LOGIN_WINDOW:-900}
   WG_STUDIO_LOGIN_LOCKOUT: ${WG_STUDIO_LOGIN_LOCKOUT:-900}
+  # Largest image upload in bytes (docs/en/studio.md#images).
+  WG_MEDIA_MAX_BYTES: ${WG_MEDIA_MAX_BYTES:-5242880}
 
 services:
   # One-shot: create missing secrets in the `secrets` volume, then exit.

@@ -40,7 +40,7 @@ def _store_base_files() -> dict[Path, str]:
               model: product
               route:
                 prefix: shop
-              layout: document
+              layout: product
               index:
                 enabled: true
                 layout: collection
@@ -229,11 +229,7 @@ def _store_base_files() -> dict[Path, str]:
         payment_methods:
           - card_to_card
         type: product
-        layout: document
-        blocks:
-          - type: commerce/checkout_button
-            settings:
-              runtime_target: commerce-api
+        layout: product
         ---
 
         # Sample Product

@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import run_views, views
+from . import media_views, run_views, views
 from .nav import shop_enabled
 
 app_name = "wg_studio"
@@ -17,6 +17,9 @@ urlpatterns = [
     path("content/new/", views.content_new, name="content_new"),
     path("content/edit/", views.content_edit, name="content_edit"),
     path("content/delete/", views.content_delete, name="content_delete"),
+    path("content/image/", media_views.content_image, name="content_image"),
+    path("media/", media_views.media_list, name="media"),
+    path("media/file/<str:name>", media_views.media_file, name="media_file"),
     path("theme/", views.theme_settings, name="theme"),
     path("theme/override/delete/", views.theme_override_delete, name="theme_override_delete"),
     path("trash/", views.trash_list, name="trash"),
@@ -38,6 +41,8 @@ if shop_enabled():
         path("products/", shop_views.product_list, name="products"),
         path("products/new/", shop_views.product_edit, name="product_new"),
         path("products/<int:pk>/", shop_views.product_edit, name="product_edit"),
+        path("products/<int:pk>/images/add/", shop_views.product_image_add, name="product_image_add"),
+        path("products/<int:pk>/images/remove/", shop_views.product_image_remove, name="product_image_remove"),
         path("products/<int:pk>/delete/", shop_views.product_delete, name="product_delete"),
         path("products/<int:pk>/unarchive/", shop_views.product_unarchive, name="product_unarchive"),
         path("products/<int:product_pk>/variants/new/", shop_views.variant_new, name="variant_new"),

@@ -38,6 +38,27 @@
   {% endif %}
   <p class="actions"><a class="button secondary" href="{% url "wg_studio:variant_new" product.pk %}">{% translate "Add a variant" %}</a></p>
 </section>
+<section class="card">
+  <h2>{% translate "Pictures" %}</h2>
+  <p class="help">{% translate "The first picture is the main one in the shop. Build the site to publish changes." %}</p>
+  {% if images %}
+  <ul class="images">
+    {% for url in images %}
+    <li>
+      <code dir="ltr">{{ url }}</code>
+      <form method="post" action="{% url "wg_studio:product_image_remove" product.pk %}" class="inline">
+        {% csrf_token %}<input type="hidden" name="url" value="{{ url }}">
+        <button type="submit" class="secondary" aria-label="{% blocktranslate %}Remove {{ url }}{% endblocktranslate %}">{% translate "Remove" %}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>{% translate "No pictures yet." %}</p>
+  {% endif %}
+  {% url "wg_studio:product_image_add" product.pk as image_action %}
+  {% include "wg_studio/_image_upload.html" %}
+</section>
 {% if not archived %}
 <p class="actions"><a class="button secondary" href="{% url "wg_studio:product_delete" product.pk %}">{% translate "Delete or archive this product" %}</a></p>
 {% endif %}

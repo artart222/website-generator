@@ -211,3 +211,25 @@ class ThemeTokensForm(forms.Form):
                 _prefix, group, key = name.split("__", 2)
                 result.setdefault(group, {})[key] = str(value).strip()
         return result
+
+
+class ImageUploadForm(forms.Form):
+    """One image for the site's assets (checked by :mod:`wg_studio.media` when stored)."""
+
+    image = forms.FileField(
+        label=_("Image"),
+        help_text=_("JPEG, PNG, GIF, WebP or AVIF. SVG files are not accepted."),
+        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/gif,image/webp,image/avif"}),
+    )
+    alt = forms.CharField(
+        label=_("Description (alt text)"),
+        required=False,
+        max_length=200,
+        strip=True,
+        help_text=_("What the picture shows, for people who cannot see it."),
+    )
+    fingerprint = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        kwargs.setdefault("auto_id", "upload_%s")  # unique ids next to the page's own form
+        super().__init__(*args, **kwargs)

@@ -25,6 +25,12 @@
     <button type="submit" name="action" value="preview" class="secondary">{% translate "Preview" %}</button>
   </div>
 </form>
+<section class="card">
+  <h2>{% if image_for_product %}{% translate "Add a product picture" %}{% else %}{% translate "Add an image" %}{% endif %}</h2>
+  <p class="help">{% if image_for_product %}{% translate "The image is added to this product's pictures (the first one is the main picture)." %}{% else %}{% translate "The image is added at the end of the text. Save your changes first: the page reloads after the upload." %}{% endif %}</p>
+  {% url "wg_studio:content_image" as image_url %}
+  {% include "wg_studio/_image_upload.html" with image_action=image_url|add:"?file="|add:image_rel %}
+</section>
 <p class="actions"><a class="button secondary" href="{% url "wg_studio:content_delete" %}?file={{ rel|urlencode }}">{% translate "Move to trash" %}</a></p>
 {% if preview %}
 <section class="card">

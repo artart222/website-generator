@@ -73,6 +73,7 @@ the secrets.
 | `WG_STUDIO_ENABLED` | `True` | `False` turns the studio off |
 | `WG_STUDIO_LANGUAGE` / `WG_STUDIO_TIME_ZONE` | `fa` / `Asia/Tehran` | Studio language and the time zone of its dates |
 | `WG_STUDIO_LOGIN_MAX_FAILURES` / `WG_STUDIO_LOGIN_IP_MAX_FAILURES` | `5` / `20` | Studio sign-in limit; see [Studio](studio.md#sign-in-limit) |
+| `WG_MEDIA_MAX_BYTES` | `5242880` | Largest image upload (studio and admin); see [Studio](studio.md#images) |
 | `COMPOSE_PROFILES` | (empty) | `worker` also starts Redis + Celery |
 
 ### SQLite instead of Postgres

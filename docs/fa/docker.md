@@ -72,6 +72,7 @@ docker compose run --rm -T --entrypoint sh init -c 'cat > /var/lib/wg-secrets/sm
 | `WG_STUDIO_ENABLED` | `True` | با `False` استودیو خاموش می‌شود |
 | `WG_STUDIO_LANGUAGE` / `WG_STUDIO_TIME_ZONE` | `fa` / `Asia/Tehran` | زبان استودیو و منطقهٔ زمانی تاریخ‌هایش |
 | `WG_STUDIO_LOGIN_MAX_FAILURES` / `WG_STUDIO_LOGIN_IP_MAX_FAILURES` | `5` / `20` | محدودیت ورود استودیو؛ [استودیو](studio.md#محدودیت-ورود) را ببینید |
+| `WG_MEDIA_MAX_BYTES` | `5242880` | بزرگ‌ترین تصویر بارگذاری‌شده (استودیو و پنل مدیریت)؛ [استودیو](studio.md#تصویرها) را ببینید |
 | `COMPOSE_PROFILES` | (خالی) | با `worker`، Redis و Celery هم اجرا می‌شوند |
 
 ### SQLite به‌جای Postgres

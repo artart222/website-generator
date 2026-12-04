@@ -4,6 +4,13 @@
 {% block content %}
 <p><a href="{% url "wg_studio:products" %}">{% translate "Products" %}</a></p>
 <h1>{% if product %}{{ product.name }}{% else %}{% translate "New product" %}{% endif %}</h1>
+{% if archived %}
+<form method="post" action="{% url "wg_studio:product_unarchive" product.pk %}" class="card">
+  {% csrf_token %}
+  <p><span class="badge">{% translate "Archived" %}</span> {% translate "This product is archived because orders use it. It is hidden from the shop and cannot be bought." %}</p>
+  <div class="actions"><button type="submit" class="secondary">{% translate "Take out of the archive" %}</button></div>
+</form>
+{% endif %}
 <form method="post" class="card" novalidate>
   {% csrf_token %}
   {% include "wg_studio/_form_fields.html" %}
@@ -19,7 +26,7 @@
     <tbody>
     {% for row in variants %}
       <tr>
-        <td><a href="{% url "wg_studio:variant_edit" row.variant.pk %}">{{ row.variant.label }}</a>{% if not row.variant.is_published %} <span class="badge">{% translate "Hidden" %}</span>{% endif %}</td>
+        <td><a href="{% url "wg_studio:variant_edit" row.variant.pk %}">{{ row.variant.label }}</a>{% if row.archived %} <span class="badge">{% translate "Archived" %}</span>{% elif not row.variant.is_published %} <span class="badge">{% translate "Hidden" %}</span>{% endif %}</td>
         <td dir="ltr"><code>{{ row.variant.sku }}</code></td>
         <td>{{ row.price }}</td>
         <td>{{ row.inventory.available_quantity|default:0 }}</td>
@@ -31,5 +38,8 @@
   {% endif %}
   <p class="actions"><a class="button secondary" href="{% url "wg_studio:variant_new" product.pk %}">{% translate "Add a variant" %}</a></p>
 </section>
+{% if not archived %}
+<p class="actions"><a class="button secondary" href="{% url "wg_studio:product_delete" product.pk %}">{% translate "Delete or archive this product" %}</a></p>
+{% endif %}
 {% endif %}
 {% endblock %}

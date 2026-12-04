@@ -240,6 +240,8 @@ All notable changes to this project are documented here. The format follows
 
 - Studio: pages, posts and theme overrides can be deleted. The studio asks first, then moves the file to a recoverable trash (`<data dir>/trash/`), where it can be put back (never over a newer file) or deleted for good.
 
+- Studio: products and variants can be deleted after a confirmation page. One that an order line uses, or that has reserved stock, is archived instead (unpublished, refused at checkout, still linked from its orders) and can be taken out of the archive; the rules live in `wg_runtime.runtime.catalog_removal` and every step is audited. Orders still cannot be deleted; they are cancelled or refunded through the state machine.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

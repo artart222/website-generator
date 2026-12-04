@@ -2,8 +2,9 @@
 
 The rules follow the runtime's Django admin: every create/update is
 audited, and every stock change records an InventoryAdjustment. Reserved
-stock belongs to open orders and is not edited here. Nothing is deleted;
-unpublish a product or variant instead.
+stock belongs to open orders and is not edited here. Deleting asks first;
+a product or variant that an order uses is archived instead of deleted
+(see :mod:`wg_runtime.runtime.catalog_removal`).
 """
 
 from __future__ import annotations
@@ -12,7 +13,10 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+from wg_runtime.runtime import catalog_removal
 from wg_runtime.runtime.audit import get_actor_label, log_model_audit_event
 from wg_runtime.runtime.inventory import (
     StockChangedError,
@@ -25,7 +29,7 @@ from .auth import owner_required
 from .money import default_currency, money
 from .shop_forms import NewVariantForm, ProductForm, StockForm, VariantForm
 from .sitefiles import load_site_config
-from .views import studio_context
+from .views import confirm_page, studio_context
 
 
 def _audit(request: HttpRequest, instance: object, created: bool) -> None:
@@ -42,13 +46,28 @@ def _audit(request: HttpRequest, instance: object, created: bool) -> None:
 @owner_required
 def product_list(request: HttpRequest) -> HttpResponse:
     site = load_site_config()
+    show_archived = request.GET.get("archived") == "1"
     rows = []
+    archived_count = 0
     for product in Product.objects.order_by("name").prefetch_related("variants__inventory"):
+        if catalog_removal.is_archived(product):
+            archived_count += 1
+            if not show_archived:
+                continue
+        elif show_archived:
+            continue
         variants = list(product.variants.all())
         stock = sum(getattr(getattr(v, "inventory", None), "available_quantity", 0) or 0 for v in variants)
         prices = [money(v.price, v.currency, site) for v in variants[:1]]
-        rows.append({"product": product, "variants": len(variants), "stock": stock, "price": prices[0] if prices else ""})
-    return render(request, "wg_studio/products.html", studio_context(request, site=site, rows=rows))
+        rows.append({
+            "product": product, "variants": len(variants), "stock": stock, "price": prices[0] if prices else "",
+            "archived": catalog_removal.is_archived(product),
+        })
+    return render(
+        request,
+        "wg_studio/products.html",
+        studio_context(request, site=site, rows=rows, show_archived=show_archived, archived_count=archived_count),
+    )
 
 
 @owner_required
@@ -65,11 +84,17 @@ def product_edit(request: HttpRequest, pk: int | None = None) -> HttpResponse:
     if product is not None:
         for variant in product.variants.order_by("id"):
             inventory = InventoryItem.objects.filter(variant=variant).first()
-            variants.append({"variant": variant, "price": money(variant.price, variant.currency, site), "inventory": inventory})
+            variants.append({
+                "variant": variant, "price": money(variant.price, variant.currency, site), "inventory": inventory,
+                "archived": catalog_removal.is_archived(variant),
+            })
     return render(
         request,
         "wg_studio/product_edit.html",
-        studio_context(request, site=site, form=form, product=product, variants=variants),
+        studio_context(
+            request, site=site, form=form, product=product, variants=variants,
+            archived=product is not None and catalog_removal.is_archived(product),
+        ),
     )
 
 
@@ -141,5 +166,93 @@ def variant_edit(request: HttpRequest, pk: int) -> HttpResponse:
         studio_context(
             request, site=site, form=form, stock=stock, product=variant.product, variant=variant, item=item,
             history=history, price=money(variant.price, variant.currency, site),
+            archived=catalog_removal.is_archived(variant),
         ),
     )
+
+
+def _usage_notes(counts: dict[str, int]) -> list[str]:
+    notes = []
+    if counts["order_lines"]:
+        notes.append(_("Order lines that use it: %(count)s") % {"count": counts["order_lines"]})
+    if counts["reserved"]:
+        notes.append(_("Units reserved for open orders: %(count)s") % {"count": counts["reserved"]})
+    return notes
+
+
+@owner_required
+def product_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """Delete a product, or archive it when an order uses it (GET asks, POST acts)."""
+    product = get_object_or_404(Product, pk=pk)
+    if request.method != "POST":
+        ids = list(product.variants.values_list("pk", flat=True))
+        counts = catalog_removal.usage(ids)
+        used = bool(counts["order_lines"] or counts["reserved"])
+        return confirm_page(
+            request,
+            heading=_("Archive this product?") if used else _("Delete this product?"),
+            text=(
+                _("Orders use “%(name)s”, so it is archived instead of deleted: it is hidden from the shop and cannot be bought, and its orders keep their items.")
+                if used else
+                _("“%(name)s”, its variants and their stock history will be deleted. No order uses it.")
+            ) % {"name": product.name},
+            notes=_usage_notes(counts),
+            action=reverse("wg_studio:product_delete", args=[product.pk]),
+            fields={},
+            button=_("Archive") if used else _("Delete"),
+            cancel=reverse("wg_studio:product_edit", args=[product.pk]),
+        )
+    outcome = catalog_removal.remove_product(product.pk, actor=get_actor_label(request.user))
+    if outcome == "archived":
+        messages.success(request, _("Product archived. Build the site to remove it from the shop pages."))
+        return redirect("wg_studio:product_edit", pk=pk)
+    messages.success(request, _("Product deleted. Build the site to remove it from the shop pages."))
+    return redirect("wg_studio:products")
+
+
+@owner_required
+def variant_delete(request: HttpRequest, pk: int) -> HttpResponse:
+    """Delete a variant, or archive it when an order uses it (GET asks, POST acts)."""
+    variant = get_object_or_404(ProductVariant.objects.select_related("product"), pk=pk)
+    product_pk = variant.product.pk
+    if request.method != "POST":
+        counts = catalog_removal.usage([variant.pk])
+        used = bool(counts["order_lines"] or counts["reserved"])
+        return confirm_page(
+            request,
+            heading=_("Archive this variant?") if used else _("Delete this variant?"),
+            text=(
+                _("Orders use “%(name)s”, so it is archived instead of deleted: it cannot be bought any more, and its orders keep their items.")
+                if used else
+                _("“%(name)s” and its stock history will be deleted. No order uses it.")
+            ) % {"name": f"{variant.label} ({variant.sku})"},
+            notes=_usage_notes(counts),
+            action=reverse("wg_studio:variant_delete", args=[variant.pk]),
+            fields={},
+            button=_("Archive") if used else _("Delete"),
+            cancel=reverse("wg_studio:variant_edit", args=[variant.pk]),
+        )
+    outcome = catalog_removal.remove_variant(variant.pk, actor=get_actor_label(request.user))
+    if outcome == "archived":
+        messages.success(request, _("Variant archived. Build the site to update the shop pages."))
+    else:
+        messages.success(request, _("Variant deleted. Build the site to update the shop pages."))
+    return redirect("wg_studio:product_edit", pk=product_pk)
+
+
+@owner_required
+@require_POST
+def product_unarchive(request: HttpRequest, pk: int) -> HttpResponse:
+    product = get_object_or_404(Product, pk=pk)
+    catalog_removal.unarchive(product, actor=get_actor_label(request.user))
+    messages.success(request, _("Taken out of the archive. It stays hidden until you publish it."))
+    return redirect("wg_studio:product_edit", pk=pk)
+
+
+@owner_required
+@require_POST
+def variant_unarchive(request: HttpRequest, pk: int) -> HttpResponse:
+    variant = get_object_or_404(ProductVariant, pk=pk)
+    catalog_removal.unarchive(variant, actor=get_actor_label(request.user))
+    messages.success(request, _("Taken out of the archive. It stays hidden until you publish it."))
+    return redirect("wg_studio:variant_edit", pk=pk)

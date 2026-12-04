@@ -8,7 +8,15 @@ from typing import Any, ClassVar
 from core.l10n import make_slug
 from django import forms
 from django.utils.translation import gettext_lazy as _
+from wg_runtime.runtime.catalog_removal import is_archived
 from wg_runtime.runtime.models import Product, ProductVariant
+
+
+def _refuse_publishing_archived(form: forms.ModelForm) -> bool:
+    published = bool(form.cleaned_data.get("is_published"))
+    if published and form.instance.pk and is_archived(form.instance):
+        raise forms.ValidationError(_("Take it out of the archive first, then publish it."))
+    return published
 
 
 class ProductForm(forms.ModelForm):
@@ -32,6 +40,9 @@ class ProductForm(forms.ModelForm):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.fields["slug"].required = False
+
+    def clean_is_published(self) -> bool:
+        return _refuse_publishing_archived(self)
 
     def clean_slug(self) -> str:
         slug = str(self.cleaned_data.get("slug") or "").strip()
@@ -65,6 +76,9 @@ class VariantForm(forms.ModelForm):
             "sku": forms.TextInput(attrs={"dir": "ltr"}),
             "currency": forms.TextInput(attrs={"dir": "ltr"}),
         }
+
+    def clean_is_published(self) -> bool:
+        return _refuse_publishing_archived(self)
 
     def clean_price(self) -> Decimal:
         price = self.cleaned_data["price"]

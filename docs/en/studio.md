@@ -188,8 +188,18 @@ With the order runtime installed, **Products** manages the shop database
   admin does. The number reserved by open orders changes only through
   orders. If an order changed the stock after you opened the page, the
   studio asks you to check the new number instead of overwriting it.
-- Nothing is deleted from the studio; unpublish a product or variant
-  instead. Build the site afterwards so the shop pages show the change.
+- **Delete or archive** (at the bottom of a product or variant page) asks
+  first and says what will happen. A product or variant that no order uses
+  is deleted with its stock record. One that an order line points to, or
+  that has reserved stock, is **archived** instead: it is unpublished (so
+  it is not listed and checkout refuses it), marked archived, and every
+  order keeps its link to it. Archived products are listed under
+  **Archived products**; **Take out of the archive** brings one back as
+  hidden, and you publish it when you are ready. An archived item cannot be
+  published without taking it out of the archive first.
+- Deleting and archiving are written to the audit log with a copy of the
+  product's name, SKUs, prices and stock. Build the site afterwards so the
+  shop pages show the change.
 
 ## Orders
 
@@ -210,6 +220,13 @@ the moves the order's state machine allows, each as a POST button:
 
 Each move is recorded in the order history and the audit log with your
 user name, exactly as when it is done from the Django admin.
+
+Orders cannot be deleted from the studio. An order is the record of what a
+customer bought and paid (for card-to-card orders, the only record of the
+transfer you confirmed), and it is what refunds, tax reports and the audit
+log refer to. An order you do not want to keep working on is cancelled
+(while unpaid) or refunded through the state machine, and it stays in the
+list with that status.
 
 ## Backup and restore
 

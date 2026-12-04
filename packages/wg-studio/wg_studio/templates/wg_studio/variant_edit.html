@@ -5,6 +5,13 @@
 <p><a href="{% url "wg_studio:products" %}">{% translate "Products" %}</a> / <a href="{% url "wg_studio:product_edit" product.pk %}">{{ product.name }}</a></p>
 <h1>{% if variant %}{{ variant.label }}{% else %}{% translate "Add a variant" %}{% endif %}</h1>
 {% if variant %}<p class="help">{{ price }}</p>{% endif %}
+{% if archived %}
+<form method="post" action="{% url "wg_studio:variant_unarchive" variant.pk %}" class="card">
+  {% csrf_token %}
+  <p><span class="badge">{% translate "Archived" %}</span> {% translate "This variant is archived because orders use it. It cannot be bought." %}</p>
+  <div class="actions"><button type="submit" class="secondary">{% translate "Take out of the archive" %}</button></div>
+</form>
+{% endif %}
 <form method="post" class="card" novalidate>
   {% csrf_token %}
   {% include "wg_studio/_form_fields.html" %}
@@ -31,5 +38,8 @@
   </table>
   {% endif %}
 </section>
+{% if not archived %}
+<p class="actions"><a class="button secondary" href="{% url "wg_studio:variant_delete" variant.pk %}">{% translate "Delete or archive this variant" %}</a></p>
+{% endif %}
 {% endif %}
 {% endblock %}

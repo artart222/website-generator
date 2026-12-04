@@ -40,8 +40,26 @@ msgstr "همه"
 msgid "Another build or publish is still running. Wait for it to finish."
 msgstr "یک بیلد یا انتشار دیگر هنوز در جریان است. صبر کنید تا تمام شود."
 
+msgid "Archive"
+msgstr "بایگانی"
+
+msgid "Archive this product?"
+msgstr "این محصول بایگانی شود؟"
+
+msgid "Archive this variant?"
+msgstr "این گونه بایگانی شود؟"
+
+msgid "Archived"
+msgstr "بایگانی‌شده"
+
+msgid "Archived products (%(count)s)"
+msgstr "محصولات بایگانی‌شده (%(count)s)"
+
 msgid "Available to sell"
 msgstr "موجودی قابل فروش"
+
+msgid "Back to the products"
+msgstr "بازگشت به محصولات"
 
 msgid "Backup"
 msgstr "پشتیبان"
@@ -124,11 +142,26 @@ msgstr "پیشخوان"
 msgid "Date"
 msgstr "تاریخ"
 
+msgid "Delete"
+msgstr "حذف"
+
 msgid "Delete for good"
 msgstr "حذف همیشگی"
 
 msgid "Delete for good?"
 msgstr "برای همیشه حذف شود؟"
+
+msgid "Delete or archive this product"
+msgstr "حذف یا بایگانی این محصول"
+
+msgid "Delete or archive this variant"
+msgstr "حذف یا بایگانی این گونه"
+
+msgid "Delete this product?"
+msgstr "این محصول حذف شود؟"
+
+msgid "Delete this variant?"
+msgstr "این گونه حذف شود؟"
 
 msgid "Deleted"
 msgstr "زمان حذف"
@@ -286,8 +319,17 @@ msgstr "اختیاری. اگر خالی بماند از روی عنوان ساخ
 msgid "Order"
 msgstr "سفارش"
 
+msgid "Order lines that use it: %(count)s"
+msgstr "ردیف‌های سفارش که از آن استفاده می‌کنند: %(count)s"
+
 msgid "Orders"
 msgstr "سفارش‌ها"
+
+msgid "Orders use “%(name)s”, so it is archived instead of deleted: it cannot be bought any more, and its orders keep their items."
+msgstr "سفارش‌هایی از «%(name)s» استفاده می‌کنند، پس به‌جای حذف بایگانی می‌شود: دیگر خریدنی نیست و سفارش‌هایش اقلام خود را نگه می‌دارند."
+
+msgid "Orders use “%(name)s”, so it is archived instead of deleted: it is hidden from the shop and cannot be bought, and its orders keep their items."
+msgstr "سفارش‌هایی از «%(name)s» استفاده می‌کنند، پس به‌جای حذف بایگانی می‌شود: از فروشگاه پنهان می‌شود و خریدنی نیست و سفارش‌هایش اقلام خود را نگه می‌دارند."
 
 msgid "Other front matter (YAML)"
 msgstr "سایر فیلدهای سربرگ (YAML)"
@@ -333,6 +375,12 @@ msgstr "پیش‌نمایش (ذخیره نشده)"
 
 msgid "Price"
 msgstr "قیمت"
+
+msgid "Product archived. Build the site to remove it from the shop pages."
+msgstr "محصول بایگانی شد. سایت را بسازید تا از صفحه‌های فروشگاه برداشته شود."
+
+msgid "Product deleted. Build the site to remove it from the shop pages."
+msgstr "محصول حذف شد. سایت را بسازید تا از صفحه‌های فروشگاه برداشته شود."
 
 msgid "Product saved."
 msgstr "محصول ذخیره شد."
@@ -493,6 +541,15 @@ msgstr "موفق"
 msgid "Summary"
 msgstr "خلاصه"
 
+msgid "Take it out of the archive first, then publish it."
+msgstr "اول آن را از بایگانی بیرون بیاورید، سپس منتشر کنید."
+
+msgid "Take out of the archive"
+msgstr "بیرون آوردن از بایگانی"
+
+msgid "Taken out of the archive. It stays hidden until you publish it."
+msgstr "از بایگانی بیرون آمد. تا وقتی منتشرش نکنید پنهان می‌ماند."
+
 msgid "Tax"
 msgstr "مالیات"
 
@@ -571,8 +628,14 @@ msgstr "پرداخت این سفارش کارت‌به‌کارت نیست، پ�
 msgid "This page refreshes itself until the run ends."
 msgstr "این صفحه تا پایان اجرا خودش به‌روز می‌شود."
 
+msgid "This product is archived because orders use it. It is hidden from the shop and cannot be bought."
+msgstr "این محصول بایگانی شده است، چون سفارش‌هایی از آن استفاده می‌کنند. از فروشگاه پنهان است و خریدنی نیست."
+
 msgid "This site has no collection folders in config.yaml."
 msgstr "این سایت در config.yaml هیچ پوشهٔ مجموعه‌ای ندارد."
+
+msgid "This variant is archived because orders use it. It cannot be bought."
+msgstr "این گونه بایگانی شده است، چون سفارش‌هایی از آن استفاده می‌کنند. خریدنی نیست."
 
 msgid "Title"
 msgstr "عنوان"
@@ -588,6 +651,9 @@ msgstr "شمارهٔ پیگیری واریز (اختیاری)"
 
 msgid "Trash"
 msgstr "سطل بازیافت"
+
+msgid "Units reserved for open orders: %(count)s"
+msgstr "تعداد رزروشده برای سفارش‌های باز: %(count)s"
 
 msgid "Unknown action."
 msgstr "کار ناشناخته."
@@ -606,6 +672,12 @@ msgstr "نام کاربری"
 
 msgid "Variant added."
 msgstr "گونه افزوده شد."
+
+msgid "Variant archived. Build the site to update the shop pages."
+msgstr "گونه بایگانی شد. سایت را بسازید تا صفحه‌های فروشگاه به‌روز شوند."
+
+msgid "Variant deleted. Build the site to update the shop pages."
+msgstr "گونه حذف شد. سایت را بسازید تا صفحه‌های فروشگاه به‌روز شوند."
 
 msgid "Variant name"
 msgstr "نام گونه"
@@ -645,3 +717,9 @@ msgstr "«%(file)s» به سطل بازیافت می‌رود و در ساخت �
 
 msgid "“%(file)s” will be removed from the site at the next build. You can put it back from the trash."
 msgstr "«%(file)s» در ساخت بعدی از سایت برداشته می‌شود. می‌توانید آن را از سطل بازیافت برگردانید."
+
+msgid "“%(name)s” and its stock history will be deleted. No order uses it."
+msgstr "«%(name)s» و تاریخچهٔ موجودی آن حذف می‌شوند. هیچ سفارشی از آن استفاده نمی‌کند."
+
+msgid "“%(name)s”, its variants and their stock history will be deleted. No order uses it."
+msgstr "«%(name)s»، گونه‌هایش و تاریخچهٔ موجودی آن‌ها حذف می‌شوند. هیچ سفارشی از آن استفاده نمی‌کند."

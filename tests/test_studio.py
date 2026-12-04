@@ -1061,3 +1061,110 @@ def test_trash_refuses_files_outside_the_site(site_dir, tmp_path):
     assert outside.is_file()
     with pytest.raises(trash.TrashError):
         trash.get("../../etc")
+
+
+# -- delete: products and variants (archived when an order uses them) ------------
+
+
+@pytest.mark.django_db
+def test_unused_product_is_deleted_after_asking(site_dir, owner_client):
+    from wg_runtime.runtime.models import (
+        AuditEvent,
+        InventoryItem,
+        Product,
+        ProductVariant,
+    )
+
+    product, _variant, _item = _product()
+    page = owner_client.get(f"/studio/products/{product.pk}/delete/")
+    assert page.status_code == 200 and "حذف شود" in page.content.decode()
+    assert Product.objects.exists()
+    response = owner_client.post(f"/studio/products/{product.pk}/delete/")
+    assert response.status_code == 302 and response["Location"] == "/studio/products/"
+    assert not Product.objects.exists() and not ProductVariant.objects.exists() and not InventoryItem.objects.exists()
+    event = AuditEvent.objects.get(action="studio.product_deleted")
+    assert event.actor == "owner" and event.metadata["variants"][0]["sku"] == "LAMP-1"
+
+
+@pytest.mark.django_db
+def test_product_used_by_an_order_is_archived_not_deleted(site_dir, owner_client, manual_order):
+    from wg_runtime.runtime.models import AuditEvent, Product
+
+    product = Product.objects.get()
+    page = owner_client.get(f"/studio/products/{product.pk}/delete/").content.decode()
+    assert "بایگانی شود" in page and "ردیف‌های سفارش که از آن استفاده می‌کنند: 1" in page
+    owner_client.post(f"/studio/products/{product.pk}/delete/")
+    product.refresh_from_db()
+    assert not product.is_published and product.metadata["archived_by"] == "owner"
+    assert manual_order.lines.get().variant.product == product
+    assert AuditEvent.objects.filter(action="studio.product_archived").count() == 1
+    listing = owner_client.get("/studio/products/")
+    assert listing.context["rows"] == [] and listing.context["archived_count"] == 1
+    assert owner_client.get("/studio/products/?archived=1").context["rows"][0]["product"] == product
+    # an archived product cannot be published again by accident
+    response = owner_client.post(
+        f"/studio/products/{product.pk}/",
+        {"name": product.name, "slug": product.slug, "description": "", "is_published": "on"},
+    )
+    assert response.status_code == 200 and response.context["form"].errors["is_published"]
+    assert owner_client.get(f"/studio/products/{product.pk}/unarchive/").status_code == 405
+    owner_client.post(f"/studio/products/{product.pk}/unarchive/")
+    product.refresh_from_db()
+    assert "archived_at" not in product.metadata and not product.is_published
+
+
+@pytest.mark.django_db
+def test_archived_variants_cannot_be_bought(site_dir, owner_client, manual_order):
+    from wg_runtime.runtime.integrations.services import (
+        IntegrationResolutionError,
+        resolve_checkout_lines,
+    )
+    from wg_runtime.runtime.models import ProductVariant
+
+    variant = ProductVariant.objects.get()
+    owner_client.post(f"/studio/variants/{variant.pk}/delete/")
+    variant.refresh_from_db()
+    assert variant.metadata["archived_at"] and not variant.is_published
+    with pytest.raises(IntegrationResolutionError):
+        resolve_checkout_lines([{"sku": "LAMP-1", "quantity": 1}])
+    owner_client.post(f"/studio/variants/{variant.pk}/unarchive/")
+    variant.refresh_from_db()
+    assert "archived_at" not in variant.metadata
+
+
+@pytest.mark.django_db
+def test_unused_variant_is_deleted_and_reserved_stock_counts_as_in_use(site_dir, owner_client):
+    from wg_runtime.runtime.models import ProductVariant
+
+    product, variant, item = _product()
+    second = ProductVariant.objects.create(product=product, sku="LAMP-2", label="White", price="1", currency="IRR")
+    owner_client.post(f"/studio/variants/{second.pk}/delete/")
+    assert not ProductVariant.objects.filter(pk=second.pk).exists()
+    item.reserved_quantity = 1
+    item.save()
+    owner_client.post(f"/studio/variants/{variant.pk}/delete/")
+    variant.refresh_from_db()
+    assert variant.metadata["archived_at"]
+
+
+@pytest.mark.django_db
+def test_product_delete_needs_the_owner(site_dir, owner):
+    from wg_runtime.runtime.models import Product
+
+    product, _variant, _item = _product()
+    assert Client().post(f"/studio/products/{product.pk}/delete/").status_code == 302
+    csrf = Client(enforce_csrf_checks=True)
+    csrf.login(username="owner", password=PASSWORD)
+    assert csrf.post(f"/studio/products/{product.pk}/delete/").status_code == 403
+    assert Product.objects.filter(pk=product.pk).exists()
+
+
+@pytest.mark.django_db
+def test_orders_cannot_be_deleted_from_the_studio(site_dir, owner_client, manual_order):
+    from django.urls import NoReverseMatch, reverse
+
+    with pytest.raises(NoReverseMatch):
+        reverse("wg_studio:order_delete", args=[manual_order.order_id])
+    response = owner_client.post(f"/studio/orders/{manual_order.order_id}/delete/")
+    assert response.status_code in {404, 405}
+    manual_order.refresh_from_db()

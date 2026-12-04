@@ -211,10 +211,12 @@ With the order runtime installed, the runtime serves the studio at
   (Compose: `docker compose -f compose.yaml -f compose.studio.yaml up -d`).
 - **Products** (with the runtime): products, variants and stock; every stock
   change is recorded like in the admin, reserved stock changes only through
-  orders, prices show in rial (Toman opt-in).
+  orders, prices show in rial (Toman opt-in). Deleting a product or variant
+  that an order uses archives it instead (unpublished, orders keep it).
 - **Orders**: list and inspect orders; "Payment received" (card-to-card),
   "Mark as sent" and "Cancel this unpaid order" go through the runtime's
-  state machine as POST actions. There is no way to set a status directly.
+  state machine as POST actions. There is no way to set a status directly,
+  and orders are never deleted (cancel or refund them instead).
 
 ## Runtime Support
 

@@ -95,7 +95,7 @@ def test_a_paid_order_is_exported_privately_and_the_build_output_has_no_financia
         content_type="application/json",
     ).json()["order_id"]
     jwt_client.post(f"/staff/orders/{order_id}/confirm-payment")
-    from wg_runtime.runtime.integrations import process_outbox_event
+    from wg_runtime.runtime.integrations.outbox import process_outbox_event
 
     events = IntegrationOutboxEvent.objects.filter(provider_domain="accounting")
     assert events.exists()

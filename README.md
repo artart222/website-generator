@@ -683,7 +683,7 @@ installs `website-generator[all]` and builds the store starter:
 
 ```bash
 python -m pip wheel --no-deps --wheel-dir dist ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core ./packages/wg-runtime ./packages/wg-commerce ./packages/wg-studio .
-python -m venv /tmp/wg-try && /tmp/wg-try/bin/pip install --find-links dist website-generator==0.9.0
+python -m venv /tmp/wg-try && /tmp/wg-try/bin/pip install --find-links dist website-generator==0.10.0
 cd /tmp && /tmp/wg-try/bin/python <repo>/scripts/smoke_install.py --profile core
 ```
 

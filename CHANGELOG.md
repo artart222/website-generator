@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [0.10.0] - 2026-12-04
+
+Phase 5: parallel page rendering, client-side search, external content
+sources, and Jinja2 as a first-class template engine with one extension
+registration API.
+
 ## [0.9.0] - 2026-12-04
 
 Gap fixes after the Phase 4b audit: a CI build benchmark, an `/admin/`

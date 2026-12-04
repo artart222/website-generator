@@ -34,13 +34,41 @@ The entrypoint may expose either:
 - a callable that returns an extension instance
 - a class whose constructor returns the extension instance
 
-The extension instance should implement optional registration methods such as:
+Since 0.10 there is one base class, `wg_contracts.Extension` (also
+available as `BaseExtension`; `BasePlugin` is a subclass of it). An
+extension does any mix of two things:
+
+- **Hooks**: a method named after a lifecycle event (`before_build`,
+  `after_page_rendered`, `modify_template_context`, `inject_css`, ... see
+  `wg_contracts.hooks.LifecycleEvent`) runs on that event. It gets only the
+  keyword arguments it names, or all of them with `**kwargs`.
+- **Registries**: the optional registration methods below.
+
+The same class can be enabled as a package (entry point or
+`wg-extension.yaml`) or directly as `"module:Class"` in
+`extensions.enabled`.
+
+```python
+from wg_contracts import Extension
+
+
+class Banner(Extension):
+    def inject_css(self, page):
+        return "/assets/banner.css"
+
+    def after_build(self, site, **kwargs):
+        print(f"{len(site.pages)} pages built")
+```
+
+The registration methods are:
 
 - `register_models(registry)`
 - `register_frontend_targets(registry)`
 - `register_runtime_adapters(registry)`
 - `register_build_hooks(registry)`
 - `register_cli_commands(registry)`
+- `register_plugins(registry)`
+- `register_template_engines(registry)`
 - `register_content_sources(registry)`
 
 Example:

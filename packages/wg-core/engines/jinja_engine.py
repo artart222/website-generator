@@ -1,10 +1,10 @@
-"""Optional Jinja2 template engine.
+"""The Jinja2 template engine (``build.template_engine: jinja``).
 
-Install with ``pip install "wg-core[jinja]"`` and set
-``build.template_engine: jinja``. The bundled themes are written for the
-Django engine; a Jinja theme sets ``engine: jinja`` in its ``theme.yaml``.
-Jinja2 is imported only when this engine is created, so sites on the Django
-engine never need it.
+Jinja2 is a core dependency. A theme written for Jinja sets ``engine: jinja``
+in its ``theme.yaml``. Templates written for the Django engine (every bundled
+theme, the commerce templates, site overrides) also work: the loader rewrites
+wg's Django subset into Jinja as it reads them (see
+:mod:`engines.django_compat`), so the output is the same with both engines.
 
 Theme helpers are the same as on Django (see :mod:`engines.helpers`), called
 as functions: ``{{ t("nav.home") }}``, ``{{ relative_url("/shop/") }}``,
@@ -18,6 +18,7 @@ import logging
 from typing import Any
 
 from .base_engine import TemplateEngine
+from .django_compat import django_call, django_to_jinja, lookup, stringformat
 from .helpers import CONTEXT_HELPERS, FILTERS
 
 
@@ -40,15 +41,33 @@ class JinjaTemplateEngine(TemplateEngine):
             import jinja2
         except ImportError as exc:  # pragma: no cover - depends on the environment
             raise JinjaNotInstalledError(
-                "build.template_engine is 'jinja' but Jinja2 is not installed. "
-                'Install it with: pip install "wg-core[jinja]"'
+                "build.template_engine is 'jinja' but Jinja2 is not installed; "
+                "reinstall wg-core (Jinja2 is one of its dependencies)."
             ) from exc
 
         self.logger = logging.getLogger(__name__)
         self.template_dirs = template_dirs
         self._jinja = jinja2
-        self.environment = jinja2.Environment(
-            loader=jinja2.FileSystemLoader(template_dirs),
+        class CompatLoader(jinja2.FileSystemLoader):
+            """Reads Django-engine templates as Jinja (see engines.django_compat)."""
+
+            def get_source(self, environment: Any, template: str) -> Any:
+                source, filename, uptodate = super().get_source(environment, template)
+                return django_to_jinja(source), filename, uptodate
+
+        missing = object()
+
+        class CompatEnvironment(jinja2.Environment):
+            """``x.key`` prefers a mapping key, as in Django templates."""
+
+            def getattr(self, obj: Any, attribute: str) -> Any:
+                found = lookup(obj, attribute, missing)
+                if found is not missing:
+                    return found
+                return super().getattr(obj, attribute)
+
+        self.environment = CompatEnvironment(
+            loader=CompatLoader(template_dirs),
             autoescape=jinja2.select_autoescape(
                 enabled_extensions=("html", "htm", "xml"), default_for_string=True
             ),
@@ -58,6 +77,8 @@ class JinjaTemplateEngine(TemplateEngine):
         for name, helper in CONTEXT_HELPERS.items():
             self.environment.globals[name] = jinja2.pass_context(_context_helper(helper))
         self.environment.filters.update(FILTERS)
+        self.environment.filters["stringformat"] = stringformat
+        self.environment.globals["django_call"] = django_call
         self._template_exists: dict[str, bool] = {}
 
     def has_template(self, template_name: str) -> bool:
@@ -80,4 +101,5 @@ class JinjaTemplateEngine(TemplateEngine):
         return str(template.render(**context))
 
     def render_from_string(self, template_string: str, context: dict) -> str:
-        return str(self.environment.from_string(template_string).render(**context))
+        source = django_to_jinja(template_string)
+        return str(self.environment.from_string(source).render(**context))

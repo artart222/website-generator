@@ -127,8 +127,13 @@ class Project:
         self.pipeline = BuildPipeline(self.context)
 
     def _check_theme_engine(self, engine_name: str) -> None:
-        """Fail early when the theme is written for a different template engine."""
+        """Fail early when the theme is written for a different template engine.
+
+        The Jinja engine also reads Django-engine themes (engines.django_compat).
+        """
         theme_engine = str(self.theme_manager.manifest.get("engine", "django") or "django")
+        if theme_engine == "django" and engine_name == "jinja":
+            return
         if theme_engine != engine_name:
             raise ConfigError(
                 f"Theme '{self.theme_manager.theme_name}' is written for the "

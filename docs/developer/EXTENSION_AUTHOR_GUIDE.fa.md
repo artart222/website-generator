@@ -34,13 +34,40 @@ python:
 - یک تابع که نمونهٔ افزونه را برمی‌گرداند
 - یک کلاس که سازنده‌اش نمونهٔ افزونه را برمی‌گرداند
 
-نمونهٔ افزونه باید متدهای ثبت اختیاری مانند این‌ها را پیاده کند:
+از نسخهٔ 0.10 یک کلاس پایه وجود دارد: `wg_contracts.Extension` (با نام
+`BaseExtension` هم در دسترس است و `BasePlugin` زیرکلاس آن است). یک افزونه
+هر ترکیبی از این دو کار را انجام می‌دهد:
+
+- **قلاب‌ها**: متدی که نامش نام یک رویداد چرخهٔ عمر است (`before_build`،
+  `after_page_rendered`، `modify_template_context`، `inject_css` و ...؛
+  `wg_contracts.hooks.LifecycleEvent` را ببینید) روی همان رویداد اجرا می‌شود.
+  فقط آرگومان‌های کلیدی‌ای را می‌گیرد که نام می‌برد، یا با `**kwargs` همه را.
+- **registryها**: متدهای ثبت اختیاری زیر.
+
+همین کلاس را می‌توان به‌صورت بسته (entry point یا `wg-extension.yaml`) یا
+مستقیم به شکل `"module:Class"` در `extensions.enabled` فعال کرد.
+
+```python
+from wg_contracts import Extension
+
+
+class Banner(Extension):
+    def inject_css(self, page):
+        return "/assets/banner.css"
+
+    def after_build(self, site, **kwargs):
+        print(f"{len(site.pages)} pages built")
+```
+
+متدهای ثبت این‌ها هستند:
 
 - `register_models(registry)`
 - `register_frontend_targets(registry)`
 - `register_runtime_adapters(registry)`
 - `register_build_hooks(registry)`
 - `register_cli_commands(registry)`
+- `register_plugins(registry)`
+- `register_template_engines(registry)`
 - `register_content_sources(registry)`
 
 نمونه:

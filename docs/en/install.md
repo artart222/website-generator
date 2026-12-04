@@ -32,7 +32,6 @@ pip install "website-generator[commerce]"     # + shop pages, prices, cart and c
 pip install "website-generator[runtime]"      # + the order runtime (Django service)
 pip install "website-generator[all]"          # everything
 pip install "wg-core[watch]"     # file-system events for live reload
-pip install "wg-core[jinja]"     # the Jinja2 template engine
 pip install "wg-runtime[postgres,server]"   # PostgreSQL driver and gunicorn
 ```
 

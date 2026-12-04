@@ -155,6 +155,9 @@ The system will be built around the following core classes:
 ### 3.4. Extensibility
 
 * **Plugins and extensions (one system since 0.4)**
+    * Since 0.10 one base class, `wg_contracts.Extension`: methods named
+      after lifecycle events are hooks, `register_*` methods fill the
+      registries; `BasePlugin` is a subclass of it.
     * Plugins (`BasePlugin` subclasses with hook methods) and extensions
       (packages with a `wg-extension.yaml` or a `wg.extensions` entry point
       that register models, frontend targets, runtime adapters, build hooks,

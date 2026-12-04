@@ -16,13 +16,18 @@ from typing import Any
 
 # One event vocabulary for plugins and extensions; re-exported here so
 # ``from plugins.base_plugin import LifecycleEvent`` keeps working.
+from wg_contracts.extension import Extension
 from wg_contracts.hooks import LifecycleEvent
 
 __all__ = ["BasePlugin", "LifecycleEvent"]
 
 
-class BasePlugin(ABC):
-    """Base class for all plugins.
+class BasePlugin(Extension, ABC):
+    """Base class for all plugins: an :class:`~wg_contracts.Extension` with hooks only.
+
+    Since 0.10 there is one extension API; new code can subclass
+    ``wg_contracts.Extension`` directly and define only the hooks it needs.
+    ``BasePlugin`` stays for the built-in plugins and existing ones.
 
     Override any subset of the lifecycle hooks below. Hooks receive keyword
     arguments describing the current build state (commonly ``site``, ``config``,

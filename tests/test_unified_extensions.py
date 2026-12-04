@@ -228,10 +228,23 @@ def test_full_build_with_a_jinja_theme(tmp_path, monkeypatch):
 
 
 def test_theme_and_engine_must_match(tmp_path, monkeypatch):
+    # A Jinja theme cannot be rendered by the Django engine ...
+    root = make_site(
+        tmp_path / "site",
+        {"theme": {"name": "jinja-mini"}, "build": {"template_engine": "django"}},
+        JINJA_THEME,
+    )
+    monkeypatch.chdir(root)
+    with pytest.raises(ConfigError, match="written for the 'jinja' template engine"):
+        build_site(root)
+
+
+def test_the_jinja_engine_reads_django_themes(tmp_path, monkeypatch):
+    # ... but the Jinja engine reads Django-engine themes (engines.django_compat).
     root = make_site(tmp_path / "site", {"build": {"template_engine": "jinja"}})
     monkeypatch.chdir(root)
-    with pytest.raises(ConfigError, match="written for the 'django' template engine"):
-        build_site(root)
+    build_site(root)
+    assert "About us." in read(root, "output/about/index.html")
 
 
 def test_extensions_can_register_template_engines(tmp_path, monkeypatch):
@@ -251,3 +264,62 @@ def test_extensions_can_register_template_engines(tmp_path, monkeypatch):
         warnings.simplefilter("error", DeprecationWarning)
         build_site(root)
     assert read(root, "output/about/index.html") == "<p>echo layouts/document.html About</p>"
+
+
+# -- Phase 5: one extension class -------------------------------------------
+
+
+def _hook_extension_classes():
+    from wg_contracts import Extension
+
+    calls: list[str] = []
+
+    class Both(Extension):
+        name = "both"
+
+        def register_build_hooks(self, registry):
+            registry.register("after_build", self.after_build)
+
+        def after_build(self, **kwargs):
+            calls.append("after_build")
+
+        def before_page_rendered(self, page):
+            calls.append(f"before:{page.title}")
+
+        def inject_css(self, page):
+            return "/extra.css"
+
+    return Both, calls
+
+
+def test_hook_methods_on_an_extension_run_once(tmp_path, monkeypatch):
+    import sys
+    import types
+
+    from tests.site_factory import build_site, make_site, read
+
+    both, calls = _hook_extension_classes()
+    module = types.ModuleType("wg_test_unified_ext")
+    module.Both = both
+    monkeypatch.setitem(sys.modules, "wg_test_unified_ext", module)
+    root = make_site(
+        tmp_path / "site",
+        {
+            "extensions": {
+                "enabled": ["CollectionIndexerPlugin", "wg_test_unified_ext:Both"]
+            }
+        },
+    )
+    monkeypatch.chdir(root)
+    build_site(root)
+    assert calls.count("after_build") == 1  # registered by hand and by name: once
+    assert "before:About" in calls
+    assert 'href="/extra.css"' in read(root, "output/about/index.html")
+
+
+def test_one_base_class_for_plugins_and_extensions():
+    from plugins.base_plugin import BasePlugin
+    from wg_contracts import BaseExtension, Extension
+
+    assert BaseExtension is Extension
+    assert issubclass(BasePlugin, Extension)

@@ -12,7 +12,7 @@ Nothing here imports wg-core or wg-runtime. This is the dependency sink that
 breaks the former SSG <-> runtime cycle.
 """
 
-from .extension import BaseExtension
+from .extension import BaseExtension, Extension
 from .hooks import LifecycleEvent
 from .integrations import (
     KIND_ACCOUNTING_EXPORTER,
@@ -42,6 +42,7 @@ __all__ = [
     "AdapterError",
     "AdapterResult",
     "BaseExtension",
+    "Extension",
     "LifecycleEvent",
     "NotificationProviderAdapter",
     "PaymentProviderAdapter",

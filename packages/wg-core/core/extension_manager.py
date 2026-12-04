@@ -12,6 +12,7 @@ from typing import Any
 import yaml
 from slugify import slugify
 from utils.fs_manager import FileSystemManager
+from wg_contracts.hooks import LifecycleEvent
 
 from .content_models import DEFAULT_MODELS, ContentModelRegistry
 
@@ -371,9 +372,8 @@ class ExtensionManager:
         attr_name = attr_name or "get_extension"
         module = importlib.import_module(module_name)
         obj = getattr(module, attr_name)
-        module_root = (
-            Path(module.__file__).resolve().parent if module.__file__ else None
-        )
+        module_file = getattr(module, "__file__", None)
+        module_root = Path(module_file).resolve().parent if module_file else None
 
         if inspect.isclass(obj):
             return obj(), module_root
@@ -397,3 +397,23 @@ class ExtensionManager:
             method = getattr(instance, method_name, None)
             if callable(method):
                 method(registry)
+        self._register_hook_methods(instance)
+
+    def _register_hook_methods(self, instance: Any) -> None:
+        """Methods named after a lifecycle event run on that event (one API for all).
+
+        A method the extension already registered with ``register_build_hooks``
+        is not added twice.
+        """
+        registry = self.api.build_hooks
+        for event in LifecycleEvent:
+            method = getattr(instance, event.value, None)
+            if not callable(method):
+                continue
+            already = any(
+                getattr(hook, "__func__", None) is getattr(method, "__func__", method)
+                and getattr(hook, "__self__", None) is instance
+                for hook in registry.hooks_for(event.value)
+            )
+            if not already:
+                registry.register(event.value, method)

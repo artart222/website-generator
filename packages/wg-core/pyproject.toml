@@ -16,6 +16,8 @@ dependencies = [
   "colorama==0.4.6",
   "colorlog==6.12.0",
   "Django==6.1.4",
+  # The Jinja template engine (build.template_engine: jinja) is part of core.
+  "Jinja2==3.1.6",
   "Markdown==3.11.4",
   "Pygments==2.21.0",
   "python-slugify==9.2.0",
@@ -23,8 +25,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Optional Jinja2 template engine (build.template_engine: jinja).
-jinja = ["Jinja2==3.1.6"]
+# Kept so "wg-core[jinja]" still installs; Jinja2 is now a core dependency.
+jinja = []
 # File events for wg watch / wg serve --watch (polling is used without it).
 watch = ["watchdog==7.1.1"]
 

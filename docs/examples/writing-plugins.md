@@ -6,7 +6,7 @@ This tutorial shows how to create custom plugins for the Website Generator.
 
 ## Plugin Basics
 
-Plugins are Python classes that inherit from `BasePlugin` and are placed in the `plugins/` directory. They can hook into the build lifecycle to modify behavior.
+Plugins are Python classes that inherit from `BasePlugin` and are placed in the `plugins/` directory. They can hook into the build lifecycle to modify behavior. Since 0.10 `BasePlugin` is a subclass of the one extension class, `wg_contracts.Extension`: everything here also works on an `Extension` subclass, which can register models, sources and engines as well (see the extension author guide).
 
 ## Step 1: Create Plugin File
 

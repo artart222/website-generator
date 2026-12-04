@@ -52,9 +52,16 @@ top-level `plugins:` key still works but prints a deprecation warning.
 
 ## Template engines
 
-`build.template_engine` is `django` (the default) or `jinja` (install
-`wg-core[jinja]`). A theme declares the engine it was written for in its
-`theme.yaml`; a mismatch stops the build with a clear error.
+`build.template_engine` is `django` (the default) or `jinja`; both are part
+of `wg-core`. A theme declares the engine it was written for in its
+`theme.yaml` (`engine: django` when it says nothing). The Jinja engine also
+reads themes written for Django: as it loads a template it rewrites the
+Django tags wg themes use (`{% t %}`, `{% relative_url %}`, `forloop`,
+`|default:`, `{% cycle %}` ...) into Jinja, so every bundled theme and the
+shop templates give the same HTML with either engine, and your own
+overrides and blocks can be written in Jinja. A theme written for Jinja
+(`engine: jinja`) needs `build.template_engine: jinja`; the Django engine
+stops with a clear error.
 
 ## External content (CMS)
 

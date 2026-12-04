@@ -74,10 +74,18 @@ def site_files(site: SiteInfo) -> Iterator[tuple[Path, str]]:
             yield path, "site/" + path.relative_to(root).as_posix()
 
 
+def dump_excludes() -> list[str]:
+    """``DUMP_EXCLUDE`` limited to installed apps (the standalone studio has no admin)."""
+    from django.apps import apps
+
+    labels = {config.label for config in apps.get_app_configs()}
+    return [label for label in DUMP_EXCLUDE if label.split(".")[0] in labels]
+
+
 def dump_database() -> str:
     buffer = io.StringIO()
     call_command(
-        "dumpdata", exclude=DUMP_EXCLUDE, natural_foreign=True, natural_primary=True, indent=1, stdout=buffer
+        "dumpdata", exclude=dump_excludes(), natural_foreign=True, natural_primary=True, indent=1, stdout=buffer
     )
     return buffer.getvalue()
 

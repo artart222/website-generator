@@ -228,6 +228,11 @@ assert client.login(username="owner", password="a-long-owner-passphrase-42")
 html = client.get("/studio/").content.decode()
 assert 'lang="fa"' in html, html[:300]
 assert client.get("/studio/products/").status_code == 404
+import io, zipfile
+backup = client.post("/studio/backup/download/")
+assert backup.status_code == 200
+names = zipfile.ZipFile(io.BytesIO(b"".join(backup.streaming_content))).namelist()
+assert "database.json" in names and "site/config.yaml" in names, names
 assert "/studio/products/" not in html
 assert "wg_runtime.runtime" not in settings.INSTALLED_APPS
 loaded = sorted(m for m in sys.modules if m.split(".")[0] in {"wg_commerce", "wg_runtime"})

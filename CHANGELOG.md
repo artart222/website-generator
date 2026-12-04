@@ -414,6 +414,8 @@ All notable changes to this project are documented here. The format follows
   because a test imported `BasePathRequestHandler` from `cli`, where it is
   now loaded lazily; the test imports it from `core.devserver`.
 
+- Studio backups now also work in the standalone studio (without the admin app); the database dump only skips apps that are installed.
+
 ## [0.3.0] - 2026-12-03
 
 Phase 0 of the roadmap: security and stability fixes for the commerce

@@ -4,17 +4,21 @@
     <span class="zine-header__signal-text">{% t "header.tagline" %}</span>
   </div>
   <div class="zine-header__inner">
+    <input type="checkbox" id="zine-menu-toggle" class="zine-menu__check" aria-controls="zine-menu-panel">
     <a href="{% relative_url "/" %}" class="zine-brand">{{ site_name }}</a>
     <p class="zine-header__issue">{% t "header.edition" %}</p>
-    <nav class="zine-nav" aria-label="{% t "nav.primary" %}">
-      <ul class="zine-nav__list">
-        {% for item in navigation_items %}
-        <li class="zine-nav__item">
-          <a href="{{ item.url }}" class="zine-nav__link"{% if item.is_current %} aria-current="page"{% endif %}><span class="zine-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>{{ item.title }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-    </nav>
-    {% if search_box %}{{ search_box|safe }}{% endif %}
+    <label class="zine-menu__toggle" for="zine-menu-toggle">{% t "nav.menu" %}</label>
+    <div class="zine-menu__panel" id="zine-menu-panel">
+      <nav class="zine-nav" aria-label="{% t "nav.primary" %}">
+        <ul class="zine-nav__list">
+          {% for item in navigation_items %}
+          <li class="zine-nav__item">
+            <a href="{{ item.url }}" class="zine-nav__link"{% if item.is_current %} aria-current="page"{% endif %}><span class="zine-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>{{ item.title }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% if search_box %}{{ search_box|safe }}{% endif %}
+    </div>
   </div>
 </header>

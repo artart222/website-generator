@@ -60,7 +60,7 @@ img {
 
 .zine-header__inner {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 1rem 1.5rem;
   align-items: center;
   padding: 1rem 0;
@@ -434,7 +434,7 @@ img {
 
 @media (max-width: 900px) {
   .zine-header__inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .zine-nav__list {
@@ -445,7 +445,7 @@ img {
   .zine-index__grid,
   .zine-cover__grid,
   .zine-cta__card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .zine-cover__cta {
@@ -468,7 +468,7 @@ img {
 
   .feature-grid,
   .collection-index__list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -655,7 +655,7 @@ img {
   }
 
   .zine-features__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .zine-feature--cover {
@@ -700,6 +700,109 @@ img {
   margin-inline-start: auto;
 }
 
+/* Header menu: a checkbox + label disclosure (no JavaScript). The panel is
+   transparent to layout on wide screens and collapses on narrow ones. */
+.zine-menu__check {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.zine-menu__toggle {
+  display: none;
+}
+.zine-menu__panel {
+  display: contents;
+}
+
+.zine-header__inner {
+  position: relative;
+}
+
+@media (max-height: 30rem) {
+  .zine-header {
+    position: static;
+  }
+}
+
+@media (max-width: 900px) {
+  .zine-header__signal,
+  .zine-header__issue {
+    display: none;
+  }
+
+  .zine-header__inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 1rem;
+    padding-block: 0.65rem;
+  }
+
+  .zine-brand {
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .zine-menu__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--colors-border);
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(255, 93, 162, 0.18), rgba(255, 255, 255, 0.03));
+    color: var(--colors-text);
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+  }
+
+  .zine-menu__toggle::after {
+    content: "";
+    inline-size: 0.4em;
+    block-size: 0.4em;
+    border-inline-end: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    transform: rotate(45deg);
+    translate: 0 -0.1em;
+  }
+
+  .zine-menu__check:checked ~ .zine-menu__toggle::after {
+    transform: rotate(225deg);
+    translate: 0 0.1em;
+  }
+
+  .zine-menu__check:focus-visible ~ .zine-menu__toggle {
+    outline: 3px solid var(--colors-accent);
+    outline-offset: 2px;
+  }
+
+  .zine-menu__panel {
+    display: none;
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+  }
+
+  .zine-menu__check:checked ~ .zine-menu__panel {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .zine-menu__panel .wg-search {
+    inline-size: 100%;
+    max-inline-size: none;
+    margin-block: 0;
+  }
+
+  .zine-cover__mast {
+    flex-wrap: wrap;
+  }
+}
+
 /* Accessibility: skip link, visible keyboard focus, current page, reduced motion. */
 .skip-link {
   position: absolute;
@@ -735,4 +838,33 @@ main:focus {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Reflow (WCAG 1.4.10): long words wrap, media scales, code and tables scroll
+   inside their own box instead of widening the page. */
+main {
+  overflow-wrap: anywhere;
+}
+img,
+video,
+svg,
+iframe {
+  max-inline-size: 100%;
+}
+img {
+  height: auto;
+}
+pre,
+.codehilite {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+table {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+th,
+td {
+  overflow-wrap: normal;
 }

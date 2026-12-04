@@ -419,7 +419,7 @@ img {
 
   .notes-entry__body,
   .notes-index__layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .notes-entry,
@@ -428,7 +428,7 @@ img {
   }
 
   .feature-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -666,6 +666,123 @@ img {
   margin-inline-start: auto;
 }
 
+/* Header menu: a checkbox + label disclosure (no JavaScript). The panel is
+   transparent to layout on wide screens and collapses on narrow ones. */
+.notes-menu__check {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.notes-menu__toggle {
+  display: none;
+}
+.notes-menu__panel {
+  display: contents;
+}
+
+@media (max-width: 720px) {
+  .notes-header {
+    padding-top: 0.75rem;
+  }
+
+  .notes-header__tabs {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    padding-inline-start: 0.6rem;
+  }
+
+  .notes-header__tab {
+    min-height: 1.7rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.7rem;
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+
+  .notes-header__inner {
+    position: relative;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.7rem 1rem;
+  }
+
+  .notes-header__stack {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  .notes-brand {
+    display: block;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .notes-header__subtitle {
+    display: none;
+  }
+
+  .notes-menu__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--colors-border);
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--colors-text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .notes-menu__toggle::after {
+    content: "";
+    inline-size: 0.4em;
+    block-size: 0.4em;
+    border-inline-end: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    transform: rotate(45deg);
+    translate: 0 -0.1em;
+  }
+
+  .notes-menu__check:checked ~ .notes-menu__toggle::after {
+    transform: rotate(225deg);
+    translate: 0 0.1em;
+  }
+
+  .notes-menu__check:focus-visible ~ .notes-menu__toggle {
+    outline: 3px solid var(--colors-accent);
+    outline-offset: 2px;
+  }
+
+  .notes-menu__panel {
+    display: none;
+    flex: 1 0 100%;
+    min-inline-size: 0;
+  }
+
+  .notes-menu__check:checked ~ .notes-menu__panel {
+    display: block;
+  }
+
+  .notes-menu__panel .wg-search {
+    inline-size: 100%;
+    max-inline-size: none;
+    margin-block: 0.75rem 0;
+  }
+
+  .notes-footer__inner {
+    gap: 0.75rem;
+  }
+}
+
 /* Accessibility: skip link, visible keyboard focus, current page, reduced motion. */
 .skip-link {
   position: absolute;
@@ -701,4 +818,33 @@ main:focus {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Reflow (WCAG 1.4.10): long words wrap, media scales, code and tables scroll
+   inside their own box instead of widening the page. */
+main {
+  overflow-wrap: anywhere;
+}
+img,
+video,
+svg,
+iframe {
+  max-inline-size: 100%;
+}
+img {
+  height: auto;
+}
+pre,
+.codehilite {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+table {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+th,
+td {
+  overflow-wrap: normal;
 }

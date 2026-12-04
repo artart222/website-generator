@@ -4,17 +4,21 @@
     <span class="docs-header__status-line">{% t "header.tagline" %}</span>
   </div>
   <div class="docs-header__inner">
+    <input type="checkbox" id="docs-menu-toggle" class="docs-menu__check" aria-controls="docs-menu-panel">
     <div class="docs-branding">
       <a href="{% relative_url "/" %}" class="docs-brand">{{ site_name }}</a>
       <p class="docs-brand__caption">{% t "header.subtitle" %}</p>
     </div>
-    <nav aria-label="{% t "nav.primary" %}">
-      <ul class="docs-nav">
-        {% for item in navigation_items %}
-        <li><a href="{{ item.url }}"{% if item.is_current %} aria-current="page"{% endif %}><span class="docs-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>{{ item.title }}</a></li>
-        {% endfor %}
-      </ul>
-    </nav>
-    {% if search_box %}{{ search_box|safe }}{% endif %}
+    <label class="docs-menu__toggle" for="docs-menu-toggle">{% t "nav.menu" %}</label>
+    <div class="docs-menu__panel" id="docs-menu-panel">
+      <nav aria-label="{% t "nav.primary" %}">
+        <ul class="docs-nav">
+          {% for item in navigation_items %}
+          <li><a href="{{ item.url }}"{% if item.is_current %} aria-current="page"{% endif %}><span class="docs-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>{{ item.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% if search_box %}{{ search_box|safe }}{% endif %}
+    </div>
   </div>
 </header>

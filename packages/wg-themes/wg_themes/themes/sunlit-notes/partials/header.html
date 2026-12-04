@@ -5,19 +5,23 @@
     <span class="notes-header__tab">{% t "header.archive" %}</span>
   </div>
   <div class="notes-header__inner">
+    <input type="checkbox" id="notes-menu-toggle" class="notes-menu__check" aria-controls="notes-menu-panel">
     <div class="notes-header__stack">
       <a href="{% relative_url "/" %}" class="notes-brand">{{ site_name }}</a>
       <p class="notes-header__subtitle">{% t "header.tagline" %}</p>
     </div>
-    <nav class="notes-nav" aria-label="{% t "nav.primary" %}">
-      <ul class="notes-nav__list">
-        {% for item in navigation_items %}
-        <li class="notes-nav__item">
-          <a href="{{ item.url }}" class="notes-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-    </nav>
-    {% if search_box %}{{ search_box|safe }}{% endif %}
+    <label class="notes-menu__toggle" for="notes-menu-toggle">{% t "nav.menu" %}</label>
+    <div class="notes-menu__panel" id="notes-menu-panel">
+      <nav class="notes-nav" aria-label="{% t "nav.primary" %}">
+        <ul class="notes-nav__list">
+          {% for item in navigation_items %}
+          <li class="notes-nav__item">
+            <a href="{{ item.url }}" class="notes-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% if search_box %}{{ search_box|safe }}{% endif %}
+    </div>
   </div>
 </header>

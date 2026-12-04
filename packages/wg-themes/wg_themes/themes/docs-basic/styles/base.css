@@ -386,13 +386,13 @@ img {
 
 @media (max-width: 800px) {
   .docs-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .docs-hero,
   .docs-command,
   .docs-feature-board__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .docs-header__inner {
@@ -458,6 +458,111 @@ img {
   margin-inline-start: auto;
 }
 
+/* Header menu: a checkbox + label disclosure (no JavaScript). The panel is
+   transparent to layout on wide screens and collapses on narrow ones. */
+.docs-menu__check {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.docs-menu__toggle {
+  display: none;
+}
+.docs-menu__panel {
+  display: contents;
+}
+
+.docs-page__main {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.docs-nav {
+  flex-wrap: wrap;
+}
+
+@media (max-height: 30rem) {
+  .docs-header {
+    position: static;
+  }
+}
+
+@media (max-width: 800px) {
+  .docs-header__bar,
+  .docs-brand__caption {
+    display: none;
+  }
+
+  .docs-header .docs-header__inner {
+    position: relative;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-block: 0.65rem;
+  }
+
+  .docs-brand {
+    overflow-wrap: anywhere;
+  }
+
+  .docs-menu__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: none;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--colors-border);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--colors-text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .docs-menu__toggle::after {
+    content: "";
+    inline-size: 0.4em;
+    block-size: 0.4em;
+    border-inline-end: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    transform: rotate(45deg);
+    translate: 0 -0.1em;
+  }
+
+  .docs-menu__check:checked ~ .docs-menu__toggle::after {
+    transform: rotate(225deg);
+    translate: 0 0.1em;
+  }
+
+  .docs-menu__check:focus-visible ~ .docs-menu__toggle {
+    outline: 3px solid var(--colors-accent);
+    outline-offset: 2px;
+  }
+
+  .docs-menu__panel {
+    display: none;
+    flex: 1 0 100%;
+    min-inline-size: 0;
+  }
+
+  .docs-menu__check:checked ~ .docs-menu__panel {
+    display: block;
+  }
+
+  .docs-menu__panel .wg-search {
+    inline-size: 100%;
+    max-inline-size: none;
+    margin-block: 0.75rem 0;
+  }
+}
+
 /* Accessibility: skip link, visible keyboard focus, current page, reduced motion. */
 .skip-link {
   position: absolute;
@@ -493,4 +598,33 @@ main:focus {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Reflow (WCAG 1.4.10): long words wrap, media scales, code and tables scroll
+   inside their own box instead of widening the page. */
+main {
+  overflow-wrap: anywhere;
+}
+img,
+video,
+svg,
+iframe {
+  max-inline-size: 100%;
+}
+img {
+  height: auto;
+}
+pre,
+.codehilite {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+table {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+th,
+td {
+  overflow-wrap: normal;
 }

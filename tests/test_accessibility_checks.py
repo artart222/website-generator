@@ -44,7 +44,8 @@ def test_checker_accepts_a_good_page_and_finds_each_mistake():
         '<html><body><a href="/x"></a><nav></nav><main><h1>A</h1><h3>B</h3><h1>C</h1>'
         '<img src="/i.png"><input name="q"><select name="s"></select><button></button>'
         '<iframe src="/f"></iframe><span id="d"></span><span id="d"></span>'
-        '<div tabindex="2" aria-describedby="nope"></div></main></body></html>'
+        '<div tabindex="2" aria-describedby="nope"></div>'
+        '<input type="checkbox" id="t" aria-controls="m"><label for="t"></label><div id="m"></div></main></body></html>'
     )
     text = "\n".join(a11y.check_html(bad, "bad"))
     for expected in (
@@ -66,6 +67,7 @@ def test_checker_accepts_a_good_page_and_finds_each_mistake():
         "no <header> landmark outside <main>",
         "no <footer> landmark outside <main>",
         "no viewport meta tag",
+        "toggle checkbox (aria-controls=\"m\") has no label with text",
     ):
         assert expected in text, expected
 

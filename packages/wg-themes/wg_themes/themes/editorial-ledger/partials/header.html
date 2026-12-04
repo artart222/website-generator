@@ -1,5 +1,6 @@
 <header class="ledger-header ledger-header--{{ theme_component_presets.header|default:'masthead' }}">
   <div class="ledger-header__inner">
+    <input type="checkbox" id="ledger-menu-toggle" class="ledger-menu__check" aria-controls="ledger-menu-panel">
     <div class="ledger-header__meta">
       <p class="ledger-header__kicker">{% t "header.tagline" %}</p>
       <p class="ledger-header__stamp">{% t "header.edition" %}</p>
@@ -8,17 +9,20 @@
       <span class="ledger-header__section">{% t "header.topics" %}</span>
       <a href="{% relative_url "/" %}" class="ledger-brand">{{ site_name }}</a>
       <span class="ledger-header__edition">{% t "header.badge" %}</span>
+      <label class="ledger-menu__toggle" for="ledger-menu-toggle">{% t "nav.menu" %}</label>
     </div>
-    <nav class="ledger-nav" aria-label="{% t "nav.primary" %}">
-      <ul class="ledger-nav__list">
-        {% for item in navigation_items %}
-        <li class="ledger-nav__item">
-          <span class="ledger-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
-          <a href="{{ item.url }}" class="ledger-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-    </nav>
-    {% if search_box %}{{ search_box|safe }}{% endif %}
+    <div class="ledger-menu__panel" id="ledger-menu-panel">
+      <nav class="ledger-nav" aria-label="{% t "nav.primary" %}">
+        <ul class="ledger-nav__list">
+          {% for item in navigation_items %}
+          <li class="ledger-nav__item">
+            <span class="ledger-nav__index" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+            <a href="{{ item.url }}" class="ledger-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% if search_box %}{{ search_box|safe }}{% endif %}
+    </div>
   </div>
 </header>

@@ -20,7 +20,9 @@ The checks are the ones a machine can make reliably (WCAG 2.2 level A/AA):
 * no positive ``tabindex``, no duplicate ``id``, ``aria-*`` references
   (``aria-labelledby``, ``aria-describedby``, ``aria-controls``) point at
   existing ids;
-* a viewport meta tag lets the page reflow on phones (``width=device-width``).
+* a viewport meta tag lets the page reflow on phones (``width=device-width``);
+* a checkbox that controls a panel (the themes' menu toggle) has a label with
+  visible text, so keyboard and screen reader users can find and name it.
 
 Exit code 1 when anything is found. Colour contrast is checked against the
 theme tokens by ``tests/test_accessibility.py``; keyboard use and screen
@@ -124,6 +126,12 @@ def check_html(html: str, name: str = "page") -> list[str]:
         if control.get("id") in labelled or control.find_parent("label") or _named(control, ids):
             continue
         problem(f"<{control.name} name={control.get('name')!r}> has no label")
+
+    for toggle in soup.find_all("input", attrs={"type": "checkbox", "aria-controls": True}):
+        toggle_id = str(toggle.get("id", ""))
+        label = soup.find("label", attrs={"for": toggle_id}) if toggle_id else None
+        if not isinstance(label, Tag) or not label.get_text(strip=True):
+            problem(f'toggle checkbox (aria-controls="{toggle["aria-controls"]}") has no label with text')
 
     for link in soup.find_all("a", href=True):
         if not _text(link) and not _named(link, ids):

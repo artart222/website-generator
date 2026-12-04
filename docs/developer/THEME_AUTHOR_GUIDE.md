@@ -175,6 +175,30 @@ runs, has a visible label, announces the number of results in a live region,
 and uses `currentColor` so it follows the theme's colours; restyle it with the
 `.wg-search` classes.
 
+## Narrow screens and zoom
+
+Every bundled theme has to reflow at 320 CSS px (a 1280 px window at 400%
+zoom) with no sideways scrolling except inside code blocks and tables
+(WCAG 1.4.10). The bundled themes share these habits, and
+`tests/test_theme_responsive.py` checks them for every theme:
+
+- keep the viewport meta (`width=device-width, initial-scale=1`) in
+  `layouts/base.html`;
+- collapse the header on narrow screens with a checkbox and a label (no
+  JavaScript): the checkbox comes first, the label reads `{% t "nav.menu" %}`
+  (Menu / منو), and the navigation and search sit in a panel that
+  `:checked ~ …` opens. Show a focus ring on the label with
+  `:focus-visible`, and keep the panel `display: contents` on wide screens;
+- write grids as `minmax(min(220px, 100%), 1fr)` and single tracks as
+  `minmax(0, 1fr)`, never a bare `1fr`, so a long word cannot widen the page;
+- let long words and URLs wrap (`overflow-wrap: anywhere` on `main`), scale
+  images with `max-inline-size: 100%`, and make `pre` and `table` scroll
+  inside their own box (`display: block; overflow-x: auto` for tables);
+- use logical properties so Persian (right-to-left) pages mirror;
+- a sticky header goes back to `position: static` in short viewports
+  (`@media (max-height: 30rem)`), because at 400% zoom the window is only
+  200 px tall.
+
 ## Code highlighting
 
 The build writes the code colours itself (`assets/wg/highlight/highlight.css`,

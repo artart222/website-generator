@@ -183,11 +183,18 @@ With the order runtime installed, **Products** manages the shop database
   shown in rial; Toman appears only when the site sets
   `site.currency_display: toman`. New variants on a Persian site default to
   `IRR`.
-- **Stock** sets the number available to sell. Every change is recorded in
-  the stock history (and the audit log) with who changed it and why, as the
-  admin does. The number reserved by open orders changes only through
-  orders. If an order changed the stock after you opened the page, the
-  studio asks you to check the new number instead of overwriting it.
+- **Stock** sets the number available to sell and the number reserved for
+  open orders. Every change is recorded in the stock history (and the audit
+  log) with who changed it, both numbers before and after, and why, as the
+  admin does. If an order or another tab changed either number after you
+  opened the page, the studio asks you to check the new numbers instead of
+  overwriting them.
+- The reserved number cannot go below zero. The page shows how many units
+  open orders need (orders waiting for payment, or paid and not sent yet).
+  Saving a reserved number below that is refused unless you tick **Save
+  even though open orders need more than this**; the stock history marks
+  such a change as "below open orders". The row is locked while it is
+  saved, so two saves cannot mix.
 - **Delete or archive** (at the bottom of a product or variant page) asks
   first and says what will happen. A product or variant that no order uses
   is deleted with its stock record. One that an order line points to, or

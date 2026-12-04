@@ -2,7 +2,9 @@
 
 The rules follow the runtime's Django admin: every create/update is
 audited, and every stock change records an InventoryAdjustment. Reserved
-stock belongs to open orders and is not edited here. Deleting asks first;
+stock can be corrected, but not below what open orders need without an
+explicit confirmation (see :func:`wg_runtime.runtime.inventory.set_stock`).
+Deleting asks first;
 a product or variant that an order uses is archived instead of deleted
 (see :mod:`wg_runtime.runtime.catalog_removal`).
 """
@@ -19,9 +21,11 @@ from django.views.decorators.http import require_POST
 from wg_runtime.runtime import catalog_removal
 from wg_runtime.runtime.audit import get_actor_label, log_model_audit_event
 from wg_runtime.runtime.inventory import (
+    BelowOpenOrdersError,
     StockChangedError,
+    open_order_demand,
     record_inventory_change,
-    set_available_quantity,
+    set_stock,
 )
 from wg_runtime.runtime.models import InventoryItem, Product, ProductVariant
 
@@ -131,26 +135,40 @@ def variant_edit(request: HttpRequest, pk: int) -> HttpResponse:
     item, _created = InventoryItem.objects.get_or_create(variant=variant, defaults={"sku": variant.sku})
     form = VariantForm(request.POST or None, instance=variant, prefix="variant")
     stock = StockForm(
-        request.POST or None, prefix="stock",
-        initial={"available": item.available_quantity, "expected": item.available_quantity},
+        request.POST if request.POST.get("action") == "stock" else None, prefix="stock",
+        initial={
+            "available": item.available_quantity, "expected": item.available_quantity,
+            "reserved": item.reserved_quantity, "expected_reserved": item.reserved_quantity,
+        },
     )
     if request.method == "POST":
         if request.POST.get("action") == "stock":
             if stock.is_valid():
-                expected = stock.cleaned_data.get("expected")
+                data = stock.cleaned_data
                 try:
-                    set_available_quantity(
+                    set_stock(
                         item.pk,
-                        available=stock.cleaned_data["available"],
-                        expected_available=expected,
+                        available=data["available"],
+                        reserved=data.get("reserved"),
+                        expected_available=data.get("expected"),
+                        expected_reserved=data.get("expected_reserved"),
+                        allow_below_open_orders=bool(data.get("confirm_below_orders")),
                         actor=get_actor_label(request.user),
-                        reason=stock.cleaned_data.get("reason", ""),
+                        reason=data.get("reason", ""),
                     )
                 except StockChangedError:
                     messages.error(request, _("The stock changed (probably an order) since you opened this page. Check the new number and try again."))
+                except BelowOpenOrdersError as exc:
+                    stock.add_error(
+                        "reserved",
+                        _("Open orders need %(needed)s. Tick the box below to save a lower number anyway.")
+                        % {"needed": exc.needed},
+                    )
                 else:
                     messages.success(request, _("Stock saved."))
-                return redirect("wg_studio:variant_edit", pk=variant.pk)
+                    return redirect("wg_studio:variant_edit", pk=variant.pk)
+                if not stock.errors:
+                    return redirect("wg_studio:variant_edit", pk=variant.pk)
         elif form.is_valid():
             saved = form.save()
             if item.sku != saved.sku:
@@ -166,7 +184,7 @@ def variant_edit(request: HttpRequest, pk: int) -> HttpResponse:
         studio_context(
             request, site=site, form=form, stock=stock, product=variant.product, variant=variant, item=item,
             history=history, price=money(variant.price, variant.currency, site),
-            archived=catalog_removal.is_archived(variant),
+            archived=catalog_removal.is_archived(variant), needed=open_order_demand(variant.pk),
         ),
     )
 

@@ -210,8 +210,9 @@ With the order runtime installed, the runtime serves the studio at
   environment only; `WG_STUDIO_PUBLISH_DIR` adds a `this_server` target
   (Compose: `docker compose -f compose.yaml -f compose.studio.yaml up -d`).
 - **Products** (with the runtime): products, variants and stock; every stock
-  change is recorded like in the admin, reserved stock changes only through
-  orders, prices show in rial (Toman opt-in). Deleting a product or variant
+  change is recorded like in the admin, reserved stock can be corrected but
+  not below open orders without an explicit confirmation, prices show in
+  rial (Toman opt-in). Deleting a product or variant
   that an order uses archives it instead (unpublished, orders keep it).
 - **Orders**: list and inspect orders; "Payment received" (card-to-card),
   "Mark as sent" and "Cancel this unpaid order" go through the runtime's

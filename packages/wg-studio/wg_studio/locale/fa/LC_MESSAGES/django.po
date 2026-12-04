@@ -313,6 +313,12 @@ msgstr "قدیمی‌تر"
 msgid "Only overrides inside the site folder can be removed here."
 msgstr "فقط فایل‌های جایگزین داخل پوشهٔ سایت را می‌توان از اینجا برداشت."
 
+msgid "Open orders (waiting for payment, or paid and not sent) need %(needed)s."
+msgstr "سفارش‌های باز (منتظر پرداخت، یا پرداخت‌شده و ارسال‌نشده) به %(needed)s عدد نیاز دارند."
+
+msgid "Open orders need %(needed)s. Tick the box below to save a lower number anyway."
+msgstr "سفارش‌های باز به %(needed)s عدد نیاز دارند. برای ذخیرهٔ عدد کمتر، گزینهٔ پایین را علامت بزنید."
+
 msgid "Optional. Made from the title when empty."
 msgstr "اختیاری. اگر خالی بماند از روی عنوان ساخته می‌شود."
 
@@ -439,11 +445,17 @@ msgstr "برداشتن"
 msgid "Remove this override?"
 msgstr "این فایل جایگزین برداشته شود؟"
 
-msgid "Reserved by open orders: %(reserved)s. This number changes only through orders."
-msgstr "رزروشده برای سفارش‌های باز: %(reserved)s. این عدد فقط از راه سفارش‌ها تغییر می‌کند."
+msgid "Reserved"
+msgstr "رزروشده"
 
 msgid "Reserved by orders"
 msgstr "رزروشده برای سفارش‌ها"
+
+msgid "Reserved for open orders"
+msgstr "رزروشده برای سفارش‌های باز"
+
+msgid "Reserved for open orders: %(reserved)s."
+msgstr "رزروشده برای سفارش‌های باز: %(reserved)s."
 
 msgid "Rial"
 msgstr "ریال"
@@ -462,6 +474,9 @@ msgstr "SKU (کد کالا)"
 
 msgid "Save"
 msgstr "ذخیره"
+
+msgid "Save even though open orders need more than this"
+msgstr "با اینکه سفارش‌های باز بیشتر از این نیاز دارند، ذخیره شود"
 
 msgid "Save stock"
 msgstr "ذخیرهٔ موجودی"
@@ -652,6 +667,9 @@ msgstr "شمارهٔ پیگیری واریز (اختیاری)"
 msgid "Trash"
 msgstr "سطل بازیافت"
 
+msgid "Units held back for open orders. Change it after a recount, or when you hold items for an order by hand."
+msgstr "تعدادی که برای سفارش‌های باز کنار گذاشته شده است. پس از شمارش دوباره، یا وقتی دستی کالایی را برای سفارشی نگه می‌دارید، تغییرش دهید."
+
 msgid "Units reserved for open orders: %(count)s"
 msgstr "تعداد رزروشده برای سفارش‌های باز: %(count)s"
 
@@ -708,6 +726,9 @@ msgstr "سایت شما"
 
 msgid "Your theme overrides (site-theme/)"
 msgstr "بازنویسی‌های قالب شما (site-theme/)"
+
+msgid "below open orders"
+msgstr "کمتر از سفارش‌های باز"
 
 msgid "“%(file)s” will be deleted and cannot be put back. Backups downloaded before it was deleted still have it."
 msgstr "«%(file)s» حذف می‌شود و دیگر برنمی‌گردد. پشتیبان‌هایی که پیش از حذف آن دریافت شده‌اند، هنوز آن را دارند."

@@ -486,7 +486,7 @@ def test_negative_prices_are_refused(site_dir, owner_client):
 
 
 @pytest.mark.django_db
-def test_stock_changes_are_recorded_and_reserved_stock_is_left_alone(site_dir, owner_client):
+def test_stock_changes_are_recorded_and_reserved_stock_is_kept_when_not_sent(site_dir, owner_client):
     from wg_runtime.runtime.models import AuditEvent, InventoryAdjustment
 
     _product_obj, variant, item = _product(stock=5)
@@ -494,8 +494,7 @@ def test_stock_changes_are_recorded_and_reserved_stock_is_left_alone(site_dir, o
     item.save()
     response = owner_client.post(
         f"/studio/variants/{variant.pk}/",
-        {"action": "stock", "stock-available": "9", "stock-expected": "5", "stock-reason": "recount",
-         "stock-reserved": "0"},
+        {"action": "stock", "stock-available": "9", "stock-expected": "5", "stock-reason": "recount"},
     )
     assert response.status_code == 302
     item.refresh_from_db()
@@ -1168,3 +1167,107 @@ def test_orders_cannot_be_deleted_from_the_studio(site_dir, owner_client, manual
     response = owner_client.post(f"/studio/orders/{manual_order.order_id}/delete/")
     assert response.status_code in {404, 405}
     manual_order.refresh_from_db()
+
+
+# -- reserved stock: corrected by the owner, guarded by open orders -------------
+
+
+def _stock_post(client, variant, **values):
+    data = {"action": "stock"}
+    data.update({f"stock-{key}": str(value) for key, value in values.items()})
+    return client.post(f"/studio/variants/{variant.pk}/", data)
+
+
+@pytest.mark.django_db
+def test_owner_can_correct_reserved_stock_with_a_history_entry(site_dir, owner_client):
+    from wg_runtime.runtime.models import AuditEvent, InventoryAdjustment
+
+    _product_obj, variant, item = _product(stock=5)
+    item.reserved_quantity = 3
+    item.save()
+    response = _stock_post(
+        owner_client, variant, available=5, expected=5, reserved=1, expected_reserved=3, reason="recount"
+    )
+    assert response.status_code == 302
+    item.refresh_from_db()
+    assert (item.available_quantity, item.reserved_quantity) == (5, 1)
+    adjustment = InventoryAdjustment.objects.get()
+    assert (adjustment.old_reserved_quantity, adjustment.new_reserved_quantity) == (3, 1)
+    assert adjustment.delta_reserved_quantity == -2 and adjustment.reason == "recount"
+    event = AuditEvent.objects.get(action="studio.inventory_adjust")
+    assert event.metadata["delta_reserved_quantity"] == -2 and event.actor == "owner"
+    page = owner_client.get(f"/studio/variants/{variant.pk}/").content.decode()
+    assert "(-2)" in page
+
+
+@pytest.mark.django_db
+def test_reserved_stock_cannot_be_negative(site_dir, owner_client):
+    _product_obj, variant, item = _product(stock=5)
+    response = _stock_post(owner_client, variant, available=5, expected=5, reserved=-1, expected_reserved=0)
+    assert response.status_code == 200 and response.context["stock"].errors["reserved"]
+    item.refresh_from_db()
+    assert item.reserved_quantity == 0
+
+
+@pytest.mark.django_db
+def test_reserved_below_open_orders_needs_explicit_confirmation(site_dir, owner_client, manual_order):
+    from wg_runtime.runtime.inventory import open_order_demand
+    from wg_runtime.runtime.models import InventoryAdjustment, InventoryItem
+
+    item = InventoryItem.objects.get()
+    variant = item.variant
+    assert open_order_demand(variant.pk) == 2  # the pending card-to-card order holds two lamps
+    item.reserved_quantity = 2
+    item.save()
+    response = _stock_post(owner_client, variant, available=5, expected=5, reserved=1, expected_reserved=2)
+    assert response.status_code == 200
+    assert "سفارش‌های باز به 2 عدد نیاز دارند" in response.content.decode()
+    item.refresh_from_db()
+    assert item.reserved_quantity == 2 and not InventoryAdjustment.objects.exists()
+    response = _stock_post(
+        owner_client, variant, available=5, expected=5, reserved=1, expected_reserved=2,
+        confirm_below_orders="on", reason="one lamp broke",
+    )
+    assert response.status_code == 302
+    item.refresh_from_db()
+    assert item.reserved_quantity == 1
+    adjustment = InventoryAdjustment.objects.get()
+    assert adjustment.metadata["below_open_orders"] is True and adjustment.metadata["open_order_quantity"] == 2
+    # raising it, or keeping it at what orders need, needs no confirmation
+    assert _stock_post(owner_client, variant, available=5, expected=5, reserved=2, expected_reserved=1).status_code == 302
+
+
+@pytest.mark.django_db
+def test_closed_orders_do_not_count_as_open_demand(site_dir, owner_client, manual_order):
+    from wg_runtime.runtime.inventory import open_order_demand
+    from wg_runtime.runtime.models import Order
+
+    variant = manual_order.lines.get().variant
+    Order.objects.filter(pk=manual_order.pk).update(status=Order.STATUS_CANCELLED)
+    assert open_order_demand(variant.pk) == 0
+
+
+@pytest.mark.django_db
+def test_reserved_stock_is_not_overwritten_after_it_changed(site_dir, owner_client):
+    from wg_runtime.runtime.models import InventoryAdjustment
+
+    _product_obj, variant, item = _product(stock=5)
+    item.reserved_quantity = 4  # changed after the page was opened with 0
+    item.save()
+    response = _stock_post(owner_client, variant, available=5, expected=5, reserved=0, expected_reserved=0)
+    assert response.status_code == 302
+    item.refresh_from_db()
+    assert item.reserved_quantity == 4 and not InventoryAdjustment.objects.exists()
+
+
+@pytest.mark.django_db
+def test_set_stock_checks_its_numbers(owner):
+    from wg_runtime.runtime.inventory import set_stock
+
+    _product_obj, _variant, item = _product(stock=1)
+    with pytest.raises(ValueError):
+        set_stock(item.pk, available=None, reserved=-1, actor="cli")
+    with pytest.raises(ValueError):
+        set_stock(item.pk, available=-1, actor="cli")
+    updated = set_stock(item.pk, available=None, reserved=3, actor="cli", source="test", action="t")
+    assert (updated.available_quantity, updated.reserved_quantity) == (1, 3)

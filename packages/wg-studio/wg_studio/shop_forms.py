@@ -97,6 +97,14 @@ class NewVariantForm(VariantForm):
 class StockForm(forms.Form):
     available = forms.IntegerField(label=_("Available to sell"), min_value=0)
     expected = forms.IntegerField(widget=forms.HiddenInput, required=False)
+    reserved = forms.IntegerField(
+        label=_("Reserved for open orders"), min_value=0, required=False,
+        help_text=_("Units held back for open orders. Change it after a recount, or when you hold items for an order by hand."),
+    )
+    expected_reserved = forms.IntegerField(widget=forms.HiddenInput, required=False)
+    confirm_below_orders = forms.BooleanField(
+        label=_("Save even though open orders need more than this"), required=False,
+    )
     reason = forms.CharField(
         label=_("Reason (kept in the stock history)"), required=False, max_length=280
     )

@@ -242,6 +242,8 @@ All notable changes to this project are documented here. The format follows
 
 - Studio: products and variants can be deleted after a confirmation page. One that an order line uses, or that has reserved stock, is archived instead (unpublished, refused at checkout, still linked from its orders) and can be taken out of the archive; the rules live in `wg_runtime.runtime.catalog_removal` and every step is audited. Orders still cannot be deleted; they are cancelled or refunded through the state machine.
 
+- Studio: the owner can correct reserved stock on a variant page. The change is made under a row lock (`select_for_update`) with the numbers the page showed, can never go below zero, and goes below what open orders need (waiting for payment, or paid and not sent) only with an explicit confirmation, which the stock history and audit log record. New runtime helpers: `inventory.set_stock`, `inventory.open_order_demand`.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

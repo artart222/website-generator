@@ -16,6 +16,9 @@ msgstr "%(seconds)s ثانیه"
 msgid "A Git repository"
 msgstr "یک مخزن گیت"
 
+msgid "A file with the same name is there now. Rename or delete it first."
+msgstr "اکنون فایلی با همین نام آنجاست. اول آن را تغییر نام دهید یا حذف کنید."
+
 msgid "A file with this address already exists. Choose another slug."
 msgstr "فایلی با این نشانی از قبل وجود دارد. نامک دیگری انتخاب کنید."
 
@@ -24,6 +27,9 @@ msgstr "یک پوشه روی همین سرور"
 
 msgid "A run is in progress. See its log."
 msgstr "یک اجرا در جریان است. گزارش آن را ببینید."
+
+msgid "Actions"
+msgstr "کارها"
 
 msgid "Add a variant"
 msgstr "افزودن گونه"
@@ -57,6 +63,9 @@ msgstr "کل سایت را از صفحه‌ها، مطالب، محصولات و
 
 msgid "By"
 msgstr "توسط"
+
+msgid "Cancel"
+msgstr "انصراف"
 
 msgid "Cancel this unpaid order"
 msgstr "لغو این سفارش پرداخت‌نشده"
@@ -115,6 +124,24 @@ msgstr "پیشخوان"
 msgid "Date"
 msgstr "تاریخ"
 
+msgid "Delete for good"
+msgstr "حذف همیشگی"
+
+msgid "Delete for good?"
+msgstr "برای همیشه حذف شود؟"
+
+msgid "Deleted"
+msgstr "زمان حذف"
+
+msgid "Deleted files are kept in the trash."
+msgstr "فایل‌های حذف‌شده در سطل بازیافت می‌مانند."
+
+msgid "Deleted for good."
+msgstr "برای همیشه حذف شد."
+
+msgid "Deleted pages, posts and theme overrides wait here until you put them back or delete them for good. The trash is kept in the studio's data folder, not in backups."
+msgstr "برگه‌ها، نوشته‌ها و فایل‌های جایگزین قالب که حذف شده‌اند، اینجا می‌مانند تا آن‌ها را برگردانید یا برای همیشه حذف کنید. سطل بازیافت در پوشهٔ داده‌های استودیو است، نه در پشتیبان‌ها."
+
 msgid "Description"
 msgstr "توضیحات"
 
@@ -139,8 +166,8 @@ msgstr "ناموفق"
 msgid "File"
 msgstr "فایل"
 
-msgid "Files here replace the theme's own files. Edit them with a text editor; the studio only copies them."
-msgstr "فایل‌های این پوشه جای فایل‌های خود قالب را می‌گیرند. آن‌ها را با ویرایشگر متن ویرایش کنید؛ استودیو فقط کپی‌شان می‌کند."
+msgid "Files here replace the theme's own files. Edit them with a text editor; the studio copies them and can move them to the trash."
+msgstr "فایل‌های اینجا جای فایل‌های خود قالب را می‌گیرند. آن‌ها را با یک ویرایشگر متن ویرایش کنید؛ استودیو آن‌ها را کپی می‌کند و می‌تواند به سطل بازیافت ببرد."
 
 msgid "Fill in the title and choose a collection."
 msgstr "عنوان را بنویسید و یک مجموعه انتخاب کنید."
@@ -181,6 +208,9 @@ msgstr "کالا"
 msgid "Items"
 msgstr "اقلام"
 
+msgid "Kind"
+msgstr "نوع"
+
 msgid "Latin letters, digits and dashes. Leave empty to make one from the name."
 msgstr "حروف لاتین، عدد و خط تیره. اگر خالی بماند از روی نام ساخته می‌شود."
 
@@ -195,6 +225,15 @@ msgstr "گزارش"
 
 msgid "Mark as sent"
 msgstr "ثبت ارسال"
+
+msgid "Move to trash"
+msgstr "انتقال به سطل بازیافت"
+
+msgid "Move to trash?"
+msgstr "به سطل بازیافت برود؟"
+
+msgid "Moved to the trash. Build the site to remove it from the pages."
+msgstr "به سطل بازیافت رفت. سایت را بسازید تا از صفحه‌ها برداشته شود."
 
 msgid "Name"
 msgstr "نام"
@@ -238,6 +277,9 @@ msgstr "هنوز چیزی اینجا نیست."
 msgid "Older"
 msgstr "قدیمی‌تر"
 
+msgid "Only overrides inside the site folder can be removed here."
+msgstr "فقط فایل‌های جایگزین داخل پوشهٔ سایت را می‌توان از اینجا برداشت."
+
 msgid "Optional. Made from the title when empty."
 msgstr "اختیاری. اگر خالی بماند از روی عنوان ساخته می‌شود."
 
@@ -249,6 +291,12 @@ msgstr "سفارش‌ها"
 
 msgid "Other front matter (YAML)"
 msgstr "سایر فیلدهای سربرگ (YAML)"
+
+msgid "Override moved to the trash. Build the site to apply it."
+msgstr "فایل جایگزین به سطل بازیافت رفت. سایت را بسازید تا اعمال شود."
+
+msgid "Page or post"
+msgstr "برگه یا نوشته"
 
 msgid "Pages and posts"
 msgstr "صفحه‌ها و مطالب"
@@ -313,6 +361,12 @@ msgstr "منتشرشده (در فروشگاه نمایش داده می‌شود)
 msgid "Published."
 msgstr "منتشر شد."
 
+msgid "Put back"
+msgstr "برگرداندن"
+
+msgid "Put back. Build the site to show it again."
+msgstr "برگردانده شد. سایت را بسازید تا دوباره نمایش داده شود."
+
 msgid "Quantity"
 msgstr "تعداد"
 
@@ -330,6 +384,12 @@ msgstr "شمارهٔ پیگیری"
 
 msgid "Refunded"
 msgstr "بازپرداخت‌شده"
+
+msgid "Remove"
+msgstr "برداشتن"
+
+msgid "Remove this override?"
+msgstr "این فایل جایگزین برداشته شود؟"
 
 msgid "Reserved by open orders: %(reserved)s. This number changes only through orders."
 msgstr "رزروشده برای سفارش‌های باز: %(reserved)s. این عدد فقط از راه سفارش‌ها تغییر می‌کند."
@@ -475,8 +535,14 @@ msgstr "موجودی از زمان باز کردن این صفحه تغییر ک
 msgid "The text only, without the theme. Build the site to see the finished page."
 msgstr "فقط متن، بدون قالب. برای دیدن صفحهٔ نهایی سایت را بیلد کنید."
 
+msgid "The trash is empty."
+msgstr "سطل بازیافت خالی است."
+
 msgid "Theme"
 msgstr "قالب"
+
+msgid "Theme override"
+msgstr "فایل جایگزین قالب"
 
 msgid "Theme settings saved. Build the site to apply them."
 msgstr "تنظیمات قالب ذخیره شد. برای اعمال، سایت را بیلد کنید."
@@ -492,6 +558,9 @@ msgstr "این فایل پس از باز کردن شما جای دیگری تغ�
 
 msgid "This is not valid YAML."
 msgstr "این YAML معتبر نیست."
+
+msgid "This item is no longer in the trash."
+msgstr "این مورد دیگر در سطل بازیافت نیست."
 
 msgid "This order cannot do that in its current status."
 msgstr "این کار در وضعیت فعلی سفارش ممکن نیست."
@@ -516,6 +585,9 @@ msgstr "جمع کل"
 
 msgid "Transfer reference (optional)"
 msgstr "شمارهٔ پیگیری واریز (اختیاری)"
+
+msgid "Trash"
+msgstr "سطل بازیافت"
 
 msgid "Unknown action."
 msgstr "کار ناشناخته."
@@ -564,3 +636,12 @@ msgstr "سایت شما"
 
 msgid "Your theme overrides (site-theme/)"
 msgstr "بازنویسی‌های قالب شما (site-theme/)"
+
+msgid "“%(file)s” will be deleted and cannot be put back. Backups downloaded before it was deleted still have it."
+msgstr "«%(file)s» حذف می‌شود و دیگر برنمی‌گردد. پشتیبان‌هایی که پیش از حذف آن دریافت شده‌اند، هنوز آن را دارند."
+
+msgid "“%(file)s” will be moved to the trash and the theme's own file is used again at the next build."
+msgstr "«%(file)s» به سطل بازیافت می‌رود و در ساخت بعدی دوباره فایل خود قالب به کار می‌رود."
+
+msgid "“%(file)s” will be removed from the site at the next build. You can put it back from the trash."
+msgstr "«%(file)s» در ساخت بعدی از سایت برداشته می‌شود. می‌توانید آن را از سطل بازیافت برگردانید."

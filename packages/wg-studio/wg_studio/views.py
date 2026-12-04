@@ -24,7 +24,7 @@ from .forms import (
     SiteSettingsForm,
     ThemeTokensForm,
 )
-from .sitefiles import load_site_config
+from .sitefiles import SiteInfo, load_site_config
 
 
 def studio_context(request: HttpRequest, **extra: object) -> dict[str, object]:
@@ -174,6 +174,110 @@ def content_edit(request: HttpRequest) -> HttpResponse:
     )
 
 
+def studio_audit(request: HttpRequest, action: str, description: str, metadata: dict[str, object]) -> None:
+    """Record a studio action in the shop's audit log (only when the runtime is installed)."""
+    if nav.shop_enabled():
+        from wg_runtime.runtime.audit import log_audit_event
+
+        log_audit_event(
+            action=action, actor=request.user.get_username(), description=description,
+            metadata={"source": "studio", **metadata},
+        )
+
+
+def confirm_page(request: HttpRequest, **context: object) -> HttpResponse:
+    """The page that asks before something is deleted (the change itself is a POST)."""
+    return render(request, "wg_studio/confirm.html", studio_context(request, **context))
+
+
+@owner_required
+def content_delete(request: HttpRequest) -> HttpResponse:
+    """Move a page or post to the trash (GET asks, POST moves)."""
+    from . import trash
+
+    site = load_site_config()
+    rel = (request.POST if request.method == "POST" else request.GET).get("file", "")
+    try:
+        _collection, file = content.resolve(site, rel)
+    except content.ContentError:
+        raise Http404 from None
+    if not file.is_file():
+        raise Http404
+    if request.method != "POST":
+        return confirm_page(
+            request,
+            heading=_("Move to trash?"),
+            text=_("“%(file)s” will be removed from the site at the next build. You can put it back from the trash.")
+            % {"file": rel},
+            action=reverse("wg_studio:content_delete"),
+            fields={"file": rel},
+            button=_("Move to trash"),
+            cancel=f"{reverse('wg_studio:content_edit')}?{urlencode({'file': rel})}",
+        )
+    item = trash.move_to_trash(site, file, kind="content", actor=request.user.get_username())
+    studio_audit(request, "studio.content_trash", f"Moved {rel} to the studio trash.", {"file": rel, "trash_id": item.id})
+    messages.success(request, _("Moved to the trash. Build the site to remove it from the pages."))
+    return redirect("wg_studio:content")
+
+
+# -- trash ----------------------------------------------------------------------
+
+
+@owner_required
+def trash_list(request: HttpRequest) -> HttpResponse:
+    from . import trash
+    from .money import when
+
+    rows = [{"item": item, "when": when(item.deleted_when)} for item in trash.items()]
+    return render(request, "wg_studio/trash.html", studio_context(request, rows=rows))
+
+
+@owner_required
+@require_POST
+def trash_restore(request: HttpRequest, item_id: str) -> HttpResponse:
+    from . import trash
+
+    site: SiteInfo = load_site_config()
+    try:
+        target = trash.restore(site, item_id)
+    except trash.TrashError as exc:
+        if str(exc) == "exists":
+            messages.error(request, _("A file with the same name is there now. Rename or delete it first."))
+        else:
+            messages.error(request, _("This item is no longer in the trash."))
+        return redirect("wg_studio:trash")
+    rel = target.relative_to(site.root.resolve()).as_posix()
+    studio_audit(request, "studio.trash_restore", f"Restored {rel} from the studio trash.", {"file": rel, "trash_id": item_id})
+    messages.success(request, _("Put back. Build the site to show it again."))
+    return redirect("wg_studio:trash")
+
+
+@owner_required
+def trash_purge(request: HttpRequest, item_id: str) -> HttpResponse:
+    """Delete one trash item for good (GET asks, POST deletes)."""
+    from . import trash
+
+    try:
+        item = trash.get(item_id)
+    except trash.TrashError:
+        raise Http404 from None
+    if request.method != "POST":
+        return confirm_page(
+            request,
+            heading=_("Delete for good?"),
+            text=_("“%(file)s” will be deleted and cannot be put back. Backups downloaded before it was deleted still have it.")
+            % {"file": item.rel},
+            action=reverse("wg_studio:trash_purge", args=[item.id]),
+            fields={},
+            button=_("Delete for good"),
+            cancel=reverse("wg_studio:trash"),
+        )
+    trash.purge(item_id)
+    studio_audit(request, "studio.trash_purge", f"Deleted {item.rel} from the studio trash.", {"file": item.rel, "trash_id": item_id})
+    messages.success(request, _("Deleted for good."))
+    return redirect("wg_studio:trash")
+
+
 # -- 3.5 site and theme settings ----------------------------------------------
 
 
@@ -230,6 +334,42 @@ def theme_settings(request: HttpRequest) -> HttpResponse:
     )
 
 
+@owner_required
+def theme_override_delete(request: HttpRequest) -> HttpResponse:
+    """Move a file of site-theme/ to the trash, so the theme's own file is used again."""
+    from . import theme as theme_files
+    from . import trash
+
+    site = load_site_config()
+    if site.error:
+        return redirect("wg_studio:dashboard")
+    info = theme_files.theme_info(site)
+    rel = (request.POST if request.method == "POST" else request.GET).get("file", "")
+    if rel not in info.overrides():
+        raise Http404
+    file = info.site_theme_dir / rel
+    if request.method != "POST":
+        return confirm_page(
+            request,
+            heading=_("Remove this override?"),
+            text=_("“%(file)s” will be moved to the trash and the theme's own file is used again at the next build.")
+            % {"file": rel},
+            action=reverse("wg_studio:theme_override_delete"),
+            fields={"file": rel},
+            button=_("Move to trash"),
+            cancel=reverse("wg_studio:theme"),
+        )
+    try:
+        item = trash.move_to_trash(site, file, kind="theme", actor=request.user.get_username())
+    except trash.TrashError:
+        messages.error(request, _("Only overrides inside the site folder can be removed here."))
+        return redirect("wg_studio:theme")
+    studio_audit(request, "studio.theme_override_trash", f"Moved theme override {item.rel} to the studio trash.",
+                 {"file": item.rel, "trash_id": item.id})
+    messages.success(request, _("Override moved to the trash. Build the site to apply it."))
+    return redirect("wg_studio:theme")
+
+
 # -- 3.8 backup ---------------------------------------------------------------
 
 
@@ -254,13 +394,7 @@ def backup_download(request: HttpRequest) -> HttpResponse:
     handle = tempfile.TemporaryFile()  # noqa: SIM115 - FileResponse closes (and so removes) it
     manifest = backup.write_backup(site, handle)
     handle.seek(0)
-    if nav.shop_enabled():
-        from wg_runtime.runtime.audit import log_audit_event
-
-        log_audit_event(
-            action="studio.backup", actor=request.user.get_username(), description="Backup downloaded from the studio.",
-            metadata={"site_files": manifest["site_files"]},
-        )
+    studio_audit(request, "studio.backup", "Backup downloaded from the studio.", {"site_files": manifest["site_files"]})
     response = FileResponse(handle, as_attachment=True, filename=backup.file_name(site), content_type="application/zip")
     response["Cache-Control"] = "no-store"
     return response

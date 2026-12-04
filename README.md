@@ -196,10 +196,12 @@ With the order runtime installed, the runtime serves the studio at
 
 - **Pages and posts**: create (same file as `wg new`), edit front matter and
   Markdown, preview in a sandboxed frame; saving never overwrites a file
-  changed on disk since it was opened, and nothing is deleted.
+  changed on disk since it was opened. Deleting asks first and moves the
+  file to a recoverable trash.
 - **Site and theme**: site name, language/direction, rial/Toman display,
   theme, preset and design tokens (`theme.settings.yaml`), and copying theme
-  files into `site-theme/`; each YAML save keeps a backup first.
+  files into `site-theme/` (or moving them to the trash); each YAML save
+  keeps a backup first.
 - **Build**: one button runs the normal build pipeline in a separate
   process (`python -m wg_studio.worker build`), with a live log and a
   succeeded/failed result; one run at a time.

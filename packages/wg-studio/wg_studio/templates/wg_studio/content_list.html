@@ -3,6 +3,7 @@
 {% block title %}{% translate "Pages and posts" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Pages and posts" %}</h1>
+<p class="help"><a href="{% url "wg_studio:trash" %}">{% translate "Deleted files are kept in the trash." %}</a></p>
 {% if not groups %}
 <p class="card">{% translate "This site has no collection folders in config.yaml." %}</p>
 {% else %}

@@ -25,6 +25,7 @@
     <button type="submit" name="action" value="preview" class="secondary">{% translate "Preview" %}</button>
   </div>
 </form>
+<p class="actions"><a class="button secondary" href="{% url "wg_studio:content_delete" %}?file={{ rel|urlencode }}">{% translate "Move to trash" %}</a></p>
 {% if preview %}
 <section class="card">
   <h2>{% translate "Preview (not saved)" %}</h2>

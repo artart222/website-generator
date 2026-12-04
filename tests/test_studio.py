@@ -958,3 +958,106 @@ def test_backup_restores_into_an_empty_database(site_dir, owner_client, tmp_path
 @pytest.mark.django_db
 def test_backup_needs_the_owner(site_dir):
     assert Client().post("/studio/backup/download/").status_code == 302
+
+
+# -- delete: pages, posts and theme overrides go to the trash --------------------
+
+
+@pytest.mark.django_db
+def test_deleting_a_post_asks_first_then_moves_it_to_the_trash(site_dir, owner_client, tmp_path):
+    post = _write_post(site_dir)
+    rel = post.relative_to(site_dir).as_posix()
+    page = owner_client.get(f"/studio/content/delete/?file={rel}")
+    assert page.status_code == 200 and post.is_file()
+    assert "csrfmiddlewaretoken" in page.content.decode()
+    response = owner_client.post("/studio/content/delete/", {"file": rel})
+    assert response.status_code == 302 and not post.exists()
+    folders = list((tmp_path / "studio-data" / "trash").iterdir())
+    assert len(folders) == 1
+    meta = json.loads((folders[0] / "item.json").read_text(encoding="utf-8"))
+    assert meta["rel"] == rel and meta["kind"] == "content" and meta["deleted_by"] == "owner"
+    listing = owner_client.get("/studio/trash/").content.decode()
+    assert rel in listing
+
+
+@pytest.mark.django_db
+def test_trash_items_can_be_put_back_but_never_over_a_new_file(site_dir, owner_client):
+    post = _write_post(site_dir)
+    original = post.read_text(encoding="utf-8")
+    rel = post.relative_to(site_dir).as_posix()
+    owner_client.post("/studio/content/delete/", {"file": rel})
+    item = owner_client.get("/studio/trash/").context["rows"][0]["item"]
+    post.write_text("---\ntitle: New\n---\n", encoding="utf-8")
+    response = owner_client.post(f"/studio/trash/{item.id}/restore/", follow=True)
+    assert "همین نام" in response.content.decode()
+    assert post.read_text(encoding="utf-8").startswith("---\ntitle: New")
+    post.unlink()
+    owner_client.post(f"/studio/trash/{item.id}/restore/")
+    assert post.read_text(encoding="utf-8") == original
+    assert owner_client.get("/studio/trash/").context["rows"] == []
+
+
+@pytest.mark.django_db
+def test_purging_a_trash_item_asks_first(site_dir, owner_client):
+    post = _write_post(site_dir)
+    owner_client.post("/studio/content/delete/", {"file": post.relative_to(site_dir).as_posix()})
+    item = owner_client.get("/studio/trash/").context["rows"][0]["item"]
+    assert owner_client.get(f"/studio/trash/{item.id}/purge/").status_code == 200
+    assert item.folder.is_dir()
+    owner_client.post(f"/studio/trash/{item.id}/purge/")
+    assert not item.folder.exists()
+    assert owner_client.get(f"/studio/trash/{item.id}/purge/").status_code == 404
+    assert owner_client.get("/studio/trash/not-an-id/purge/").status_code == 404
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rel", ["config.yaml", "../outside.md", "source/blog/missing.md", "/etc/passwd.md"])
+def test_only_existing_markdown_in_collections_can_be_deleted(site_dir, owner_client, rel):
+    assert owner_client.post("/studio/content/delete/", {"file": rel}).status_code == 404
+    assert (site_dir / "config.yaml").is_file()
+
+
+@pytest.mark.django_db
+def test_delete_and_trash_need_the_owner_and_a_post(site_dir, owner):
+    post = _write_post(site_dir)
+    rel = post.relative_to(site_dir).as_posix()
+    client = Client()
+    assert client.post("/studio/content/delete/", {"file": rel}).status_code == 302
+    assert client.get("/studio/trash/").status_code == 302
+    assert post.is_file()
+    csrf = Client(enforce_csrf_checks=True)
+    assert csrf.login(username="owner", password=PASSWORD)
+    assert csrf.post("/studio/content/delete/", {"file": rel}).status_code == 403
+    assert post.is_file()
+
+
+@pytest.mark.django_db
+def test_theme_overrides_can_be_moved_to_the_trash_and_back(site_dir, owner_client):
+    info = _theme_page(owner_client).context["info"]
+    target = next(rel for rel in info.ejectable() if rel.endswith(".html"))
+    owner_client.post("/studio/theme/", {"action": "eject", "target": target})
+    override = site_dir / "site-theme" / target
+    assert override.is_file()
+    assert owner_client.get(f"/studio/theme/override/delete/?file={target}").status_code == 200
+    owner_client.post("/studio/theme/override/delete/", {"file": target})
+    assert not override.exists()
+    item = owner_client.get("/studio/trash/").context["rows"][0]["item"]
+    assert item.kind == "theme" and item.rel == f"site-theme/{target}"
+    owner_client.post(f"/studio/trash/{item.id}/restore/")
+    assert override.is_file()
+    assert owner_client.post("/studio/theme/override/delete/", {"file": "../config.yaml"}).status_code == 404
+
+
+def test_trash_refuses_files_outside_the_site(site_dir, tmp_path):
+    from wg_studio import trash
+    from wg_studio.sitefiles import load_site_config
+
+    outside = tmp_path / "outside.md"
+    outside.write_text("x", encoding="utf-8")
+    with pytest.raises(trash.TrashError):
+        trash.move_to_trash(load_site_config(), outside, kind="content", actor="owner")
+    with pytest.raises(ValueError):
+        trash.move_to_trash(load_site_config(), outside, kind="other", actor="owner")
+    assert outside.is_file()
+    with pytest.raises(trash.TrashError):
+        trash.get("../../etc")

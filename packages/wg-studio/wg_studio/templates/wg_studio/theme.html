@@ -33,9 +33,9 @@
 
 <section class="card">
   <h2>{% translate "Your theme overrides (site-theme/)" %}</h2>
-  <p class="help">{% translate "Files here replace the theme's own files. Edit them with a text editor; the studio only copies them." %}</p>
+  <p class="help">{% translate "Files here replace the theme's own files. Edit them with a text editor; the studio copies them and can move them to the trash." %}</p>
   {% if info.overrides %}
-  <ul dir="ltr">{% for rel in info.overrides %}<li><code>{{ rel }}</code></li>{% endfor %}</ul>
+  <ul dir="ltr">{% for rel in info.overrides %}<li><code>{{ rel }}</code> <a href="{% url "wg_studio:theme_override_delete" %}?file={{ rel|urlencode }}">{% translate "Remove" %}</a></li>{% endfor %}</ul>
   {% else %}
   <p>{% translate "No overrides yet." %}</p>
   {% endif %}

@@ -238,6 +238,8 @@ All notable changes to this project are documented here. The format follows
   are in `docs/en/studio.md` / `docs/fa/studio.md`; a test restores a
   backup into an empty database.
 
+- Studio: pages, posts and theme overrides can be deleted. The studio asks first, then moves the file to a recoverable trash (`<data dir>/trash/`), where it can be put back (never over a newer file) or deleted for good.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

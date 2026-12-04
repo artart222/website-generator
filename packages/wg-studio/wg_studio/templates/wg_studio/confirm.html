@@ -1,0 +1,16 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" action="{{ action }}" class="card">
+  {% csrf_token %}
+  {% for name, value in fields.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <p>{{ text }}</p>
+  {% if notes %}<ul>{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+  <div class="actions">
+    <button type="submit" class="danger">{{ button }}</button>
+    <a class="button secondary" href="{{ cancel }}">{% translate "Cancel" %}</a>
+  </div>
+</form>
+{% endblock %}

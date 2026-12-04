@@ -88,8 +88,10 @@ folder, so `source/blog/` posts are not listed again under `source/`).
 - If the file changed on disk after you opened it (for example in a text
   editor or by `git pull`), saving stops and says so instead of
   overwriting it.
-- Only `.md` files inside collection folders can be opened; the studio
-  never deletes content. Remove files with your file manager or Git.
+- Only `.md` files inside collection folders can be opened.
+- **Move to trash** (at the bottom of the editor) asks first, then moves the
+  file to the studio's trash; the next build no longer has the page. See
+  [Trash](#trash) to put it back.
 
 A front matter key the editor shows in its own field (title, slug, summary,
 date, draft) cannot also be set in the YAML box. YAML comments inside the
@@ -109,11 +111,30 @@ front matter are not kept when you save from the studio.
   plain CSS value: `;`, `{`, `}`, `<`, `>`, `\` and comments are refused.
 - `site-theme/`: the list of your override files, and **Copy** to copy one
   theme file there (the same as `wg theme eject`). Edit the copy with a text
-  editor; the studio never overwrites an existing override.
+  editor; the studio never overwrites an existing override. **Remove**
+  moves an override to the trash (after asking), so the theme's own file is
+  used again at the next build.
 
 The YAML files are rewritten without their comments. Before each save the
 previous file is copied to `<data dir>/backups/` (`.wg-studio/backups/`
 by default). Build the site to apply the changes.
+
+## Trash
+
+Deleting a page, a post or a theme override never removes the file at once.
+The studio asks first (a separate page with a POST button), then moves the
+file to `<data dir>/trash/<id>/` (`.wg-studio/trash/` by default) with a
+small `item.json` that records where it was, when and by whom. The trash is
+outside the site folder, so builds and `wg` commands do not see it.
+
+- **Trash** lists the deleted files, newest first.
+- **Put back** copies a file to where it was. If a new file with the same
+  name is there now, nothing is overwritten; rename or delete that file
+  first.
+- **Delete for good** asks again, then removes the item from the trash.
+
+With the order runtime installed, each of these steps is also written to the
+audit log. Backups (see below) do not include the trash.
 
 ## Build
 

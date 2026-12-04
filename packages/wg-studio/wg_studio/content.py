@@ -1,7 +1,8 @@
 """Pages and posts: the Markdown files under the site's collection folders.
 
 Only files inside a configured collection folder of the site can be opened
-or written, and only ``.md`` files. Nothing here deletes a file.
+or written, and only ``.md`` files. Deleting moves a file to the studio's
+trash (:mod:`wg_studio.trash`); nothing here removes a file for good.
 """
 
 from __future__ import annotations

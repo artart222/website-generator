@@ -18,7 +18,8 @@ This repository's sample content and themes are the same pieces used to build
 the demo site below.
 
 **Live example:** [artart.dev](https://artart.dev), my portfolio and blog, is
-built with Website Generator.
+built with Website Generator; its source is in
+[examples/artart-dev](examples/artart-dev) (see [Examples](#examples)).
 
 ![Demo](Demo-Screenshot.png)
 
@@ -132,6 +133,28 @@ wg studio
 
 Open http://127.0.0.1:8790/studio/.
 
+## Examples
+
+| Example | What it shows | Live | Source |
+|---|---|---|---|
+| **artart.dev** | A portfolio and blog: hero, project cards, a blog index and a post, the `minimal-blog` theme, search, sitemap and feeds | [artart.dev](https://artart.dev) | [examples/artart-dev](examples/artart-dev) ([فارسی](examples/artart-dev/README.fa.md)) |
+
+![artart.dev rebuilt with the current Website Generator](examples/artart-dev/screenshot-home.png)
+
+The source is the site's own Markdown, recovered from this repository's git
+history and rebuilt with the current schema, so it builds like any project:
+
+```bash
+cd examples/artart-dev
+wg build
+wg serve --build-first
+```
+
+Open http://127.0.0.1:8000. The example's README says what came from the
+history and what is new. The repository's own `config.yaml` and `source/`
+(the Bazaar Atelier shop) are the second example; `wg init --starter` creates
+the starters in [Quick start](#quick-start-a-blog-or-static-site).
+
 ## Documentation
 
 The main guides exist in English and Persian, with the same chapters and
@@ -159,8 +182,8 @@ examples. Start at the [language index](docs/index.md).
   ([فارسی](docs/developer/DEVELOPER_GUIDE.fa.md), [پوسته](docs/developer/THEME_AUTHOR_GUIDE.fa.md), [افزونه](docs/developer/EXTENSION_AUTHOR_GUIDE.fa.md), [runtime](docs/developer/RUNTIME_INTEGRATION_GUIDE.fa.md), [انتشار](docs/developer/RELEASE_CHECKLIST.fa.md), [ماژول‌ها](docs/developer/modules/core-project.fa.md))
 - API: [API Reference](docs/api/index.md), [API classes](docs/api/classes.md)
   ([فارسی](docs/api/index.fa.md), [کلاس‌ها](docs/api/classes.fa.md))
-- Examples: [Creating Themes](docs/examples/creating-themes.md), [Writing Plugins](docs/examples/writing-plugins.md), [Launch Kit](docs/examples/LAUNCH_KIT.md)
-  ([فارسی](docs/examples/creating-themes.fa.md), [plugin](docs/examples/writing-plugins.fa.md), [کیت راه‌اندازی](docs/examples/LAUNCH_KIT.fa.md))
+- Examples: [artart.dev site](examples/artart-dev/README.md), [Creating Themes](docs/examples/creating-themes.md), [Writing Plugins](docs/examples/writing-plugins.md), [Launch Kit](docs/examples/LAUNCH_KIT.md)
+  ([artart.dev](examples/artart-dev/README.fa.md), [فارسی](docs/examples/creating-themes.fa.md), [plugin](docs/examples/writing-plugins.fa.md), [کیت راه‌اندازی](docs/examples/LAUNCH_KIT.fa.md))
 - Project: [CHANGELOG](CHANGELOG.md), [CONTRIBUTING](CONTRIBUTING.md), [ARCHITECTURE](ARCHITECTURE.md)
   ([تاریخچه](CHANGELOG.fa.md), [مشارکت](CONTRIBUTING.fa.md), [معماری](ARCHITECTURE.fa.md))
 

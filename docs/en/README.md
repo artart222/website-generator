@@ -20,6 +20,11 @@ and an admin panel). It works offline, needs no CDN and has Persian
 9. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
 10. [Studio](studio.md): the Persian-first web panel for editing, building and publishing, with roles, invites and an activity log.
 
+A complete example site, the portfolio and blog
+[artart.dev](https://artart.dev), is in
+[examples/artart-dev](../../examples/artart-dev/README.md); it builds with
+`wg build` like any project.
+
 ## Keeping the two languages in step
 
 Every chapter exists in `docs/en/` and `docs/fa/` with the same file name

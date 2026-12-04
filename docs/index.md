@@ -44,6 +44,9 @@ is the reference.
 | Creating themes · ساختن پوسته | [examples/creating-themes.md](examples/creating-themes.md) | [examples/creating-themes.fa.md](examples/creating-themes.fa.md) |
 | Launch kit · کیت راه‌اندازی | [examples/LAUNCH_KIT.md](examples/LAUNCH_KIT.md) | [examples/LAUNCH_KIT.fa.md](examples/LAUNCH_KIT.fa.md) |
 
+Example site · سایت نمونه:
+[artart.dev](../examples/artart-dev/README.md) · [artart.dev](../examples/artart-dev/README.fa.md)
+
 Project files · فایل‌های پروژه:
 [CHANGELOG](../CHANGELOG.md) · [تاریخچهٔ تغییرات](../CHANGELOG.fa.md) ·
 [CONTRIBUTING](../CONTRIBUTING.md) · [مشارکت](../CONTRIBUTING.fa.md) ·

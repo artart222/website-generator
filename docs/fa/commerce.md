@@ -79,6 +79,36 @@ availability: in_stock
   نمی‌نویسد (رویداد دوباره تلاش نمی‌شود)؛
 - `runtime-data/` در `.gitignore` است.
 
+## ایمیل‌های سفارش
+
+runtime می‌تواند هنگام ثبت، پرداخت و ارسال سفارش به خریدار و شما ایمیل
+بزند. تا روشنش نکنید خاموش است؛ همهٔ تنظیمات در محیط runtime (فایل `.env`
+در داکر کامپوز) است، هرگز در `config.yaml`:
+
+```bash
+WG_EMAIL_NOTIFICATIONS=True
+WG_EMAIL_SELLER=you@example.com          # comma-separated, may be empty
+WG_EMAIL_FROM="Bazaar Atelier <shop@example.com>"
+WG_SMTP_HOST=smtp.example.com
+WG_SMTP_PORT=587                         # WG_SMTP_SSL=True for port 465
+WG_SMTP_USER=shop@example.com
+WG_SMTP_PASSWORD_FILE=/run/secrets/smtp # or WG_SMTP_PASSWORD; Compose: docker.md
+```
+
+- سبد خرید یک فیلد ایمیل اختیاری دارد؛ بدون آن فقط به شما ایمیل می‌رسد.
+- ثبت سفارش: اقلام و مبلغ کل؛ در کارت‌به‌کارت خریدار مبلغ، مشخصات کارت شما
+  و پیوند وضعیت سفارش را هم می‌گیرد و به شما یادآوری می‌شود که پرداخت را در
+  استودیو تأیید کنید.
+- پرداخت‌شده (پس از تأیید شما) و ارسال‌شده: هرکدام یک ایمیل.
+- متن بر اساس `site.language` فارسی یا انگلیسی است (`WG_EMAIL_LANGUAGE`
+  آن را عوض می‌کند)، مبلغ‌ها به ریال (تومان فقط اگر سایت انتخاب کرده باشد)،
+  تاریخ فارسی شمسی و ساعت در `WG_EMAIL_TIME_ZONE` (پیش‌فرض `Asia/Tehran`).
+- هر ایمیل یک رویداد outbox است و برای هر سفارش و هر نوع فقط یک بار فرستاده
+  می‌شود. اگر worker اجرا باشد Celery آن را می‌فرستد؛ اگر broker در دسترس
+  نباشد یا `WG_EMAIL_SYNC=True` باشد، بلافاصله پس از درخواست فرستاده می‌شود.
+  خطای SMTP هرگز ثبت سفارش را خراب نمی‌کند و رویداد با فاصلهٔ فزاینده
+  دوباره تلاش می‌شود.
+
 ## فروشگاه اختیاری است
 
 `wg-core` چیزی از قیمت، سبد خرید یا پرداخت نمی‌داند. هر چیزی که به فروشگاه

@@ -1,0 +1,7 @@
+{% autoescape off %}سفارش تازهٔ {{ order.order_id }}: {{ total }}
+سفارش تازه‌ای ثبت شد{% if customer %} ({{ customer }}){% endif %}.
+
+{% include "wg_runtime/email/fa/_lines.txt" %}
+{% if manual %}
+کارت‌به‌کارت: واریز {{ total }} با شمارهٔ سفارش در توضیحات را در حسابتان بررسی کنید، سپس سفارش را در استودیو باز کنید و «پرداخت دریافت شد» را بزنید. سفارش‌های پرداخت‌نشده هرگز خودکار لغو نمی‌شوند.
+{% endif %}{% endautoescape %}

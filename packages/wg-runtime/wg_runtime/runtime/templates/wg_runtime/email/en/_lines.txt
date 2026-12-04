@@ -1,0 +1,6 @@
+{% autoescape off %}Order {{ order.order_id }} ({{ date }})
+{% for line in lines %}- {{ line.title }} x{{ line.quantity }}: {{ line.total }}
+{% endfor %}Subtotal: {{ subtotal }}
+Shipping: {{ shipping }}
+Tax: {{ tax }}
+Total: {{ total }}{% endautoescape %}

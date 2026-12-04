@@ -1,0 +1,16 @@
+{% autoescape off %}{% if shop_name %}{{ shop_name }}: {% endif %}سفارش {{ order.order_id }} ثبت شد
+سلام{% if customer_name %} {{ customer_name }}{% endif %}،
+
+از خرید شما سپاسگزاریم.
+
+{% include "wg_runtime/email/fa/_lines.txt" %}
+{% if manual %}
+لطفاً {{ total }} را کارت‌به‌کارت واریز کنید:
+{% if instructions.card_number %}شمارهٔ کارت: {{ instructions.card_number }}
+{% endif %}{% if instructions.account_holder %}به نام: {{ instructions.account_holder }}
+{% endif %}{% if instructions.bank_name %}بانک: {{ instructions.bank_name }}
+{% endif %}{% if instructions.instructions %}{{ instructions.instructions }}
+{% endif %}شمارهٔ سفارش {{ order.order_id }} را در توضیحات انتقال بنویسید. لازم نیست چیز دیگری بفرستید: ما واریز را بررسی و پرداخت شما را تأیید می‌کنیم.
+{% endif %}{% if status_link %}
+وضعیت سفارش: {{ status_link }}
+{% endif %}{% endautoescape %}

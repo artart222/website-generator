@@ -56,6 +56,17 @@ x-runtime-env: &runtime-env
   CELERY_BROKER_URL: ${WG_CELERY_BROKER_URL:-redis://redis:6379/0}
   RUNTIME_CACHE_URL: ${WG_CACHE_URL:-}
   RUNTIME_LANGUAGE_CODE: ${WG_RUNTIME_LANGUAGE:-fa}
+  # Order e-mails (off by default). SMTP settings come from .env; the
+  # password from `smtp_password` in the secrets volume (see docs/en/docker.md).
+  WG_EMAIL_NOTIFICATIONS: ${WG_EMAIL_NOTIFICATIONS:-False}
+  WG_EMAIL_SELLER: ${WG_EMAIL_SELLER:-}
+  WG_EMAIL_FROM: ${WG_EMAIL_FROM:-}
+  WG_SMTP_HOST: ${WG_SMTP_HOST:-}
+  WG_SMTP_PORT: ${WG_SMTP_PORT:-587}
+  WG_SMTP_USER: ${WG_SMTP_USER:-}
+  WG_SMTP_PASSWORD_FILE: /var/lib/wg-secrets/smtp_password
+  WG_SMTP_SSL: ${WG_SMTP_SSL:-False}
+  WG_SMTP_STARTTLS: ${WG_SMTP_STARTTLS:-True}
   WG_ADMIN_USERNAME: ${WG_ADMIN_USERNAME:-admin}
   WG_ADMIN_EMAIL: ${WG_ADMIN_EMAIL:-}
   WG_ADMIN_PASSWORD_FILE: /var/lib/wg-secrets/admin_password

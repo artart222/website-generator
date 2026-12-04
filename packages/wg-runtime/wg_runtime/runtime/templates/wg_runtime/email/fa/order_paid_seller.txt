@@ -1,0 +1,5 @@
+{% autoescape off %}سفارش {{ order.order_id }} پرداخت شد: {{ total }}
+سفارش {{ order.order_id }} پرداخت شده است. آن را بفرستید و سپس در استودیو «ثبت ارسال» را بزنید.
+
+{% include "wg_runtime/email/fa/_lines.txt" %}
+{% endautoescape %}

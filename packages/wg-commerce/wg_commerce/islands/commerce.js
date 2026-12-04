@@ -193,8 +193,9 @@ function addToCart(element) {
 
 // Only WHAT and HOW MANY are sent; the runtime prices the order from its own
 // catalog, reserves the stock and rejects client-supplied prices.
-function startCheckout(element, lines) {
+function startCheckout(element, lines, metadata) {
   var payload = {
+    metadata: metadata || {},
     success_url: resolveUrl(element.dataset.wgSuccessUrl || WG_BASE_PATH + '/order-confirmed/'),
     failure_url: resolveUrl(element.dataset.wgFailureUrl || WG_BASE_PATH + '/payment-not-completed/'),
     status_url: resolveUrl(element.dataset.wgStatusUrl || WG_BASE_PATH + '/order-status/'),
@@ -219,6 +220,14 @@ function startCheckout(element, lines) {
           return sku + ' (' + formatNumber(body.available[sku]) + ')';
         });
         throw new Error(t('out_of_stock', 'Not enough stock left for:') + ' ' + left.join('، '));
+      });
+    }
+    if (response.status === 400 && payload.metadata.customer_email) {
+      return response.json().then(function (body) {
+        if (body && body.metadata) {
+          throw new Error(t('email_invalid', 'Check the e-mail address.'));
+        }
+        throw new Error(t('checkout_request_failed', 'Checkout request failed'));
       });
     }
     if (!response.ok) {
@@ -486,7 +495,10 @@ function mountCart(element) {
       }
       checkout.disabled = true;
       setCheckoutFeedback(element, t('checkout_creating', 'Creating checkout session...'), false);
-      startCheckout(element, cartLines(cart)).then(function (result) {
+      // Optional: where the order e-mails go (when the shop sends them).
+      var emailInput = element.querySelector('[data-cart-email]');
+      var email = emailInput && emailInput.value ? emailInput.value.trim() : '';
+      startCheckout(element, cartLines(cart), email ? { customer_email: email } : {}).then(function (result) {
         // The order now holds these items; start a fresh cart.
         writeCart({ items: [] });
         window.location.href = result.redirect_url;

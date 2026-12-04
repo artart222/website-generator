@@ -1,0 +1,5 @@
+{% autoescape off %}سفارش {{ order.order_id }} ارسال‌شده ثبت شد
+سفارش {{ order.order_id }} به‌عنوان ارسال‌شده ثبت شد.
+
+{% include "wg_runtime/email/fa/_lines.txt" %}
+{% endautoescape %}

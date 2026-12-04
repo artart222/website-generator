@@ -1,0 +1,16 @@
+{% autoescape off %}{% if shop_name %}{{ shop_name }}: {% endif %}we received your order {{ order.order_id }}
+Hello{% if customer_name %} {{ customer_name }}{% endif %},
+
+Thank you for your order.
+
+{% include "wg_runtime/email/en/_lines.txt" %}
+{% if manual %}
+Please pay {{ total }} by card-to-card:
+{% if instructions.card_number %}Card number: {{ instructions.card_number }}
+{% endif %}{% if instructions.account_holder %}Account holder: {{ instructions.account_holder }}
+{% endif %}{% if instructions.bank_name %}Bank: {{ instructions.bank_name }}
+{% endif %}{% if instructions.instructions %}{{ instructions.instructions }}
+{% endif %}Write the order number {{ order.order_id }} in the transfer description. You do not need to send anything else: we check the transfer and confirm your payment.
+{% endif %}{% if status_link %}
+Order status: {{ status_link }}
+{% endif %}{% endautoescape %}

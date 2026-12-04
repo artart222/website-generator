@@ -1,0 +1,9 @@
+{% autoescape off %}{% if shop_name %}{{ shop_name }}: {% endif %}سفارش {{ order.order_id }} ارسال شد
+سلام{% if customer_name %} {{ customer_name }}{% endif %}،
+
+سفارش شما ارسال شد.
+
+{% include "wg_runtime/email/fa/_lines.txt" %}
+{% if status_link %}
+وضعیت سفارش: {{ status_link }}
+{% endif %}{% endautoescape %}

@@ -1,0 +1,9 @@
+{% autoescape off %}{% if shop_name %}{{ shop_name }}: {% endif %}پرداخت سفارش {{ order.order_id }} دریافت شد
+سلام{% if customer_name %} {{ customer_name }}{% endif %}،
+
+پرداخت {{ total }} دریافت شد. سفارش شما را آماده می‌کنیم و هنگام ارسال خبرتان می‌کنیم.
+
+{% include "wg_runtime/email/fa/_lines.txt" %}
+{% if status_link %}
+وضعیت سفارش: {{ status_link }}
+{% endif %}{% endautoescape %}

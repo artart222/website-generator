@@ -408,6 +408,9 @@ def create_checkout_order(
                 order.save(update_fields=["metadata", "updated_at"])
 
     _enqueue_order_created_events(order)
+    from wg_runtime.runtime.emails import ORDER_PLACED, queue_order_email
+
+    queue_order_email(order, ORDER_PLACED)
     return order, payment_attempt, redirect_url
 
 

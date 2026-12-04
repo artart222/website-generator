@@ -1,0 +1,9 @@
+{% autoescape off %}{% if shop_name %}{{ shop_name }}: {% endif %}payment received for order {{ order.order_id }}
+Hello{% if customer_name %} {{ customer_name }}{% endif %},
+
+We received your payment of {{ total }}. We are preparing your order and will let you know when it is sent.
+
+{% include "wg_runtime/email/en/_lines.txt" %}
+{% if status_link %}
+Order status: {{ status_link }}
+{% endif %}{% endautoescape %}

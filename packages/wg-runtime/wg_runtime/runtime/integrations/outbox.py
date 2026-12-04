@@ -16,7 +16,7 @@ from .registry import site_private_paths
 
 logger = logging.getLogger(__name__)
 
-RETRYABLE_DOMAINS = {"notifications", "shipping", "accounting"}
+RETRYABLE_DOMAINS = {"notifications", "shipping", "accounting", "email"}
 
 
 def _compute_backoff(attempts: int) -> timedelta:
@@ -33,6 +33,7 @@ def enqueue_integration_event(
     idempotency_key: str = "",
     metadata: dict[str, Any] | None = None,
     max_attempts: int = 5,
+    sync_fallback: bool = False,
 ) -> IntegrationOutboxEvent:
     event_idempotency_key = idempotency_key.strip()
     if event_idempotency_key:
@@ -55,19 +56,39 @@ def enqueue_integration_event(
 
     # Dispatch only after the surrounding transaction commits, so a worker
     # never picks up an event whose row (or order state) was rolled back.
-    transaction.on_commit(lambda: _dispatch_best_effort(event.id), robust=True)
+    transaction.on_commit(lambda: _dispatch_best_effort(event.id, sync_fallback=sync_fallback), robust=True)
     return event  # type: ignore[no-any-return]  # untyped Django ORM
 
 
-def _dispatch_best_effort(event_id: int) -> None:
+def _dispatch_best_effort(event_id: int, *, sync_fallback: bool = False) -> None:
+    """Hand the event to Celery. With ``sync_fallback`` (order e-mails) it is
+    processed right here when ``WG_EMAIL_SYNC`` is on or the broker cannot be
+    reached, so e-mails also go out on a setup without a worker."""
+    from django.conf import settings
+
+    if sync_fallback and getattr(settings, "WG_EMAIL_SYNC", False):
+        _process_quietly(event_id)
+        return
     # Import lazily to avoid Celery import cycles during Django startup.
     try:
         from .tasks import dispatch_outbox_event
 
         dispatch_outbox_event.delay(event_id)
     except Exception:  # pylint: disable=broad-exception-caught
+        if sync_fallback:
+            logger.info("Celery is not reachable; processing outbox event %s now.", event_id)
+            _process_quietly(event_id)
+            return
         # Best effort enqueue: processing is retried by scanner task.
         logger.debug("Could not enqueue outbox event %s", event_id, exc_info=True)
+
+
+def _process_quietly(event_id: int) -> None:
+    try:
+        process_outbox_event(event_id)
+    except Exception:  # pylint: disable=broad-exception-caught
+        # The event stays failed/pending and is retried later; never break the request.
+        logger.exception("Processing outbox event %s failed", event_id)
 
 
 def _dispatch_with_adapter(
@@ -77,6 +98,10 @@ def _dispatch_with_adapter(
     payload: dict[str, Any],
     provider_name: str,
 ) -> AdapterResult:
+    if domain == "email":
+        from wg_runtime.runtime.emails import send_order_email
+
+        return send_order_email(payload)
     context = get_runtime_integration_context()
     adapter, binding = context.resolve_adapter(domain=domain, provider_name=provider_name)
     if adapter is None or binding is None:
@@ -108,7 +133,10 @@ def _dispatch_with_adapter(
 
 
 @transaction.atomic
+@transaction.atomic
 def process_outbox_event(event_id: int) -> IntegrationOutboxEvent:
+    """Run one event. Atomic, because ``select_for_update`` needs a transaction
+    on PostgreSQL (Celery tasks and the sync fallback run outside one)."""
     event = (
         IntegrationOutboxEvent.objects.select_for_update()
         .filter(id=event_id)

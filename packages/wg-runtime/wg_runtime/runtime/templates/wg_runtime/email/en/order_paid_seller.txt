@@ -1,0 +1,5 @@
+{% autoescape off %}Order {{ order.order_id }} is paid: {{ total }}
+Order {{ order.order_id }} is paid. Send it, then mark it as sent in the studio.
+
+{% include "wg_runtime/email/en/_lines.txt" %}
+{% endautoescape %}

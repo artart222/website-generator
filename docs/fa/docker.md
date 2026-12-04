@@ -36,6 +36,13 @@ docker compose exec runtime cat /var/lib/wg-secrets/admin_password
 `DJANGO_SECRET_KEY`) را در محیط runtime تنظیم کنید؛ مقدار مستقیم بر فایل
 مقدم است.
 
+رمز SMTP برای ایمیل‌های سفارش ساخته نمی‌شود: آن را یک بار در فایل
+`smtp_password` در همین ولوم بنویسید (هرگز در `.env` یا مخزن نمی‌رود):
+
+```bash
+docker compose run --rm -T --entrypoint sh init -c 'cat > /var/lib/wg-secrets/smtp_password' < smtp-password.txt
+```
+
 دستور `docker compose down -v` ولوم‌ها را، از جمله پایگاه‌داده و رازها، پاک می‌کند.
 
 ## تنظیمات (فایل `.env` کنار `compose.yaml`)
@@ -52,6 +59,10 @@ docker compose exec runtime cat /var/lib/wg-secrets/admin_password
 | `WG_BEHIND_TLS_PROXY` | `False` | `True` وقتی پراکسی جلویی TLS را باز می‌کند |
 | `WG_ALLOW_MOCK_PAYMENTS` | `False` | اجازهٔ درگاه پرداخت نمایشی |
 | `WG_RUNTIME_LANGUAGE` | `fa` | زبان پنل (`fa` یا `en`) |
+| `WG_EMAIL_NOTIFICATIONS` | `False` | ایمیل‌های سفارش؛ [ایمیل‌های سفارش](commerce.md#ایمیل‌های-سفارش) را ببینید |
+| `WG_EMAIL_SELLER` / `WG_EMAIL_FROM` | (خالی) | نشانی‌های شما و فرستنده |
+| `WG_SMTP_HOST` / `WG_SMTP_PORT` / `WG_SMTP_USER` | (خالی) / `587` | سرور SMTP؛ رمز، راز `smtp_password` است (بخش رازها) |
+| `WG_SMTP_SSL` / `WG_SMTP_STARTTLS` | `False` / `True` | TLS از ابتدا (پورت ۴۶۵) یا STARTTLS |
 | `COMPOSE_PROFILES` | (خالی) | با `worker`، Redis و Celery هم اجرا می‌شوند |
 
 ### SQLite به‌جای Postgres

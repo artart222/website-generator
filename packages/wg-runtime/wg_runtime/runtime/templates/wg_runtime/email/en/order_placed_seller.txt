@@ -1,0 +1,7 @@
+{% autoescape off %}New order {{ order.order_id }}: {{ total }}
+A new order was placed{% if customer %} by {{ customer }}{% endif %}.
+
+{% include "wg_runtime/email/en/_lines.txt" %}
+{% if manual %}
+Card-to-card: check your account for {{ total }} with the order number in the description, then open the order in the studio and press "Payment received". Unpaid orders are never cancelled automatically.
+{% endif %}{% endautoescape %}

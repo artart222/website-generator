@@ -36,6 +36,14 @@ and the first admin password. They are passed to the containers as
 variable itself (for example `DJANGO_SECRET_KEY`) in the runtime's
 environment; a direct value wins over the file.
 
+The SMTP password for order e-mails is not generated: write it once to
+`smtp_password` in the same volume (it never goes into `.env` or the
+repository):
+
+```bash
+docker compose run --rm -T --entrypoint sh init -c 'cat > /var/lib/wg-secrets/smtp_password' < smtp-password.txt
+```
+
 `docker compose down -v` deletes the volumes, including the database and
 the secrets.
 
@@ -53,6 +61,10 @@ the secrets.
 | `WG_BEHIND_TLS_PROXY` | `False` | `True` when a proxy in front terminates TLS |
 | `WG_ALLOW_MOCK_PAYMENTS` | `False` | Allow the demo payment gateway |
 | `WG_RUNTIME_LANGUAGE` | `fa` | Admin language (`fa` or `en`) |
+| `WG_EMAIL_NOTIFICATIONS` | `False` | Order e-mails; see [Order e-mails](commerce.md#order-e-mails) |
+| `WG_EMAIL_SELLER` / `WG_EMAIL_FROM` | (empty) | Your address(es) and the sender |
+| `WG_SMTP_HOST` / `WG_SMTP_PORT` / `WG_SMTP_USER` | (empty) / `587` | SMTP server; the password is the `smtp_password` secret (see Secrets) |
+| `WG_SMTP_SSL` / `WG_SMTP_STARTTLS` | `False` / `True` | TLS from the start (port 465) or STARTTLS |
 | `COMPOSE_PROFILES` | (empty) | `worker` also starts Redis + Celery |
 
 ### SQLite instead of Postgres

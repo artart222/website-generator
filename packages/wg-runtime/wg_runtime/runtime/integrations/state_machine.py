@@ -75,6 +75,13 @@ def transition_order_status(
     from wg_runtime.runtime.inventory import apply_order_transition
 
     apply_order_transition(order, current, target, actor=actor[:192])
+    # Order e-mails (off unless WG_EMAIL_NOTIFICATIONS): paid and shipped.
+    from wg_runtime.runtime.emails import ORDER_PAID, ORDER_SHIPPED, queue_order_email
+
+    if target == Order.STATUS_PAID:
+        queue_order_email(order, ORDER_PAID)
+    elif target == Order.STATUS_FULFILLED:
+        queue_order_email(order, ORDER_SHIPPED)
     log_audit_event(
         action="order.status_transition",
         actor=actor[:192],

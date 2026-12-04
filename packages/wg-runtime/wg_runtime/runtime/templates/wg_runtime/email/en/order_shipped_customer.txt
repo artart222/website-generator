@@ -1,0 +1,9 @@
+{% autoescape off %}{% if shop_name %}{{ shop_name }}: {% endif %}your order {{ order.order_id }} is on its way
+Hello{% if customer_name %} {{ customer_name }}{% endif %},
+
+Your order has been sent.
+
+{% include "wg_runtime/email/en/_lines.txt" %}
+{% if status_link %}
+Order status: {{ status_link }}
+{% endif %}{% endautoescape %}

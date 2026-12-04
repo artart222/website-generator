@@ -1,0 +1,5 @@
+{% autoescape off %}Order {{ order.order_id }} marked as sent
+Order {{ order.order_id }} was marked as sent.
+
+{% include "wg_runtime/email/en/_lines.txt" %}
+{% endautoescape %}

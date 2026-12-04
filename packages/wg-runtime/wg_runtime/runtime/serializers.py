@@ -1,4 +1,6 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from rest_framework import serializers
 
 from .redirects import is_allowed_redirect_url
@@ -76,7 +78,7 @@ class CheckoutSessionInputSerializer(serializers.Serializer):
     failure_url = serializers.URLField(required=False, allow_blank=True, default="")
     status_url = serializers.URLField(required=False, allow_blank=True, default="")
     # A cart: one line per product/variant (duplicates are merged server-side).
-    lines = CheckoutLineInputSerializer(many=True, allow_empty=False, max_length=100)
+    lines = CheckoutLineInputSerializer(many=True, allow_empty=False)
 
     @staticmethod
     def _validate_redirect(value: str) -> str:
@@ -105,6 +107,18 @@ class CheckoutSessionInputSerializer(serializers.Serializer):
                 }
             )
         return attrs
+
+    def validate_metadata(self, value):
+        """``customer_email`` (optional) is where order e-mails go; it must be valid."""
+        email = value.get("customer_email")
+        if email not in (None, ""):
+            email = str(email).strip()
+            try:
+                validate_email(email)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"customer_email": "Enter a valid e-mail address."}) from exc
+            value["customer_email"] = email
+        return value
 
     def validate_lines(self, value):
         if len(value) > _max_lines():

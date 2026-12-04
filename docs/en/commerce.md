@@ -82,6 +82,36 @@ published as-is:
   runtime does not write it (the event is not retried);
 - `runtime-data/` is in `.gitignore`.
 
+## Order e-mails
+
+The runtime can e-mail the shopper and you when an order is placed, paid
+and sent. It is off until you turn it on; everything is set in the
+runtime's environment (`.env` with Compose), never in `config.yaml`:
+
+```bash
+WG_EMAIL_NOTIFICATIONS=True
+WG_EMAIL_SELLER=you@example.com          # comma-separated, may be empty
+WG_EMAIL_FROM="Bazaar Atelier <shop@example.com>"
+WG_SMTP_HOST=smtp.example.com
+WG_SMTP_PORT=587                         # WG_SMTP_SSL=True for port 465
+WG_SMTP_USER=shop@example.com
+WG_SMTP_PASSWORD_FILE=/run/secrets/smtp # or WG_SMTP_PASSWORD; Compose: docker.md
+```
+
+- The cart has an optional e-mail field; without it only you are mailed.
+- Order placed: the order lines and total; with card-to-card the shopper
+  also gets the amount, your card details and the status link, and you are
+  reminded to confirm the payment in the studio.
+- Paid (after you confirm) and sent (fulfilled): one e-mail each.
+- The text is Persian or English after `site.language`
+  (`WG_EMAIL_LANGUAGE` overrides it), amounts in rial (Toman only when the
+  site opts in), Persian dates in Jalali, times in `WG_EMAIL_TIME_ZONE`
+  (default `Asia/Tehran`).
+- Each e-mail is an outbox event, sent once per order and kind. Celery
+  sends it when a worker runs; when the broker cannot be reached, or with
+  `WG_EMAIL_SYNC=True`, it is sent right after the request. An SMTP error
+  never fails the checkout; the event is retried with back-off.
+
 ## Commerce is optional
 
 `wg-core` knows nothing about prices, carts or payments. Everything shop

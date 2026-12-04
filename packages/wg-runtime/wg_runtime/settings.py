@@ -281,6 +281,26 @@ SIMPLE_JWT = {
     "SIGNING_KEY": SECRET_KEY,
 }
 
+# Order e-mails (item 4.11): off by default. Placed / paid / shipped, to the
+# customer (``customer_email`` given at checkout) and the seller. SMTP comes
+# from the environment only; the password also from WG_SMTP_PASSWORD_FILE.
+# Sent through the outbox and Celery; WG_EMAIL_SYNC=True (or a broker that
+# cannot be reached) sends right after the order is saved instead.
+WG_EMAIL_NOTIFICATIONS = _env_flag("WG_EMAIL_NOTIFICATIONS", "False")
+WG_EMAIL_SYNC = _env_flag("WG_EMAIL_SYNC", "False")
+WG_EMAIL_SELLER = _env_list("WG_EMAIL_SELLER")
+WG_EMAIL_LANGUAGE = os.environ.get("WG_EMAIL_LANGUAGE", "").strip()
+WG_EMAIL_SHOP_NAME = os.environ.get("WG_EMAIL_SHOP_NAME", "").strip()
+EMAIL_BACKEND = os.environ.get("WG_EMAIL_BACKEND") or "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.environ.get("WG_SMTP_HOST") or "localhost"
+EMAIL_PORT = int(os.environ.get("WG_SMTP_PORT") or "587")
+EMAIL_HOST_USER = os.environ.get("WG_SMTP_USER", "")
+EMAIL_HOST_PASSWORD = env_secret("WG_SMTP_PASSWORD")
+EMAIL_USE_SSL = _env_flag("WG_SMTP_SSL", "False")
+EMAIL_USE_TLS = _env_flag("WG_SMTP_STARTTLS", "True") and not EMAIL_USE_SSL
+EMAIL_TIMEOUT = int(os.environ.get("WG_SMTP_TIMEOUT") or "15")
+DEFAULT_FROM_EMAIL = os.environ.get("WG_EMAIL_FROM", "").strip() or "shop@localhost"
+
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/0")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", CELERY_BROKER_URL)
 CELERY_TASK_ALWAYS_EAGER = _env_flag(

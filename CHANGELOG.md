@@ -283,6 +283,8 @@ All notable changes to this project are documented here. The format follows
   Persian digits and Jalali dates in the Persian panel. Rial stays the
   default everywhere; Toman only with `site.currency_display: toman`.
 
+- Order e-mails (item 4.11): order placed, paid and sent, to the shopper and the seller, in Persian or English (rial, Jalali dates, card-to-card instructions in the first e-mail). Off unless `WG_EMAIL_NOTIFICATIONS=True`; SMTP settings and password only from the environment (`WG_SMTP_*`, `WG_SMTP_PASSWORD_FILE`). Sent once per order and kind through the outbox and Celery, synchronously when the broker is unreachable or `WG_EMAIL_SYNC=True`; SMTP errors are retried and never fail a checkout. The cart has an optional e-mail field (`metadata.customer_email`, validated).
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -486,6 +488,8 @@ All notable changes to this project are documented here. The format follows
 - Studio backups now also work in the standalone studio (without the admin app); the database dump only skips apps that are installed.
 
 - CI: `scripts/install_editable.py` and the Code Quality workflow install wg-commerce before wg-runtime, which depends on it; the editable installs failed on a fresh machine ("No matching distribution found for wg-commerce==0.3.0"). A test now checks that both follow the dependency order.
+
+- Processing an outbox event now runs in a transaction, so `select_for_update` works on PostgreSQL from Celery tasks.
 
 ## [0.3.0] - 2026-12-03
 

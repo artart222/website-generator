@@ -51,6 +51,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "log_level": 20,
         "strict": True,
         "incremental": False,
+        # Pages rendered at once: a number or "auto" (one per CPU). 1 = serial.
+        "workers": 1,
+        # auto | process | thread (see core.rendering.parallel_mode).
+        "parallel_mode": "auto",
     },
     "extensions": {
         "enabled": [],

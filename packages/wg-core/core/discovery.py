@@ -8,6 +8,7 @@ Finds and loads source documents. Collections that are not folders of files
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import os
 from copy import deepcopy
 from pathlib import Path
@@ -38,7 +39,9 @@ class ExternalCollectionLoader:
         self.ctx = ctx
         self.logger = logging.getLogger(__name__)
 
-    def entries_for(self, collection_name: str, collection_cfg: dict) -> list[dict[str, Any]] | None:
+    def entries_for(
+        self, collection_name: str, collection_cfg: dict
+    ) -> list[dict[str, Any]] | None:
         """The metadata dicts extensions return, or None when no extension handles it."""
         results = self.ctx.collect(
             LifecycleEvent.LOAD_COLLECTION_ENTRIES,
@@ -49,7 +52,12 @@ class ExternalCollectionLoader:
         handled = [result for result in results if isinstance(result, list)]
         if not handled:
             return None
-        return [deepcopy(entry) for result in handled for entry in result if isinstance(entry, dict)]
+        return [
+            deepcopy(entry)
+            for result in handled
+            for entry in result
+            if isinstance(entry, dict)
+        ]
 
     def load_collection(
         self, collection_name: str, collection_cfg: dict, collection_path: Path | None
@@ -135,11 +143,18 @@ class ContentDiscoverer:
                 continue
 
             if collection_path is None or not collection_path.exists():
-                self.logger.warning("Collection path does not exist: %s", collection_path)
+                self.logger.warning(
+                    "Collection path does not exist: %s", collection_path
+                )
                 continue
 
             # Sorted so the page order is the same on every file system.
-            page_filepaths = sorted(ctx.fs_manager.list_files(collection_path, recursive=True))
+            page_filepaths = sorted(
+                ctx.fs_manager.list_files(collection_path, recursive=True)
+            )
+            parsed = self._parse_in_parallel(
+                [path for path in page_filepaths if path not in seen_paths]
+            )
             for path in page_filepaths:
                 if path in seen_paths:
                     continue
@@ -161,7 +176,7 @@ class ContentDiscoverer:
                 processor = processors.get(ext)
                 if processor is None:
                     processor = processors[ext] = create_content_processor(ext)
-                page.load(processor)
+                page.load(processor, parsed.get(path))
                 apply_collection_defaults(page, cfg)
 
                 if page.draft:
@@ -172,6 +187,31 @@ class ContentDiscoverer:
 
                 ctx.emit("after_document_loaded", page=page)
                 ctx.emit("after_page_parsed", page=page)
+
+    def _parse_in_parallel(
+        self, paths: list[Path]
+    ) -> dict[Path, tuple[str, str, dict]]:
+        """Convert many files at once with forked workers (``build.workers`` > 1).
+
+        Only reading and Markdown conversion run in the workers; pages are
+        still made, hooked and added in file order by this process. Returns
+        an empty dict (each page is read as usual) when the build is serial.
+        """
+        from .rendering import parallel_mode, render_workers
+
+        workers, mode = render_workers(self.ctx.config)
+        paths = [
+            path
+            for path in paths
+            if os.path.splitext(path)[1].lstrip(".").lower() in supported_extensions
+        ]
+        if workers <= 1 or len(paths) < 2 * workers or parallel_mode(mode) != "process":
+            return {}
+        context = multiprocessing.get_context("fork")
+        chunk = max(1, len(paths) // (workers * 4))
+        with context.Pool(workers) as pool:
+            results = pool.map(_parse_source, paths, chunksize=chunk)
+        return dict(zip(paths, results, strict=True))
 
     def _discover_flat_source(self, output_dir: Path) -> None:
         ctx = self.ctx
@@ -203,6 +243,21 @@ class ContentDiscoverer:
             ctx.site.add_page(page)
             ctx.emit("after_document_loaded", page=page)
             ctx.emit("after_page_parsed", page=page)
+
+
+_WORKER_PROCESSORS: dict[str, ContentProcessor] = {}
+
+
+def _parse_source(path: Path) -> tuple[str, str, dict]:
+    """Runs in a forked worker: ``(raw, html, metadata)`` for one file."""
+    ext = os.path.splitext(path)[1].lstrip(".").lower()
+    processor = _WORKER_PROCESSORS.get(ext)
+    if processor is None:
+        processor = _WORKER_PROCESSORS[ext] = create_content_processor(ext)
+    raw = Path(path).read_text(encoding="utf-8")
+    html = processor.process(raw)
+    metadata = processor.get_metadata()
+    return raw, html, metadata if isinstance(metadata, dict) else {}
 
 
 def apply_collection_defaults(page: Page, collection_cfg: dict) -> None:

@@ -9,6 +9,11 @@ rendered against that single context and then attached to it.
 from __future__ import annotations
 
 import logging
+import multiprocessing
+import os
+import threading
+import traceback
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from .build_cache import compute_build_signature
@@ -91,7 +96,9 @@ class PageContextBuilder:
         frontend_context = shared["frontend_context"]
         runtime_context = shared["runtime_context"]
         extensions_context = shared["extensions_context"]
-        bootstrap_script = frontend_context.get("frontend", {}).get("bootstrap_script", "")
+        bootstrap_script = frontend_context.get("frontend", {}).get(
+            "bootstrap_script", ""
+        )
         if bootstrap_script and bootstrap_script not in scripts:
             scripts.append(bootstrap_script)
 
@@ -169,10 +176,9 @@ class TemplateResolver:
     def resolve(self, page: Page) -> str:
         requested_layout = page.layout
         if not requested_layout and isinstance(page.collection_config, dict):
-            requested_layout = (
-                page.collection_config.get("layout")
-                or page.collection_config.get("defaults", {}).get("layout")
-            )
+            requested_layout = page.collection_config.get(
+                "layout"
+            ) or page.collection_config.get("defaults", {}).get("layout")
 
         if page.is_not_found_page():
             requested_layout = "not_found"
@@ -238,6 +244,7 @@ class PageRenderer:
             cache.load()
             site_fingerprint = self._site_fingerprint(header, navigation_items)
 
+        jobs: list[tuple[Page, Any]] = []
         for page in ctx.site.pages:
             output_path = page.get_output_path()
             if output_path is None:
@@ -250,19 +257,70 @@ class PageRenderer:
             ):
                 self.logger.debug("Skipping unchanged page: %s", page.source_filepath)
                 continue
+            jobs.append((page, output_path))
 
+        workers, mode = render_workers(ctx.config)
+        if workers <= 1 or len(jobs) < 2:
+            for page, output_path in jobs:
+                ctx.emit("before_page_rendered", page=page)
+                html = self.render_page(page, header, navigation_items)
+                self._write(page, output_path, html)
+                ctx.emit("after_page_rendered", page=page)
+            return
+
+        # Parallel: hooks that may change pages run in the main process, in
+        # page order, before and after; only context building and template
+        # rendering (pure per page) run in the workers. Files are written by
+        # the main process in page order, so the output is the same as a
+        # serial build.
+        for page, _output_path in jobs:
             ctx.emit("before_page_rendered", page=page)
-
-            context = self.context_builder.build(page, header, navigation_items)
-            template_name = self.template_resolver.resolve(page)
-            rendered_html = ctx.template_engine.render(template_name, context)
-
-            ctx.fs_manager.write_file(output_path, rendered_html)
-            self.logger.debug(
-                "Rendered page: %s -> %s", page.source_filepath, output_path
+        self.context_builder._shared_context()  # computed once, before the workers start
+        pages = [page for page, _output_path in jobs]
+        mode = parallel_mode(mode)
+        self.logger.info(
+            "Rendering %d pages with %d %s workers.", len(pages), workers, mode
+        )
+        if mode == "process":
+            results = self._render_in_processes(
+                pages, header, navigation_items, workers
             )
-
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                results = list(
+                    pool.map(
+                        lambda page: self.render_page(page, header, navigation_items),
+                        pages,
+                    )
+                )
+        for (page, output_path), html in zip(jobs, results, strict=True):
+            self._write(page, output_path, html)
             ctx.emit("after_page_rendered", page=page)
+
+    def render_page(self, page: Page, header: str, navigation_items: list[dict]) -> str:
+        """The HTML of one page (no hooks, no writing)."""
+        context = self.context_builder.build(page, header, navigation_items)
+        template_name = self.template_resolver.resolve(page)
+        return str(self.ctx.template_engine.render(template_name, context))
+
+    def _write(self, page: Page, output_path: Any, html: str) -> None:
+        self.ctx.fs_manager.write_file(output_path, html)
+        self.logger.debug("Rendered page: %s -> %s", page.source_filepath, output_path)
+
+    def _render_in_processes(
+        self, pages: list[Page], header: str, navigation_items: list[dict], workers: int
+    ) -> list[str]:
+        global _FORKED_JOB
+        _FORKED_JOB = (self, pages, header, navigation_items)
+        try:
+            context = multiprocessing.get_context("fork")
+            chunk = max(1, len(pages) // (workers * 4))
+            with context.Pool(workers) as pool:
+                return list(
+                    pool.map(_render_forked_page, range(len(pages)), chunksize=chunk)
+                )
+        finally:
+            _FORKED_JOB = None
 
     def _site_fingerprint(self, header: str, navigation_items: list[dict]) -> str:
         """Hash of what every page may show about the others (nav, listings)."""
@@ -282,7 +340,9 @@ class PageRenderer:
             {"header": header, "navigation": navigation_items, "pages": pages}
         )
 
-    def _skip_unchanged(self, page, output_path, cache, site_fingerprint: str = "") -> bool:
+    def _skip_unchanged(
+        self, page, output_path, cache, site_fingerprint: str = ""
+    ) -> bool:
         """Return True (and record the hash) when a page can be reused as-is."""
         key = str(output_path)
         page_hash = cache.page_hash(
@@ -304,3 +364,72 @@ class PageRenderer:
         )
         cache.record(key, page_hash)
         return cache.is_unchanged(key, page_hash) and output_path.exists()  # type: ignore[no-any-return]  # cache API is untyped
+
+
+# -- parallel rendering ----------------------------------------------------
+
+PARALLEL_MODES = ("auto", "process", "thread")
+_FORKED_JOB: tuple[PageRenderer, list[Page], str, list[dict]] | None = None
+
+
+def _render_forked_page(index: int) -> str:
+    """Runs in a forked child: render page ``index`` of the parent's job."""
+    assert _FORKED_JOB is not None
+    renderer, pages, header, navigation_items = _FORKED_JOB
+    page = pages[index]
+    try:
+        return renderer.render_page(page, header, navigation_items)
+    except Exception as exc:  # noqa: BLE001 - re-raised in the parent with the page name
+        raise BuildError(
+            f"Rendering {page.source_filepath or page.title} failed: {exc}\n"
+            + traceback.format_exc()
+        ) from None
+
+
+def _cpu_count() -> int:
+    return max(1, os.cpu_count() or 1)
+
+
+def render_workers(config: Any) -> tuple[int, str]:
+    """``(workers, mode)`` from ``build.workers`` and ``build.parallel_mode``.
+
+    ``workers`` is a number or ``auto`` (one per CPU); 1 (the default) renders
+    serially. ``mode`` is ``auto``, ``process`` or ``thread``.
+    """
+    raw = config.get("build.workers", 1)
+    if isinstance(raw, str) and raw.strip().lower() == "auto":
+        workers = _cpu_count()
+    else:
+        try:
+            workers = int(raw)
+        except (TypeError, ValueError):
+            raise BuildError(
+                f"build.workers must be a number or 'auto', not {raw!r}"
+            ) from None
+    if workers < 1:
+        raise BuildError(f"build.workers must be 1 or more, not {workers}")
+    mode = str(config.get("build.parallel_mode", "auto") or "auto").strip().lower()
+    if mode not in PARALLEL_MODES:
+        raise BuildError(
+            f"build.parallel_mode must be one of {', '.join(PARALLEL_MODES)}, not {mode!r}"
+        )
+    return workers, mode
+
+
+def parallel_mode(requested: str) -> str:
+    """The mode actually used: processes need ``fork`` and a single-threaded parent.
+
+    Forking a process that runs other threads (a dev server, the studio) can
+    deadlock the children, so processes are used only from a plain build;
+    otherwise the pages are rendered by threads.
+    """
+    if requested == "thread":
+        return "thread"
+    can_fork = "fork" in multiprocessing.get_all_start_methods()
+    if can_fork and threading.active_count() == 1:
+        return "process"
+    if requested == "process":
+        logging.getLogger(__name__).warning(
+            "build.parallel_mode is 'process' but this process cannot fork safely; using threads."
+        )
+    return "thread"

@@ -72,11 +72,19 @@ def make_slug(text: str) -> str:
 
 
 def build_project(
-    config_path: str = "config.yaml", *, strict: bool = True, force: bool = False
+    config_path: str = "config.yaml",
+    *,
+    strict: bool = True,
+    force: bool = False,
+    workers: str | None = None,
 ) -> Project:
     config = bootstrap(config_path)
     if not strict:
         config.settings["build"]["strict"] = False
+    if workers:
+        config.settings["build"]["workers"] = (
+            workers if workers == "auto" else int(workers)
+        )
     project = compose_project(config, allow_output_outside_project=force)
     project.build()
     return project
@@ -87,6 +95,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         args.config,
         strict=not getattr(args, "lenient", False),
         force=bool(getattr(args, "force", False)),
+        workers=getattr(args, "workers", None),
     )
     return 0
 
@@ -102,7 +111,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
     if args.build_first or watch:
         compose_project(config, allow_output_outside_project=force).build()
 
-    output_dir = Path(config.get("build.output_directory", config.get("output_directory")))
+    output_dir = Path(
+        config.get("build.output_directory", config.get("output_directory"))
+    )
     if not output_dir.exists():
         raise FileNotFoundError(
             f"Output directory does not exist: {output_dir}. Run 'wg build' first or use '--build-first'."
@@ -111,7 +122,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
         raise NotADirectoryError(f"Output path is not a directory: {output_dir}")
     resolved_output = output_dir.resolve()
     base_path = base_path_from_config(config)
-    hub = LiveReloadHub() if watch and not getattr(args, "no_livereload", False) else None
+    hub = (
+        LiveReloadHub() if watch and not getattr(args, "no_livereload", False) else None
+    )
     handler = partial(
         BasePathRequestHandler,
         directory=str(resolved_output),
@@ -121,7 +134,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
     server = ThreadingHTTPServer((args.host, args.port), handler)
     server.daemon_threads = True
     logger.info(
-        "Serving %s at http://%s:%s%s/", resolved_output, args.host, server.server_port, base_path
+        "Serving %s at http://%s:%s%s/",
+        resolved_output,
+        args.host,
+        server.server_port,
+        base_path,
     )
     stop = threading.Event()
     watch_thread = None
@@ -307,10 +324,16 @@ def cmd_runtime_django(args: argparse.Namespace) -> int:
     manage_py = (
         Path(origin).resolve().parent / "manage.py"
         if origin
-        else Path(__file__).resolve().parent / "packages" / "wg-runtime" / "wg_runtime" / "manage.py"
+        else Path(__file__).resolve().parent
+        / "packages"
+        / "wg-runtime"
+        / "wg_runtime"
+        / "manage.py"
     )
     if not manage_py.exists():
-        raise FileNotFoundError(f"Unable to find Django runtime entrypoint: {manage_py}")
+        raise FileNotFoundError(
+            f"Unable to find Django runtime entrypoint: {manage_py}"
+        )
 
     command = [sys.executable, str(manage_py), "runserver", f"{args.host}:{args.port}"]
     process = subprocess.Popen(command)
@@ -322,7 +345,9 @@ def cmd_runtime_django(args: argparse.Namespace) -> int:
     return 0
 
 
-def studio_environment(site: str, environ: dict[str, str] | None = None) -> dict[str, str]:
+def studio_environment(
+    site: str, environ: dict[str, str] | None = None
+) -> dict[str, str]:
     """Environment for the studio subprocesses: which site, and dev defaults."""
     env = dict(os.environ if environ is None else environ)
     site_dir = Path(site).expanduser().resolve()
@@ -352,7 +377,9 @@ def cmd_studio(args: argparse.Namespace) -> int:
         return _studio_manage(["check"], env)
     print(f"Studio: http://{args.host}:{args.port}/studio/ (Ctrl+C to stop)")
     try:
-        return _studio_manage(["runserver", "--noreload", f"{args.host}:{args.port}"], env)
+        return _studio_manage(
+            ["runserver", "--noreload", f"{args.host}:{args.port}"], env
+        )
     except KeyboardInterrupt:
         return 0
 
@@ -544,9 +571,7 @@ def cmd_theme_eject(args: argparse.Namespace) -> int:
     return 0
 
 
-def _create_content_file(
-    args: argparse.Namespace, default_collection: str
-) -> int:
+def _create_content_file(args: argparse.Namespace, default_collection: str) -> int:
     from core.content_files import new_entry_text
     from utils.fs_manager import FileSystemManager
 
@@ -604,7 +629,9 @@ def _collect_watch_paths(config, config_path: Path) -> list[Path]:
             path = Path(root) / path
         if path.exists():
             resolved = path.resolve()
-            if not any(resolved == p or p in resolved.parents for p in paths if p.is_dir()):
+            if not any(
+                resolved == p or p in resolved.parents for p in paths if p.is_dir()
+            ):
                 paths.append(resolved)
     return paths
 
@@ -636,6 +663,13 @@ def _add_watch_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _workers_arg(value: str) -> str:
+    value = str(value).strip().lower()
+    if value == "auto" or (value.isdigit() and int(value) >= 1):
+        return value
+    raise argparse.ArgumentTypeError("use a number of 1 or more, or 'auto'")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="wg", description="Website generator CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -653,6 +687,16 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Allow build.output_directory outside the project folder. The folder is "
             "emptied before each build; the root, home and project folders are never allowed."
+        ),
+    )
+    build_parser.add_argument(
+        "-j",
+        "--workers",
+        type=_workers_arg,
+        default=None,
+        help=(
+            "Render pages in parallel: a number of workers or 'auto' (one per CPU). "
+            "Overrides build.workers; the output is the same as a serial build."
         ),
     )
     build_parser.set_defaults(func=cmd_build)
@@ -700,15 +744,23 @@ def build_parser() -> argparse.ArgumentParser:
         "deploy", help="Build and publish the site to a deploy target"
     )
     deploy_parser.add_argument(
-        "target", nargs="?", help="Target name from deploy.targets (default: deploy.default)"
+        "target",
+        nargs="?",
+        help="Target name from deploy.targets (default: deploy.default)",
     )
     deploy_parser.add_argument("--config", default="config.yaml")
-    deploy_parser.add_argument("--list", action="store_true", help="List the configured targets")
-    deploy_parser.add_argument("--no-build", action="store_true", help="Publish the existing output")
+    deploy_parser.add_argument(
+        "--list", action="store_true", help="List the configured targets"
+    )
+    deploy_parser.add_argument(
+        "--no-build", action="store_true", help="Publish the existing output"
+    )
     deploy_parser.add_argument(
         "--dry-run", action="store_true", help="Show the commands without running them"
     )
-    deploy_parser.add_argument("--json", action="store_true", help="Print the result as JSON")
+    deploy_parser.add_argument(
+        "--json", action="store_true", help="Print the result as JSON"
+    )
     deploy_parser.add_argument(
         "--force",
         action="store_true",
@@ -750,39 +802,56 @@ def build_parser() -> argparse.ArgumentParser:
     theme_create_parser.add_argument("name")
     theme_create_parser.set_defaults(func=cmd_theme_create)
 
-    theme_inspect_parser = theme_subparsers.add_parser("inspect", help="Inspect the active theme")
+    theme_inspect_parser = theme_subparsers.add_parser(
+        "inspect", help="Inspect the active theme"
+    )
     theme_inspect_parser.add_argument("--config", default="config.yaml")
     theme_inspect_parser.set_defaults(func=cmd_theme_inspect)
 
-    theme_eject_parser = theme_subparsers.add_parser("eject", help="Copy a theme file into site-theme")
+    theme_eject_parser = theme_subparsers.add_parser(
+        "eject", help="Copy a theme file into site-theme"
+    )
     theme_eject_parser.add_argument("target")
     theme_eject_parser.add_argument("--config", default="config.yaml")
     theme_eject_parser.set_defaults(func=cmd_theme_eject)
 
     runtime_parser = subparsers.add_parser("runtime", help="Runtime companion tools")
-    runtime_subparsers = runtime_parser.add_subparsers(dest="runtime_command", required=True)
+    runtime_subparsers = runtime_parser.add_subparsers(
+        dest="runtime_command", required=True
+    )
 
-    runtime_mock_parser = runtime_subparsers.add_parser("mock", help="Run the local mock commerce runtime")
+    runtime_mock_parser = runtime_subparsers.add_parser(
+        "mock", help="Run the local mock commerce runtime"
+    )
     runtime_mock_parser.add_argument("--config", default="config.yaml")
     runtime_mock_parser.add_argument("--host", default="127.0.0.1")
     runtime_mock_parser.add_argument("--port", type=int, default=8787)
     runtime_mock_parser.set_defaults(func=cmd_runtime_mock)
 
-    runtime_django_parser = runtime_subparsers.add_parser("django", help="Run the local Django commerce runtime")
+    runtime_django_parser = runtime_subparsers.add_parser(
+        "django", help="Run the local Django commerce runtime"
+    )
     runtime_django_parser.add_argument("--host", default="127.0.0.1")
     runtime_django_parser.add_argument("--port", type=int, default=8787)
     runtime_django_parser.set_defaults(func=cmd_runtime_django)
 
     studio_parser = subparsers.add_parser(
-        "studio", help="The web panel: edit, build and publish in a browser (needs [studio])"
+        "studio",
+        help="The web panel: edit, build and publish in a browser (needs [studio])",
     )
-    studio_parser.add_argument("--site", default=".", help="Site folder (with config.yaml)")
+    studio_parser.add_argument(
+        "--site", default=".", help="Site folder (with config.yaml)"
+    )
     studio_parser.add_argument("--host", default="127.0.0.1")
     studio_parser.add_argument("--port", type=int, default=8790)
     studio_parser.set_defaults(func=cmd_studio, studio_command="serve")
     studio_subparsers = studio_parser.add_subparsers(dest="studio_command")
-    studio_subparsers.add_parser("serve", help="Run the studio on this computer (default)")
-    studio_subparsers.add_parser("check", help="Create the studio database and run Django's checks")
+    studio_subparsers.add_parser(
+        "serve", help="Run the studio on this computer (default)"
+    )
+    studio_subparsers.add_parser(
+        "check", help="Create the studio database and run Django's checks"
+    )
     owner_parser = studio_subparsers.add_parser(
         "create-owner", help="Create the owner account (asks for the password)"
     )

@@ -30,7 +30,9 @@ class Page:
     ) -> None:
         self.logger = logging.getLogger(__name__)
         self.config: Config = config
-        self.source_filepath: Path = Path(source_filepath) if source_filepath else Path()
+        self.source_filepath: Path = (
+            Path(source_filepath) if source_filepath else Path()
+        )
         self.fs_manager: FileSystemManager | None = fs_manager
 
         self.raw_content: str = ""
@@ -89,8 +91,22 @@ class Page:
             self.metadata = {}
         self._populate_attributes()
 
-    def load(self, content_processor: ContentProcessor | None) -> None:
+    def load(
+        self,
+        content_processor: ContentProcessor | None,
+        parsed: tuple[str, str, dict[str, Any]] | None = None,
+    ) -> None:
+        """Read and convert the source file.
+
+        ``parsed`` is ``(raw, html, metadata)`` already worked out for this
+        file (by a parallel build's workers); it is used instead of reading.
+        """
         self.logger.debug("Loading page from: %s", self.source_filepath)
+        if parsed is not None:
+            self.raw_content, self.processed_content, metadata = parsed
+            self.metadata = metadata if isinstance(metadata, dict) else {}
+            self._populate_attributes()
+            return
         if self.fs_manager is not None and self.source_filepath.is_file():
             self.raw_content = self.fs_manager.read_file(self.source_filepath)
         else:
@@ -115,7 +131,9 @@ class Page:
 
         self.title = str(self._first_value("title", default_title))
         if isinstance(self.processed_content, str) and self.processed_content:
-            self.processed_content = outline_body_headings(self.processed_content, self.title)
+            self.processed_content = outline_body_headings(
+                self.processed_content, self.title
+            )
         self.summary = str(self._first_value("summary", ""))
         self.description = str(
             self._first_value("description", self._first_value("summary", ""))
@@ -277,7 +295,9 @@ class Page:
             "pagination": self.pagination.as_context() if self.pagination else None,
             "page_date": self.date,
             "page_draft": self.draft,
-            "site_name": self.config.get("site.name", self.config.get("site_name", "Website Generator")),
+            "site_name": self.config.get(
+                "site.name", self.config.get("site_name", "Website Generator")
+            ),
             "page_url": self.get_abs_url(),
             "page_image": self.metadata.get("image", DEFAULT_SHARE_IMAGE),
             "page_type": self.page_type,
@@ -305,9 +325,7 @@ class Page:
             "theme_manifest": theme_context.get("theme_manifest", {}),
             "theme_settings": theme_context.get("theme_settings", {}),
             "theme_tokens": theme_context.get("theme_tokens", {}),
-            "theme_component_presets": theme_context.get(
-                "theme_component_presets", {}
-            ),
+            "theme_component_presets": theme_context.get("theme_component_presets", {}),
             "core_blocks": theme_context.get("core_blocks", []),
             "frontend": frontend_context.get("frontend", {}),
             "runtime": runtime_context.get("runtime", {}),

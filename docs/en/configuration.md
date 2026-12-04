@@ -55,3 +55,25 @@ top-level `plugins:` key still works but prints a deprecation warning.
 `build.template_engine` is `django` (the default) or `jinja` (install
 `wg-core[jinja]`). A theme declares the engine it was written for in its
 `theme.yaml`; a mismatch stops the build with a clear error.
+
+## Parallel builds
+
+Large sites build faster when pages are converted and rendered by several
+workers at once:
+
+```yaml
+build:
+  workers: auto        # a number, or auto (one per CPU); 1 = serial (default)
+  parallel_mode: auto  # auto, process or thread
+```
+
+`wg build -j 4` (or `--workers auto`) overrides `build.workers` for one
+build. The output is byte for byte the same as a serial build: Markdown
+conversion and template rendering run in the workers, while files are written
+and plugin hooks run in the main process in page order. With
+`parallel_mode: auto` the build forks worker processes where the platform
+supports it (Linux, macOS) and uses threads otherwise, or when the build runs
+inside a server such as `wg serve` or the studio. A parallel build runs every
+`before_page_rendered` hook before the first page is rendered, then the
+`after_page_rendered` hooks in page order; a plugin that needs one page's
+before and after hooks to run back to back should keep `workers: 1`.

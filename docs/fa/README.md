@@ -13,7 +13,7 @@ Website Generator از Markdown، YAML و بسته‌های قالب یک سای
 2. [اولین سایت](quickstart.md): ساختن، بیلد و پیش‌نمایش سایت با بارگذاری خودکار.
 3. [پیکربندی](configuration.md): `config.yaml`، `base_path`، افزونه‌ها و موتورهای قالب.
 4. [سئو](seo.md): متاتگ‌ها، Open Graph، JSON-LD و `robots.txt`.
-5. [فروشگاه و runtime](commerce.md): محصولات، پرداخت و پنل مدیریت.
+5. [فروشگاه و runtime](commerce.md): محصولات، سبد خرید و موجودی، پرداخت و پنل مدیریت.
 6. [انتشار](deploy.md): `wg deploy` روی سرور خودتان، GitHub Pages یا Cloudflare Pages.
 7. [داکر کامپوز](docker.md): کل مجموعه با یک دستور و ساخت آفلاین.
 8. [اجرا در ایران](iran.md): چه چیزهایی بدون PyPI، CDN یا گیت‌هاب کار می‌کند.

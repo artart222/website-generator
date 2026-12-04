@@ -26,6 +26,8 @@ def _store_base_files() -> dict[Path, str]:
               type: index
             - title: Shop
               collection_index: shop
+            - title: Cart
+              type: cart
             - title: Order Status
               type: order-status
         content:
@@ -161,14 +163,24 @@ def _store_base_files() -> dict[Path, str]:
         layout: document
         blocks:
           - type: commerce/cart
-            content:
-              title: Cart
-              text: Your storefront can stay static while this island mounts interactive cart UI.
         ---
 
         # Storefront
 
         Browse products and start checkout through runtime adapters.
+        """
+    )
+    files[Path("source/pages/cart.md")] = dedent(
+        """\
+        ---
+        title: Cart
+        type: cart
+        layout: document
+        blocks:
+          - type: commerce/cart
+            settings:
+              runtime_target: commerce-api
+        ---
         """
     )
     files[Path("source/pages/order-status.md")] = dedent(
@@ -203,8 +215,6 @@ def _store_base_files() -> dict[Path, str]:
         layout: document
         blocks:
           - type: commerce/checkout_button
-            content:
-              label: Buy now
             settings:
               runtime_target: commerce-api
         ---

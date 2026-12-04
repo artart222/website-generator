@@ -12,6 +12,9 @@
   data-wg-failure-url="{{ block.settings.failure_url|default:'/payment-not-completed/'|stringformat:'s' }}"
   data-wg-status-url="{{ block.settings.status_url|default:'/order-status/'|stringformat:'s' }}"
 >
-  <button type="button" class="button">{{ block.content.label|default:"Buy now" }}</button>
-  <p class="wg-commerce-checkout__feedback" data-checkout-feedback>{{ block.content.text|default:"" }}</p>
+  {% t "commerce.buy_now" as buy_label %}{% t "commerce.add_to_cart" as add_label %}
+  <button type="button" class="button" data-add-to-cart>{{ block.content.add_label|default:add_label }}</button>
+  <button type="button" class="button button--secondary" data-buy-now>{{ block.content.label|default:buy_label }}</button>
+  <a class="wg-commerce-checkout__cart-link" href="{% relative_url block.settings.cart_url|default:'/cart/' %}">{% t "commerce.view_cart" %}</a>
+  <p class="wg-commerce-checkout__feedback" data-checkout-feedback role="status" aria-live="polite">{{ block.content.text|default:"" }}</p>
 </section>

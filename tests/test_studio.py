@@ -1217,24 +1217,25 @@ def test_reserved_below_open_orders_needs_explicit_confirmation(site_dir, owner_
     item = InventoryItem.objects.get()
     variant = item.variant
     assert open_order_demand(variant.pk) == 2  # the pending card-to-card order holds two lamps
-    item.reserved_quantity = 2
-    item.save()
-    response = _stock_post(owner_client, variant, available=5, expected=5, reserved=1, expected_reserved=2)
+    # checkout reserved them itself
+    assert (item.available_quantity, item.reserved_quantity) == (3, 2)
+    assert InventoryAdjustment.objects.get().metadata["source"] == "order"
+    response = _stock_post(owner_client, variant, available=3, expected=3, reserved=1, expected_reserved=2)
     assert response.status_code == 200
     assert "سفارش‌های باز به 2 عدد نیاز دارند" in response.content.decode()
     item.refresh_from_db()
-    assert item.reserved_quantity == 2 and not InventoryAdjustment.objects.exists()
+    assert item.reserved_quantity == 2 and InventoryAdjustment.objects.count() == 1
     response = _stock_post(
-        owner_client, variant, available=5, expected=5, reserved=1, expected_reserved=2,
+        owner_client, variant, available=3, expected=3, reserved=1, expected_reserved=2,
         confirm_below_orders="on", reason="one lamp broke",
     )
     assert response.status_code == 302
     item.refresh_from_db()
     assert item.reserved_quantity == 1
-    adjustment = InventoryAdjustment.objects.get()
+    adjustment = InventoryAdjustment.objects.latest("pk")
     assert adjustment.metadata["below_open_orders"] is True and adjustment.metadata["open_order_quantity"] == 2
     # raising it, or keeping it at what orders need, needs no confirmation
-    assert _stock_post(owner_client, variant, available=5, expected=5, reserved=2, expected_reserved=1).status_code == 302
+    assert _stock_post(owner_client, variant, available=3, expected=3, reserved=2, expected_reserved=1).status_code == 302
 
 
 @pytest.mark.django_db

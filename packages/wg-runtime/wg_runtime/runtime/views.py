@@ -17,6 +17,7 @@ from .auth import PUBLIC_STOREFRONT, IsStaffUser
 from .integrations import (  # pylint: disable=no-name-in-module
     IntegrationResolutionError,
     InvalidTransitionError,
+    OutOfStockCheckoutError,
     adapter_verifies_with_provider,
     apply_payment_callback,
     cancel_unpaid_order,
@@ -91,6 +92,8 @@ class CheckoutSessionAPIView(APIView):
                 request_base_url=_request_base_url(request),
                 validated_data=dict(serializer.validated_data),
             )
+        except OutOfStockCheckoutError as exc:
+            return Response({"detail": str(exc), "code": "out_of_stock", "available": exc.shortages}, status=409)
         except IntegrationResolutionError as exc:
             return Response({"detail": str(exc)}, status=400)
 

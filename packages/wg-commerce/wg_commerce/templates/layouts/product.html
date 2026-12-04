@@ -133,7 +133,9 @@
           data-wg-failure-url="{% relative_url "/payment-not-completed/" %}"
           data-wg-status-url="{% relative_url "/order-status/" %}"
         >
-          <button type="button" class="button button--purchase">{% t "commerce.buy_now" %}</button>
+          <button type="button" class="button button--purchase" data-add-to-cart>{% t "commerce.add_to_cart" %}</button>
+          <button type="button" class="button button--secondary" data-buy-now>{% t "commerce.buy_now" %}</button>
+          <a class="product-buy-panel__status-link" href="{% relative_url "/cart/" %}">{% t "commerce.view_cart" %}</a>
           <a class="product-buy-panel__status-link" href="{% relative_url "/order-status/" %}">{% t "commerce.track_order" %}</a>
           <p class="wg-commerce-checkout__feedback" data-checkout-feedback role="status" aria-live="polite"></p>
         </section>

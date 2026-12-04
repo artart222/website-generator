@@ -13,7 +13,7 @@ and an admin panel). It works offline, needs no CDN and has Persian
 2. [First site](quickstart.md): create, build and preview a site with live reload.
 3. [Configuration](configuration.md): `config.yaml`, `base_path`, extensions and template engines.
 4. [SEO](seo.md): meta tags, Open Graph, JSON-LD and `robots.txt`.
-5. [Shop and runtime](commerce.md): products, checkout and the admin panel.
+5. [Shop and runtime](commerce.md): products, cart and stock, payments and the admin panel.
 6. [Deploy](deploy.md): `wg deploy` to your server, GitHub Pages or Cloudflare Pages.
 7. [Docker Compose](docker.md): the whole stack with one command, offline builds.
 8. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.

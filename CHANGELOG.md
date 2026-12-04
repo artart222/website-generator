@@ -244,6 +244,21 @@ All notable changes to this project are documented here. The format follows
 
 - Studio: the owner can correct reserved stock on a variant page. The change is made under a row lock (`select_for_update`) with the numbers the page showed, can never go below zero, and goes below what open orders need (waiting for payment, or paid and not sent) only with an explicit confirmation, which the stock history and audit log record. New runtime helpers: `inventory.set_stock`, `inventory.open_order_demand`.
 
+- Stock reservation at checkout and a multi-item cart (4.7). The runtime
+  prices every line itself, merges repeated SKUs and, in the transaction
+  that creates the order, locks the stock rows (`select_for_update`) and
+  moves the ordered quantity from available to reserved, with a stock
+  history entry per line. Too little stock refuses the whole order (HTTP
+  409, `code: out_of_stock`) and writes nothing. Cancelling an order (or a
+  refund before it is sent) releases the reservation, marking it sent uses
+  it, a failed payment keeps it; unpaid orders are still never cancelled
+  automatically. Variants without a stock record are not limited. On the
+  site, **Add to cart** collects products (the same product again raises
+  its quantity), the `commerce/cart` block lists them with quantity,
+  **Remove**, an estimated total and one **Checkout** for all lines, and
+  the store starters get a `/cart/` page. Cart and checkout labels are
+  translated (fa/en).
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

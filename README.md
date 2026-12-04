@@ -171,6 +171,12 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   in `wg-commerce` (`templates/layouts/product.html`, `islands/commerce.js`).
   Any theme can show product pages; a theme's own `layouts/product.html`
   overrides the default.
+- Multi-item cart: **Add to cart** collects products in the browser and the
+  cart block checks them out in one order. The runtime prices every line
+  itself and reserves the stock in the same transaction
+  (`select_for_update`); cancelling releases it, sending uses it, and
+  unpaid orders are never cancelled automatically. See
+  [Cart and stock](docs/en/commerce.md#cart-and-stock).
 - The `store` and `store-ir-payments` starters come from `wg-commerce`
   (`wg.starters` entry points); `blog`, `docs` and `portfolio` have no shop,
   runtime or payment settings.

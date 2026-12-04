@@ -10,6 +10,7 @@ from .context import (
 __all__ = [
     "IntegrationResolutionError",
     "InvalidTransitionError",
+    "OutOfStockCheckoutError",
     "RuntimeIntegrationContext",
     "adapter_requires_manual_confirmation",
     "adapter_verifies_with_provider",
@@ -28,6 +29,7 @@ __all__ = [
 
 _lazy_exports = {
     "InvalidTransitionError": (".state_machine", "InvalidTransitionError"),
+    "OutOfStockCheckoutError": (".services", "OutOfStockCheckoutError"),
     "enqueue_integration_event": (".outbox", "enqueue_integration_event"),
     "process_outbox_event": (".outbox", "process_outbox_event"),
     "requeue_dead_letter_event": (".outbox", "requeue_dead_letter_event"),

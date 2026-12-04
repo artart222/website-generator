@@ -1,9 +1,23 @@
-<section class="wg-commerce-cart" data-wg-island data-wg-component="commerce/cart" data-wg-target="{{ block.settings.target|default:'store-ui' }}">
+<section
+  class="wg-commerce-cart"
+  data-wg-island
+  data-wg-component="commerce/cart"
+  data-wg-target="{{ block.settings.target|default:'store-ui' }}"
+  data-wg-runtime-target="{{ block.settings.runtime_target|default:''|stringformat:'s' }}"
+  data-wg-success-url="{{ block.settings.success_url|default:'/order-confirmed/'|stringformat:'s' }}"
+  data-wg-failure-url="{{ block.settings.failure_url|default:'/payment-not-completed/'|stringformat:'s' }}"
+  data-wg-status-url="{{ block.settings.status_url|default:'/order-status/'|stringformat:'s' }}"
+>
   <div class="wg-commerce-cart__body">
-    <h2>{{ block.content.title|default:"Cart" }}</h2>
-    <p>{{ block.content.text|default:"This cart UI is mounted by your frontend island bundle." }}</p>
+    {% t "commerce.cart_title" as cart_title %}
+    <h2>{{ block.content.title|default:cart_title }}</h2>
+    {% if block.content.text %}<p>{{ block.content.text }}</p>{% endif %}
     <ul class="wg-commerce-cart__list" data-cart-list>
-      <li class="wg-commerce-cart__item">Your cart is empty. Product selections will appear here.</li>
+      <li class="wg-commerce-cart__item wg-commerce-cart__item--empty">{% t "islands.cart_empty" %}</li>
     </ul>
+    <p class="wg-commerce-cart__total" data-cart-total></p>
+    <p class="wg-commerce-cart__note">{% t "commerce.cart_price_note" %}</p>
+    <button type="button" class="button" data-cart-checkout disabled>{% t "commerce.checkout" %}</button>
+    <p class="wg-commerce-checkout__feedback" data-checkout-feedback role="status" aria-live="polite"></p>
   </div>
 </section>

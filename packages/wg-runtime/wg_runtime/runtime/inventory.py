@@ -20,12 +20,27 @@ from django.db.models import Sum
 from .audit import log_audit_event
 from .models import InventoryAdjustment, InventoryItem, Order, OrderLine
 
-# Orders that still need their items: not paid yet, or paid and not sent.
-OPEN_ORDER_STATUSES = (Order.STATUS_PENDING_PAYMENT, Order.STATUS_PAID)
+# Orders that still hold their items: not paid yet (also after a failed
+# payment, which the shopper may retry), or paid and not sent.
+OPEN_ORDER_STATUSES = (Order.STATUS_PENDING_PAYMENT, Order.STATUS_FAILED, Order.STATUS_PAID)
+
+# OrderLine.metadata["stock"]["state"]
+STOCK_RESERVED = "reserved"
+STOCK_RELEASED = "released"
+STOCK_CONSUMED = "consumed"
+STOCK_UNTRACKED = "untracked"
 
 
 class StockChangedError(Exception):
     """The stock changed (an order, another tab) since the form was opened."""
+
+
+class OutOfStockError(Exception):
+    """Checkout asked for more than is available to sell."""
+
+    def __init__(self, shortages: dict[str, int]) -> None:
+        super().__init__(", ".join(f"{sku} ({available} left)" for sku, available in sorted(shortages.items())))
+        self.shortages = shortages
 
 
 class BelowOpenOrdersError(Exception):
@@ -178,3 +193,118 @@ def set_available_quantity(
         source=source,
         action=action,
     )
+
+
+# -- automatic reservations by orders -------------------------------------------
+#
+# Checkout moves the ordered quantity from "available" to "reserved" in the
+# same transaction that creates the order, with the stock rows locked
+# (select_for_update, in a fixed order so two checkouts cannot deadlock).
+# The order's status changes then settle it:
+#
+#   cancelled                      -> released (back to available)
+#   refunded before it was sent    -> released
+#   fulfilled (sent)               -> consumed (leaves reserved)
+#
+# Unpaid orders are never cancelled automatically, so their stock stays
+# reserved until the seller cancels them. Variants without an InventoryItem
+# are not stock-tracked and are never limited.
+
+
+def _locked_items(variant_ids: list[int]) -> dict[int, InventoryItem]:
+    items = InventoryItem.objects.select_for_update().filter(variant_id__in=variant_ids).order_by("pk")
+    return {int(item.variant_id): item for item in items}
+
+
+def reserve_order_stock(order: Order, *, actor: str = "checkout") -> None:
+    """Reserve every tracked line of a new order, or raise :class:`OutOfStockError`.
+
+    Must run inside the transaction that creates the order.
+    """
+    lines = list(order.lines.select_related(None).order_by("pk"))
+    needed: dict[int, int] = {}
+    for line in lines:
+        if line.variant_id:
+            needed[int(line.variant_id)] = needed.get(int(line.variant_id), 0) + int(line.quantity)
+    items = _locked_items(list(needed))
+    shortages = {
+        item.sku: int(item.available_quantity)
+        for variant_id, item in items.items()
+        if needed[variant_id] > int(item.available_quantity)
+    }
+    if shortages:
+        raise OutOfStockError(shortages)
+    for line in lines:
+        item = items.get(int(line.variant_id or 0))
+        if item is None:
+            line.metadata = {**(line.metadata or {}), "stock": {"state": STOCK_UNTRACKED}}
+            line.save(update_fields=["metadata"])
+            continue
+        old_available, old_reserved = int(item.available_quantity), int(item.reserved_quantity)
+        item.available_quantity = old_available - int(line.quantity)
+        item.reserved_quantity = old_reserved + int(line.quantity)
+        item.save(update_fields=["available_quantity", "reserved_quantity", "updated_at"])
+        record_inventory_change(
+            item, old_available=old_available, old_reserved=old_reserved, actor=actor,
+            reason=f"order {order.order_id}", source="order", action="order.stock_reserved",
+            extra={"order_id": order.order_id},
+        )
+        line.metadata = {
+            **(line.metadata or {}),
+            "stock": {"state": STOCK_RESERVED, "item_id": item.pk, "quantity": int(line.quantity)},
+        }
+        line.save(update_fields=["metadata"])
+
+
+def _settle(order: Order, *, release: bool, actor: str, reason: str) -> int:
+    """Release (back to available) or consume the reserved lines of ``order``."""
+    lines = [
+        line for line in order.lines.order_by("pk")
+        if (line.metadata or {}).get("stock", {}).get("state") == STOCK_RESERVED
+    ]
+    if not lines:
+        return 0
+    item_ids = sorted({int(line.metadata["stock"]["item_id"]) for line in lines})
+    items = {item.pk: item for item in InventoryItem.objects.select_for_update().filter(pk__in=item_ids).order_by("pk")}
+    settled = 0
+    for line in lines:
+        stock = dict(line.metadata["stock"])
+        item = items.get(int(stock["item_id"]))
+        quantity = int(stock.get("quantity", line.quantity))
+        if item is not None:
+            old_available, old_reserved = int(item.available_quantity), int(item.reserved_quantity)
+            item.reserved_quantity = max(0, old_reserved - quantity)
+            if release:
+                item.available_quantity = old_available + quantity
+            item.save(update_fields=["available_quantity", "reserved_quantity", "updated_at"])
+            record_inventory_change(
+                item, old_available=old_available, old_reserved=old_reserved, actor=actor,
+                reason=f"order {order.order_id}: {reason}", source="order",
+                action="order.stock_released" if release else "order.stock_consumed",
+                extra={"order_id": order.order_id},
+            )
+        stock["state"] = STOCK_RELEASED if release else STOCK_CONSUMED
+        line.metadata = {**(line.metadata or {}), "stock": stock}
+        line.save(update_fields=["metadata"])
+        settled += quantity
+    return settled
+
+
+def release_order_stock(order: Order, *, actor: str, reason: str = "") -> int:
+    """Give the order's reserved units back to available stock (cancel, refund before sending)."""
+    return _settle(order, release=True, actor=actor, reason=reason or "released")
+
+
+def consume_order_stock(order: Order, *, actor: str, reason: str = "") -> int:
+    """The order's units left the shop (sent): they leave the reserved count."""
+    return _settle(order, release=False, actor=actor, reason=reason or "sent")
+
+
+def apply_order_transition(order: Order, current: str, target: str, *, actor: str) -> None:
+    """Settle reserved stock for a status change (called by the order state machine)."""
+    if target == Order.STATUS_CANCELLED:
+        release_order_stock(order, actor=actor, reason="order cancelled")
+    elif target == Order.STATUS_REFUNDED and current == Order.STATUS_PAID:
+        release_order_stock(order, actor=actor, reason="refunded before it was sent")
+    elif target == Order.STATUS_FULFILLED:
+        consume_order_stock(order, actor=actor, reason="order sent")

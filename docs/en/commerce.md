@@ -24,6 +24,34 @@ availability: in_stock
 
 Prices are in rial and shown with Persian digits on Persian sites.
 
+## Cart and stock
+
+**Add to cart** on a product page puts the product (and the chosen variant)
+in a cart kept in the browser; adding the same product again raises its
+quantity. The `commerce/cart` block (the store starters have a `/cart/`
+page) lists the items with a quantity field and **Remove**, an estimated
+total and a **Checkout** button that sends every line at once. **Buy now**
+still checks out a single product and leaves the cart as it is.
+
+The browser sends only SKUs and quantities. The runtime prices every line
+from its own catalog (a price sent by the browser is refused), merges
+repeated SKUs and, in one database transaction with the stock rows locked
+(`select_for_update`), moves the ordered quantity from *available* to
+*reserved*. If any line has too little stock the whole order is refused
+(HTTP 409, `code: out_of_stock`, with what is left) and nothing is written.
+
+The reservation follows the order:
+
+- cancelled (only the seller cancels; unpaid orders are **never** cancelled
+  automatically): the units go back to available stock;
+- refunded before it was sent: the units go back to available stock;
+- sent (fulfilled): the units leave the reserved count;
+- a failed payment keeps the reservation, so the shopper can pay again.
+
+Every change is written to the stock history with the order number.
+Variants that have no stock record are not stock-tracked and are never
+limited.
+
 ## Commerce is optional
 
 `wg-core` knows nothing about prices, carts or payments. Everything shop

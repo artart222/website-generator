@@ -195,13 +195,16 @@ With the order runtime installed, **Products** manages the shop database
   `site.currency_display: toman`. New variants on a Persian site default to
   `IRR`.
 - **Stock** sets the number available to sell and the number reserved for
-  open orders. Every change is recorded in the stock history (and the audit
+  open orders. Checkout reserves stock by itself and the order's status
+  releases or uses it (see [Cart and stock](commerce.md#cart-and-stock));
+  the reserved number here is for corrections. Every change is recorded in the stock history (and the audit
   log) with who changed it, both numbers before and after, and why, as the
   admin does. If an order or another tab changed either number after you
   opened the page, the studio asks you to check the new numbers instead of
   overwriting them.
 - The reserved number cannot go below zero. The page shows how many units
-  open orders need (orders waiting for payment, or paid and not sent yet).
+  open orders need (orders waiting for payment, whose payment failed, or paid and
+  not sent yet).
   Saving a reserved number below that is refused unless you tick **Save
   even though open orders need more than this**; the stock history marks
   such a change as "below open orders". The row is locked while it is

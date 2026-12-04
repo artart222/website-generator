@@ -71,6 +71,10 @@ def transition_order_status(
 
     order.status = target
     order.save(update_fields=["status", "updated_at"])
+    # Reserved stock follows the order: released on cancel, consumed when sent.
+    from wg_runtime.runtime.inventory import apply_order_transition
+
+    apply_order_transition(order, current, target, actor=actor[:192])
     log_audit_event(
         action="order.status_transition",
         actor=actor[:192],

@@ -10,6 +10,8 @@ site:
       type: index
     - title: Shop
       collection_index: shop
+    - title: Cart
+      type: cart
     - title: Order Status
       type: order-status
     - title: Journal

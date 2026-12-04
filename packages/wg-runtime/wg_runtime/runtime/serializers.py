@@ -75,7 +75,8 @@ class CheckoutSessionInputSerializer(serializers.Serializer):
     success_url = serializers.URLField(required=False, allow_blank=True, default="")
     failure_url = serializers.URLField(required=False, allow_blank=True, default="")
     status_url = serializers.URLField(required=False, allow_blank=True, default="")
-    lines = CheckoutLineInputSerializer(many=True, allow_empty=False)
+    # A cart: one line per product/variant (duplicates are merged server-side).
+    lines = CheckoutLineInputSerializer(many=True, allow_empty=False, max_length=100)
 
     @staticmethod
     def _validate_redirect(value: str) -> str:

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
+import pytest
 from site_factory import REPO_ROOT, build_site, make_site, page, read
 from wg_commerce.catalog import catalog_entries, normalize_product
 from wg_commerce.presentation import (
@@ -371,8 +373,98 @@ def test_store_starter_without_commerce_explains_the_extra(tmp_path, monkeypatch
 
 
 def test_unknown_starter_is_still_an_error():
-    import pytest
     from core.starters import starter_builder
 
     with pytest.raises(ValueError):
         starter_builder("nope")
+
+
+# -- 4.7: multi-item cart (islands script, run under node when available)
+
+CART_HARNESS = r"""
+var store = {};
+var fetches = [];
+function el(dataset) {
+  return {
+    dataset: dataset || {}, q: {}, listeners: {}, children: [], textContent: '', style: {},
+    disabled: false, className: '', value: '',
+    setAttribute: function () {},
+    addEventListener: function (type, fn) { this.listeners[type] = fn; },
+    appendChild: function (child) { this.children.push(child); },
+    set innerHTML(value) { this.children = []; },
+    querySelector: function (selector) { return this.q[selector] || null; }
+  };
+}
+var docq = {'#qty': {value: '2'}};
+global.window = {
+  location: {search: '', href: '', origin: 'https://shop.test'},
+  addEventListener: function () {},
+  localStorage: {
+    getItem: function (key) { return key in store ? store[key] : null; },
+    setItem: function (key, value) { store[key] = String(value); }
+  }
+};
+global.document = {
+  addEventListener: function () {},
+  querySelectorAll: function () { return []; },
+  querySelector: function (selector) { return docq[selector] || null; },
+  createElement: function () { return el(); }
+};
+global.fetch = function (url, options) {
+  fetches.push({url: url, options: options});
+  var body = /public-config/.test(url)
+    ? {targets: [{name: 'commerce-api', public_base_url: 'https://api.test'}]}
+    : {order_id: 'ORD-1', redirect_url: 'https://shop.test/order-status/?order_id=ORD-1'};
+  return Promise.resolve({ok: true, status: 200, json: function () { return Promise.resolve(body); }});
+};
+__SCRIPT__
+function product(sku, price) {
+  var panel = el({wgSku: sku, wgPrice: price, wgCurrency: 'IRR', wgProductTitle: sku, wgQuantitySelector: '#qty'});
+  panel.q['[data-add-to-cart]'] = el();
+  panel.q['[data-buy-now]'] = el();
+  panel.q['[data-checkout-feedback]'] = el();
+  window.wgIslands.components['commerce/checkout_button'](panel);
+  return panel;
+}
+var lamp = product('LAMP', '100');
+lamp.q['[data-add-to-cart]'].listeners.click();
+lamp.q['[data-add-to-cart]'].listeners.click();
+docq['#qty'].value = '1';
+product('CUP', '50').q['[data-add-to-cart]'].listeners.click();
+var cart = el();
+['[data-cart-list]', '[data-cart-total]', '[data-cart-checkout]', '[data-checkout-feedback]'].forEach(function (s) {
+  cart.q[s] = el();
+});
+window.wgIslands.components['commerce/cart'](cart);
+var rows = cart.q['[data-cart-list]'].children.length;
+cart.q['[data-cart-checkout]'].listeners.click();
+setTimeout(function () {
+  var checkout = fetches.filter(function (f) { return /checkout\/session/.test(f.url); })[0];
+  console.log(JSON.stringify({
+    rows: rows,
+    lines: JSON.parse(checkout.options.body).lines,
+    cartAfter: JSON.parse(store['wg-cart']).items.length,
+    redirect: window.location.href,
+    lastOrder: store['wg-last-order-id']
+  }));
+}, 20);
+"""
+
+
+def test_cart_collects_several_products_and_checks_them_out_together(tmp_path, monkeypatch):
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"])
+    harness = CART_HARNESS.replace("__SCRIPT__", script)
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout.strip().splitlines()[-1])
+    assert data["rows"] == 2
+    # the same product twice is one line; only sku and quantity are sent (no prices)
+    assert data["lines"] == [{"sku": "LAMP", "quantity": 4}, {"sku": "CUP", "quantity": 1}]
+    assert data["cartAfter"] == 0 and data["lastOrder"] == "ORD-1"
+    assert data["redirect"].endswith("order_id=ORD-1")

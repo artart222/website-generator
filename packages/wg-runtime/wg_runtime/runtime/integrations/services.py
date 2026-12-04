@@ -25,6 +25,16 @@ from .state_machine import (
 )
 
 
+class OutOfStockCheckoutError(IntegrationResolutionError):
+    """One or more SKUs have less stock available than the cart asks for."""
+
+    def __init__(self, shortages: dict[str, int]) -> None:
+        super().__init__(
+            "Not enough stock for: " + ", ".join(f"{sku} ({left} left)" for sku, left in sorted(shortages.items()))
+        )
+        self.shortages = shortages
+
+
 def normalize_amount(value: Any) -> Decimal:
     if isinstance(value, Decimal):
         return value
@@ -150,9 +160,15 @@ def resolve_checkout_lines(requested_lines: list[dict[str, Any]]) -> list[dict[s
 
     The storefront tells us WHAT and HOW MANY; the price, currency and title
     always come from :class:`ProductVariant`. Unknown or unpublished SKUs and
-    mixed currencies are rejected.
+    mixed currencies are rejected. Lines for the same SKU (a cart that has an
+    item twice) are merged into one.
     """
-    skus = [str(line["sku"]) for line in requested_lines]
+    merged: dict[str, int] = {}
+    for line in requested_lines:
+        sku = str(line["sku"])
+        merged[sku] = merged.get(sku, 0) + int(line["quantity"])
+    requested_lines = [{"sku": sku, "quantity": quantity} for sku, quantity in merged.items()]
+    skus = list(merged)
     variants = {
         variant.sku: variant
         for variant in ProductVariant.objects.select_related("product").filter(
@@ -320,27 +336,34 @@ def create_checkout_order(
             "integration_adapter": adapter_name,
         },
     }
-    order = Order.objects.create(**order_kwargs)
+    from wg_runtime.runtime.inventory import OutOfStockError, reserve_order_stock
 
-    for line in lines:
-        OrderLine.objects.create(
-            order=order,
-            variant=line["variant"],
-            title=line["title"],
-            sku=line["sku"],
-            quantity=line["quantity"],
-            price=line["price"],
-            currency=line["currency"],
-        )
-
-    payment_attempt = PaymentAttempt.objects.create(
-        order=order,
-        provider=provider_name,
-        amount=order.total_amount,
-        currency=order.currency,
-        status=PaymentAttempt.STATUS_PENDING,
-        metadata={"source": "checkout_session"},
-    )
+    # The order, its lines and the stock reservation commit together: when
+    # any SKU has too little stock nothing is written.
+    try:
+        with transaction.atomic():
+            order = Order.objects.create(**order_kwargs)
+            for line in lines:
+                OrderLine.objects.create(
+                    order=order,
+                    variant=line["variant"],
+                    title=line["title"],
+                    sku=line["sku"],
+                    quantity=line["quantity"],
+                    price=line["price"],
+                    currency=line["currency"],
+                )
+            reserve_order_stock(order)
+            payment_attempt = PaymentAttempt.objects.create(
+                order=order,
+                provider=provider_name,
+                amount=order.total_amount,
+                currency=order.currency,
+                status=PaymentAttempt.STATUS_PENDING,
+                metadata={"source": "checkout_session"},
+            )
+    except OutOfStockError as exc:
+        raise OutOfStockCheckoutError(exc.shortages) from exc
 
     callback_url = f"{request_base_url.rstrip('/')}{reverse('payment-callback')}"
     gateway_url = callback_url

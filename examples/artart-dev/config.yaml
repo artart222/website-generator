@@ -1,0 +1,56 @@
+version: 2
+
+site:
+  name: artart222 Portfolio/Blog
+  description: Portfolio and blog.
+  language: en
+  base_url: https://artart.dev
+  author: Artin Mobasher
+  navigation:
+    - title: Home
+      type: index
+    - title: Blog
+      collection_index: blog
+
+content:
+  source_directory: ./source
+  data_dir: ./source/data
+  collections:
+    blog:
+      path: ./source/blogs
+      type: blog
+      model: post
+      route:
+        prefix: blog
+      layout: document
+      index:
+        enabled: true
+        layout: collection
+        title: Blog
+    pages:
+      path: ./source
+      type: page
+      model: page
+      route:
+        prefix: ""
+      layout: document
+
+theme:
+  name: minimal-blog
+  settings: ./theme.settings.yaml
+  site_theme_dir: ./site-theme
+
+build:
+  output_directory: ./output
+  asset_dirs:
+    - ./source/assets
+  template_engine: django
+
+extensions:
+  enabled:
+    - wg-seo
+    - CollectionIndexerPlugin
+    - SpecialPagesPlugin
+    - PageKeyWordExtractor
+    - SitemapPlugin
+    - FeedPlugin

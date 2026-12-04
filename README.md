@@ -177,6 +177,11 @@ See [docs/en/commerce.md](docs/en/commerce.md#commerce-is-optional).
   (`select_for_update`); cancelling releases it, sending uses it, and
   unpaid orders are never cancelled automatically. See
   [Cart and stock](docs/en/commerce.md#cart-and-stock).
+- Money and dates: rial by default with Persian digits and Jalali dates on
+  Persian sites, in the static pages, the cart and order status islands,
+  the studio and the order e-mails; Toman only with
+  `site.currency_display: toman`. See
+  [Prices and dates](docs/en/commerce.md#prices-and-dates).
 - Payments: the store starters use card-to-card. The order status page
   shows the amount and your card details, the shopper enters nothing, and
   only the seller marks the order paid (studio or admin). The bundled

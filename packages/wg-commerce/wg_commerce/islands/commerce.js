@@ -6,6 +6,7 @@
 var t = wg.t;
 var formatNumber = wg.formatNumber;
 var formatMoney = wg.formatMoney;
+var formatDate = wg.formatDate;
 var resolveUrl = wg.resolveUrl;
 var getRuntimeConfig = wg.getRuntimeConfig;
 var findRuntimeTarget = wg.findRuntimeTarget;
@@ -389,6 +390,9 @@ function renderOrderStatus(element, payload) {
   }
   appendText(result, 'p', 'wg-commerce-order__summary',
     t('order_number', 'Order number') + ': ' + payload.order_id + ' - ' + t('status_' + payload.status, payload.status));
+  if (payload.created_at) {
+    appendText(result, 'p', 'wg-commerce-order__date', t('order_date', 'Ordered on') + ': ' + formatDate(payload.created_at, true));
+  }
   var lines = Array.isArray(payload.lines) ? payload.lines : [];
   if (lines.length) {
     var list = document.createElement('ul');

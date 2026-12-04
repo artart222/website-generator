@@ -278,8 +278,10 @@ def test_layout_resolution_uses_conventional_paths():
     assert manager.resolve_layout("layouts/custom.html") == "layouts/custom.html"
 
 
-def _islands_js(tmp_path, monkeypatch, enabled: list[str]) -> str:
+def _islands_js(tmp_path, monkeypatch, enabled: list[str], site: dict | None = None) -> str:
     config = _shop_config(enabled)
+    if site:
+        config["site"] = site
     config["frontend"] = {"targets": [{"name": "ui", "type": "static_islands_bundle"}], "islands": []}
     root = make_site(tmp_path / "site", config, _product_files())
     monkeypatch.chdir(root)
@@ -516,16 +518,17 @@ setTimeout(function () { console.log(box.q['[data-order-status-result]'].textCon
 """
 
 
-def _order_status_text(tmp_path, monkeypatch, order: dict) -> str:
+def _order_status_text(tmp_path, monkeypatch, order: dict, site: dict | None = None) -> str:
     import shutil
     import subprocess
 
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")
-    script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"])
+    script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"], site)
     harness = STATUS_HARNESS.replace("__SCRIPT__", script).replace("__ORDER__", json.dumps(order))
-    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=False)
+    env = {**os.environ, "TZ": "Asia/Tehran"}
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, check=False, env=env)
     assert result.returncode == 0, result.stderr
     return result.stdout
 
@@ -557,3 +560,50 @@ def test_store_starters_default_to_card_to_card_and_mark_the_mock_dev_only():
         assert payments["default"] == "card_to_card"
         assert payments["providers"]["card_to_card"]["adapter"] == "commerce.payment.manual"
         assert "Development only" in text
+
+
+
+# -- 4.9: rial by default, Persian digits and Jalali dates in the shop islands
+
+PERSIAN_ORDER = {
+    "order_id": "ORD-7", "status": "paid", "total_amount": "7172200.00", "currency": "IRR",
+    "created_at": "2026-03-21T08:30:00Z",
+    "lines": [{"title": "سینی", "sku": "T", "quantity": 2, "price": "3290000.00", "currency": "IRR"}],
+    "metadata": {}, "awaiting_seller_confirmation": False,
+}
+
+
+def test_persian_order_status_shows_rial_persian_digits_and_a_jalali_date(tmp_path, monkeypatch):
+    text = _order_status_text(tmp_path, monkeypatch, PERSIAN_ORDER, {"language": "fa"})
+    assert "۷٬۱۷۲٬۲۰۰ ریال" in text  # rial by default
+    assert "سینی ×۲ - ۶٬۵۸۰٬۰۰۰ ریال" in text
+    assert "تاریخ سفارش: ۱ فروردین ۱۴۰۵، ۱۲:۰۰" in text  # 08:30 UTC = 12:00 Tehran
+    assert "پرداخت‌شده" in text and "تومان" not in text
+
+
+def test_toman_is_only_shown_when_the_site_opts_in(tmp_path, monkeypatch):
+    text = _order_status_text(tmp_path, monkeypatch, PERSIAN_ORDER, {"language": "fa", "currency_display": "toman"})
+    assert "۷۱۷٬۲۲۰ تومان" in text and "ریال" not in text
+
+
+def test_english_site_keeps_gregorian_dates_and_latin_digits(tmp_path, monkeypatch):
+    text = _order_status_text(tmp_path, monkeypatch, PERSIAN_ORDER)
+    assert "Ordered on: 21 March 2026, 12:00" in text and "IRR 7,172,200" in text
+
+
+def test_persian_store_starter_pages_have_persian_shop_labels_and_rial(tmp_path, monkeypatch):
+    from core.starters import scaffold_starter
+    from utils.fs_manager import FileSystemManager
+
+    root = tmp_path / "shop"
+    scaffold_starter(root, "store", FileSystemManager(), language="fa")
+    monkeypatch.chdir(root)
+    build_site(root)
+    cart = read(root, "output/cart/index.html")
+    assert "سبد خرید شما" in cart and "ثبت سفارش" in cart
+    product = read(root, "output/shop/sample-product/index.html")
+    assert "افزودن به سبد" in product and "خرید" in product
+    status = read(root, "output/order-status/index.html")
+    assert "بررسی وضعیت" in status and "شمارهٔ سفارش" in status
+    listing = read(root, "output/shop/index.html")
+    assert "۴۹۰٬۰۰۰ ریال" in listing and "تومان" not in listing

@@ -124,7 +124,8 @@ def _page_url(page: Page, config: Config) -> str:
 def _datetime(page: Page) -> datetime:
     parsed = parse_datetime(page.date)
     assert parsed is not None  # feed_pages keeps dated pages only
-    return to_utc(parsed).replace(microsecond=0)
+    utc: datetime = to_utc(parsed)
+    return utc.replace(microsecond=0)
 
 
 def _home(config: Config) -> str:

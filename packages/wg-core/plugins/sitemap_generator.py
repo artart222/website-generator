@@ -49,10 +49,10 @@ def include_in_sitemap(page: Page) -> bool:
 def lastmod_for(page: Page) -> str:
     page_date = getattr(page, "date", None)
     if page_date:
-        return sitemap_lastmod(page_date)
+        return str(sitemap_lastmod(page_date))
     last_modified = getattr(page, "last_modified", None)
     if last_modified:
-        return sitemap_lastmod(last_modified)
+        return str(sitemap_lastmod(last_modified))
     return ""
 
 

@@ -236,3 +236,20 @@ def test_init_language_sets_site_language(tmp_path):
     scaffold_starter(tmp_path, "blog", FileSystemManager(), language="fa")
     config = (tmp_path / "config.yaml").read_text(encoding="utf-8")
     assert "site:\n  language: fa\n" in config
+
+
+
+def test_digits_money_and_dates_are_shared_with_the_runtime_and_studio():
+    """core.l10n re-exports wg_contracts.l10n, which the runtime (no wg-core) can use."""
+    import core.l10n
+    import wg_contracts.l10n
+
+    for name in ("LocaleSettings", "format_money", "format_date", "format_number", "gregorian_to_jalali"):
+        assert getattr(core.l10n, name) is getattr(wg_contracts.l10n, name)
+    fa = wg_contracts.l10n.LocaleSettings(
+        language="fa", direction="rtl", locale="fa-IR", digits="persian", calendar="jalali", currency_display="rial"
+    )
+    assert wg_contracts.l10n.format_money("3290000", "IRR", fa) == "۳٬۲۹۰٬۰۰۰ ریال"
+    assert wg_contracts.l10n.format_date("2026-03-21", fa) == "۱ فروردین ۱۴۰۵"
+    source = (REPO_ROOT / "packages/wg-contracts/wg_contracts/l10n.py").read_text(encoding="utf-8")
+    assert "import slugify" not in source and "from core" not in source

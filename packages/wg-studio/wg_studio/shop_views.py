@@ -18,6 +18,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+from wg_contracts.l10n import format_number
 from wg_runtime.runtime import catalog_removal
 from wg_runtime.runtime.audit import get_actor_label, log_model_audit_event
 from wg_runtime.runtime.inventory import (
@@ -30,7 +31,7 @@ from wg_runtime.runtime.inventory import (
 from wg_runtime.runtime.models import InventoryItem, Product, ProductVariant
 
 from .auth import owner_required
-from .money import default_currency, money
+from .money import default_currency, money, panel_locale
 from .shop_forms import (
     ManualPaymentForm,
     NewVariantForm,
@@ -168,7 +169,7 @@ def variant_edit(request: HttpRequest, pk: int) -> HttpResponse:
                     stock.add_error(
                         "reserved",
                         _("Open orders need %(needed)s. Tick the box below to save a lower number anyway.")
-                        % {"needed": exc.needed},
+                        % {"needed": format_number(exc.needed, panel_locale(site))},
                     )
                 else:
                     messages.success(request, _("Stock saved."))

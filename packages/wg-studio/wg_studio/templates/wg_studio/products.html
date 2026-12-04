@@ -1,5 +1,5 @@
 {% extends "wg_studio/base.html" %}
-{% load i18n %}
+{% load i18n wg_studio_l10n %}
 {% block title %}{% translate "Products" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Products" %}</h1>
@@ -8,7 +8,7 @@
 {% if show_archived %}
 <p><a href="{% url "wg_studio:products" %}">{% translate "Back to the products" %}</a></p>
 {% elif archived_count %}
-<p><a href="{% url "wg_studio:products" %}?archived=1">{% blocktranslate with count=archived_count %}Archived products ({{ count }}){% endblocktranslate %}</a></p>
+<p><a href="{% url "wg_studio:products" %}?archived=1">{% blocktranslate with count=archived_count|num %}Archived products ({{ count }}){% endblocktranslate %}</a></p>
 {% endif %}
 {% if rows %}
 <table>
@@ -19,7 +19,7 @@
       <td><a href="{% url "wg_studio:product_edit" row.product.pk %}">{{ row.product.name }}</a></td>
       <td>{{ row.price }}</td>
       <td>{{ row.variants }}</td>
-      <td>{{ row.stock }}</td>
+      <td>{{ row.stock|num }}</td>
       <td>{% if row.archived %}<span class="badge">{% translate "Archived" %}</span>{% elif row.product.is_published %}<span class="badge ok">{% translate "Published" %}</span>{% else %}<span class="badge">{% translate "Hidden" %}</span>{% endif %}</td>
     </tr>
   {% endfor %}

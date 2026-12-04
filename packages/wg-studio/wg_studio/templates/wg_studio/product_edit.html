@@ -1,5 +1,5 @@
 {% extends "wg_studio/base.html" %}
-{% load i18n %}
+{% load i18n wg_studio_l10n %}
 {% block title %}{% if product %}{{ product.name }}{% else %}{% translate "New product" %}{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url "wg_studio:products" %}">{% translate "Products" %}</a></p>
@@ -29,8 +29,8 @@
         <td><a href="{% url "wg_studio:variant_edit" row.variant.pk %}">{{ row.variant.label }}</a>{% if row.archived %} <span class="badge">{% translate "Archived" %}</span>{% elif not row.variant.is_published %} <span class="badge">{% translate "Hidden" %}</span>{% endif %}</td>
         <td dir="ltr"><code>{{ row.variant.sku }}</code></td>
         <td>{{ row.price }}</td>
-        <td>{{ row.inventory.available_quantity|default:0 }}</td>
-        <td>{{ row.inventory.reserved_quantity|default:0 }}</td>
+        <td>{{ row.inventory.available_quantity|default:0|num }}</td>
+        <td>{{ row.inventory.reserved_quantity|default:0|num }}</td>
       </tr>
     {% endfor %}
     </tbody>

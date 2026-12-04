@@ -58,6 +58,7 @@
   "islands.pay_bank": "Bank",
   "islands.pay_reference": "Write this order number in the transfer description:",
   "islands.pay_seller_confirms": "You do not need to enter anything here. The seller checks the transfer and confirms it; this page then shows the order as paid.",
+  "islands.order_date": "Ordered on",
   "pagination.label": "Pagination",
   "pagination.newer": "Newer posts",
   "pagination.older": "Older posts",

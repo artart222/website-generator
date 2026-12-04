@@ -33,7 +33,7 @@ def panel_locale(site: SiteInfo | None = None) -> LocaleSettings:
 
 
 def money(amount: Any, currency: Any, site: SiteInfo | None = None) -> str:
-    return format_money(amount, currency, panel_locale(site))
+    return str(format_money(amount, currency, panel_locale(site)))
 
 
 def default_currency(site: SiteInfo) -> str:

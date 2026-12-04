@@ -24,6 +24,20 @@ availability: in_stock
 
 Prices are in rial and shown with Persian digits on Persian sites.
 
+## Prices and dates
+
+Amounts are stored in the currency's unit (`IRR` = rial). On a Persian site
+every shop screen shows them in **rial** with Persian digits
+(`۳٬۲۹۰٬۰۰۰ ریال`) and dates in the **Jalali** calendar
+(`۱ فروردین ۱۴۰۵، ۱۲:۰۰`): product pages and listings, the cart, the order
+status page (in the visitor's time zone), the studio and the order
+e-mails. **Toman is opt-in only**: set `site.currency_display: toman` to
+show `IRR` amounts divided by 10 with the label `تومان`. `site.digits`,
+`site.calendar` and `site.locale` override the rest (all `auto` by
+default). The formatting code is shared (`wg_contracts.l10n`, re-exported
+by `core.l10n`), so the static pages, the islands script, the studio and the
+runtime show the same text.
+
 ## Cart and stock
 
 **Add to cart** on a product page puts the product (and the chosen variant)

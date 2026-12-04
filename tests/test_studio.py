@@ -1222,7 +1222,7 @@ def test_reserved_below_open_orders_needs_explicit_confirmation(site_dir, owner_
     assert InventoryAdjustment.objects.get().metadata["source"] == "order"
     response = _stock_post(owner_client, variant, available=3, expected=3, reserved=1, expected_reserved=2)
     assert response.status_code == 200
-    assert "سفارش‌های باز به 2 عدد نیاز دارند" in response.content.decode()
+    assert "سفارش‌های باز به ۲ عدد نیاز دارند" in response.content.decode()
     item.refresh_from_db()
     assert item.reserved_quantity == 2 and InventoryAdjustment.objects.count() == 1
     response = _stock_post(

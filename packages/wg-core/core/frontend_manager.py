@@ -12,7 +12,14 @@ from typing import Any
 from utils.fs_manager import FileSystemManager
 
 from .i18n import translator_from_config
-from .l10n import CURRENCY_LABELS, locale_settings_from_config
+from .l10n import (
+    CURRENCY_LABELS,
+    GREGORIAN_MONTHS_EN,
+    GREGORIAN_MONTHS_FA,
+    JALALI_MONTHS_EN,
+    JALALI_MONTHS_FA,
+    locale_settings_from_config,
+)
 from .output_guard import check_subdirectory
 from .urls import base_path_from_config
 
@@ -29,6 +36,15 @@ def islands_settings(config) -> dict[str, Any]:
         "language": settings.language,
         "direction": settings.direction,
         "numberLocale": f"{settings.locale}-u-nu-{nu}",
+        # Dates as core.l10n.format_date writes them: "day month year" in the
+        # site's calendar (Jalali on Persian sites) and digits.
+        "calendar": settings.calendar,
+        "digits": settings.digits,
+        "monthNames": (
+            (JALALI_MONTHS_FA if language == "fa" else JALALI_MONTHS_EN)
+            if settings.calendar == "jalali"
+            else (GREGORIAN_MONTHS_FA if language == "fa" else GREGORIAN_MONTHS_EN)
+        ),
         "currencyDisplay": settings.currency_display,
         "currencyLabels": {key: labels[language] for key, labels in CURRENCY_LABELS.items()},
         "messages": translator_from_config(config).messages("islands."),
@@ -121,6 +137,55 @@ def build_static_islands_bundle(
     }
   }
 
+  function localizeDigits(text) {
+    if (WG_SETTINGS.digits !== 'persian') {
+      return String(text);
+    }
+    return String(text).replace(/[0-9]/g, function (digit) {
+      return '۰۱۲۳۴۵۶۷۸۹'.charAt(Number(digit));
+    });
+  }
+
+  // Mirrors core.l10n.gregorian_to_jalali.
+  function gregorianToJalali(gy, gm, gd) {
+    var monthDays = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+    var gy2 = gm > 2 ? gy + 1 : gy;
+    var days = 355666 + 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) +
+      Math.floor((gy2 + 399) / 400) + gd + monthDays[gm - 1];
+    var jy = -1595 + 33 * Math.floor(days / 12053);
+    days %= 12053;
+    jy += 4 * Math.floor(days / 1461);
+    days %= 1461;
+    if (days > 365) {
+      jy += Math.floor((days - 1) / 365);
+      days = (days - 1) % 365;
+    }
+    if (days < 186) {
+      return [jy, 1 + Math.floor(days / 31), 1 + (days % 31)];
+    }
+    return [jy, 7 + Math.floor((days - 186) / 30), 1 + ((days - 186) % 30)];
+  }
+
+  // "day month year" (Jalali with Persian digits on Persian sites), in the
+  // visitor's time zone; withTime adds HH:MM. Mirrors core.l10n.format_date.
+  function formatDate(value, withTime) {
+    var date = value instanceof Date ? value : new Date(value);
+    if (!value || isNaN(date.getTime())) {
+      return String(value || '');
+    }
+    var parts = [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+    if (WG_SETTINGS.calendar === 'jalali') {
+      parts = gregorianToJalali(parts[0], parts[1], parts[2]);
+    }
+    var months = WG_SETTINGS.monthNames || [];
+    var text = parts[2] + ' ' + (months[parts[1] - 1] || parts[1]) + ' ' + parts[0];
+    if (withTime) {
+      var clock = ('0' + date.getHours()).slice(-2) + ':' + ('0' + date.getMinutes()).slice(-2);
+      text += (WG_SETTINGS.language.split('-')[0] === 'fa' ? '، ' : ', ') + clock;
+    }
+    return localizeDigits(text);
+  }
+
   // Mirrors core.l10n.format_money: IRR amounts are shown in rial on
   // Persian sites (default currency_display: rial). Toman is opt-in.
   function formatMoney(value, currency) {
@@ -185,6 +250,8 @@ def build_static_islands_bundle(
     resolveUrl: resolveUrl,
     formatNumber: formatNumber,
     formatMoney: formatMoney,
+    formatDate: formatDate,
+    localizeDigits: localizeDigits,
     getRuntimeConfig: getRuntimeConfig,
     findRuntimeTarget: findRuntimeTarget,
     register: function (name, mount) {

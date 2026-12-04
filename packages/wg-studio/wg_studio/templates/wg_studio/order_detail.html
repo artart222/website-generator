@@ -1,5 +1,5 @@
 {% extends "wg_studio/base.html" %}
-{% load i18n %}
+{% load i18n wg_studio_l10n %}
 {% block title %}{% translate "Order" %}{% endblock %}
 {% block content %}
 <p><a href="{% url "wg_studio:orders" %}">{% translate "Orders" %}</a></p>
@@ -39,7 +39,7 @@
     <thead><tr><th scope="col">{% translate "Item" %}</th><th scope="col">SKU</th><th scope="col">{% translate "Quantity" %}</th><th scope="col">{% translate "Price" %}</th><th scope="col">{% translate "Total" %}</th></tr></thead>
     <tbody>
     {% for row in lines %}
-      <tr><td>{{ row.line.title }}</td><td dir="ltr"><code>{{ row.line.sku }}</code></td><td>{{ row.line.quantity }}</td><td>{{ row.price }}</td><td>{{ row.total }}</td></tr>
+      <tr><td>{{ row.line.title }}</td><td dir="ltr"><code>{{ row.line.sku }}</code></td><td>{{ row.line.quantity|num }}</td><td>{{ row.price }}</td><td>{{ row.total }}</td></tr>
     {% endfor %}
     </tbody>
   </table>

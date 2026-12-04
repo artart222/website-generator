@@ -1,5 +1,5 @@
 {% extends "wg_studio/base.html" %}
-{% load i18n %}
+{% load i18n wg_studio_l10n %}
 {% block title %}{% if variant %}{{ variant.label }}{% else %}{% translate "Add a variant" %}{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url "wg_studio:products" %}">{% translate "Products" %}</a> / <a href="{% url "wg_studio:product_edit" product.pk %}">{{ product.name }}</a></p>
@@ -20,7 +20,7 @@
 {% if variant %}
 <section class="card">
   <h2>{% translate "Stock" %}</h2>
-  <p>{% blocktranslate with reserved=item.reserved_quantity %}Reserved for open orders: {{ reserved }}.{% endblocktranslate %} {% blocktranslate with needed=needed %}Open orders (waiting for payment, or paid and not sent) need {{ needed }}.{% endblocktranslate %}</p>
+  <p>{% blocktranslate with reserved=item.reserved_quantity|num %}Reserved for open orders: {{ reserved }}.{% endblocktranslate %} {% blocktranslate with needed=needed|num %}Open orders (waiting for payment, payment failed, or paid and not sent) need {{ needed }}.{% endblocktranslate %}</p>
   <form method="post" novalidate>
     {% csrf_token %}
     {% include "wg_studio/_form_fields.html" with form=stock %}
@@ -32,7 +32,7 @@
     <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Change" %}</th><th scope="col">{% translate "Available to sell" %}</th><th scope="col">{% translate "Reserved" %}</th><th scope="col">{% translate "By" %}</th><th scope="col">{% translate "Reason" %}</th></tr></thead>
     <tbody>
     {% for row in history %}
-      <tr><td>{{ row.created_at|date:"Y-m-d H:i" }}</td><td dir="ltr">{{ row.delta_available_quantity|stringformat:"+d" }}</td><td>{{ row.new_available_quantity }}</td><td>{{ row.new_reserved_quantity }}{% if row.delta_reserved_quantity %} <span dir="ltr">({{ row.delta_reserved_quantity|stringformat:"+d" }})</span>{% endif %}{% if row.metadata.below_open_orders %} <span class="badge run">{% translate "below open orders" %}</span>{% endif %}</td><td>{{ row.actor }}</td><td>{{ row.reason }}</td></tr>
+      <tr><td>{{ row.created_at|when }}</td><td dir="ltr">{{ row.delta_available_quantity|stringformat:"+d" }}</td><td>{{ row.new_available_quantity|num }}</td><td>{{ row.new_reserved_quantity|num }}{% if row.delta_reserved_quantity %} <span dir="ltr">({{ row.delta_reserved_quantity|stringformat:"+d" }})</span>{% endif %}{% if row.metadata.below_open_orders %} <span class="badge run">{% translate "below open orders" %}</span>{% endif %}</td><td>{{ row.actor }}</td><td>{{ row.reason }}</td></tr>
     {% endfor %}
     </tbody>
   </table>

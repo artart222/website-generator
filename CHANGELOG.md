@@ -274,6 +274,15 @@ All notable changes to this project are documented here. The format follows
   `PaymentProviderAdapter`) needs no core change; the docs say so and that
   the mock gateway is dev-only.
 
+- Shop money and date display (4.9): the islands script gets `formatDate`
+  (Jalali on Persian sites, Persian digits, a port of
+  `core.l10n.gregorian_to_jalali`) and the order status shows the order
+  date in the visitor's time zone; the cart, checkout, order status blocks
+  and starter pages use translated (fa/en) labels instead of hard-coded
+  English; studio quantities, stock numbers and stock history dates use
+  Persian digits and Jalali dates in the Persian panel. Rial stays the
+  default everywhere; Toman only with `site.currency_display: toman`.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder
@@ -409,6 +418,11 @@ All notable changes to this project are documented here. The format follows
   metadata (`payment_method`, `payment_instructions`) plus `created_at` and
   `awaiting_seller_confirmation`; what the customer entered at checkout is
   no longer exposed to anyone who knows the order id.
+
+- The digits, money and Jalali date helpers moved from `core.l10n` to
+  `wg_contracts.l10n` (no dependencies) so the order runtime and the studio
+  format amounts and dates without wg-core; `core.l10n` re-exports them
+  unchanged and keeps the slug helpers.
 
 ### Fixed
 

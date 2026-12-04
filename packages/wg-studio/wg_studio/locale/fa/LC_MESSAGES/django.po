@@ -346,8 +346,8 @@ msgstr "قدیمی‌تر"
 msgid "Only overrides inside the site folder can be removed here."
 msgstr "فقط فایل‌های جایگزین داخل پوشهٔ سایت را می‌توان از اینجا برداشت."
 
-msgid "Open orders (waiting for payment, or paid and not sent) need %(needed)s."
-msgstr "سفارش‌های باز (منتظر پرداخت، یا پرداخت‌شده و ارسال‌نشده) به %(needed)s عدد نیاز دارند."
+msgid "Open orders (waiting for payment, payment failed, or paid and not sent) need %(needed)s."
+msgstr "سفارش‌های باز (منتظر پرداخت، با پرداخت ناموفق، یا پرداخت‌شده و ارسال‌نشده) به %(needed)s عدد نیاز دارند."
 
 msgid "Open orders need %(needed)s. Tick the box below to save a lower number anyway."
 msgstr "سفارش‌های باز به %(needed)s عدد نیاز دارند. برای ذخیرهٔ عدد کمتر، گزینهٔ پایین را علامت بزنید."

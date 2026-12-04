@@ -58,6 +58,7 @@
   "islands.pay_bank": "بانک",
   "islands.pay_reference": "این شمارهٔ سفارش را در توضیحات انتقال بنویسید:",
   "islands.pay_seller_confirms": "لازم نیست اینجا چیزی وارد کنید. فروشنده واریز را بررسی و تأیید می‌کند و پس از آن این صفحه سفارش را پرداخت‌شده نشان می‌دهد.",
+  "islands.order_date": "تاریخ سفارش",
   "pagination.label": "صفحه‌بندی",
   "pagination.newer": "نوشته‌های جدیدتر",
   "pagination.older": "نوشته‌های قدیمی‌تر",

@@ -52,16 +52,38 @@ top-level `plugins:` key still works but prints a deprecation warning.
 
 ## Template engines
 
-`build.template_engine` is `django` (the default) or `jinja`; both are part
-of `wg-core`. A theme declares the engine it was written for in its
-`theme.yaml` (`engine: django` when it says nothing). The Jinja engine also
-reads themes written for Django: as it loads a template it rewrites the
-Django tags wg themes use (`{% t %}`, `{% relative_url %}`, `forloop`,
-`|default:`, `{% cycle %}` ...) into Jinja, so every bundled theme and the
-shop templates give the same HTML with either engine, and your own
-overrides and blocks can be written in Jinja. A theme written for Jinja
-(`engine: jinja`) needs `build.template_engine: jinja`; the Django engine
-stops with a clear error.
+**Django templates are the default engine**, and nothing changes for a site
+that does not choose another one: every bundled theme, the shop templates
+and your own Django themes, overrides and blocks are rendered by Django
+exactly as before, including Django features such as `{% with %}`,
+`{% spaceless %}` or `{% if items|length > 2 %}`. A default build never
+loads the Jinja engine.
+
+Jinja2 is an **opt-in** alternative:
+
+```yaml
+build:
+  template_engine: jinja   # default: django
+```
+
+Jinja2 is installed with `wg-core`, so this setting is all it takes. A theme
+declares the engine it was written for in its `theme.yaml` (`engine: django`
+when it says nothing):
+
+- a theme written for Jinja (`engine: jinja`) needs
+  `build.template_engine: jinja`; the Django engine stops with a clear
+  error;
+- with `jinja`, templates written for Django still work as long as they use
+  the tags wg themes use: as the Jinja engine loads a template it rewrites
+  `{% t %}`, `{% relative_url %}` and the other wg tags, `{% load %}`,
+  `forloop`, `|default:` and other filters with arguments, `{% cycle %}`,
+  `{% empty %}` and `block.super` into Jinja. Every bundled theme gives
+  byte-identical HTML with both engines (tested), and your own overrides
+  and blocks can be written in Jinja;
+- a Django template that uses anything else stops a Jinja build with an
+  error that names the file and line. Either build with the default engine
+  (remove `build.template_engine` or set it to `django`) or rewrite that
+  template in Jinja.
 
 ## External content (CMS)
 

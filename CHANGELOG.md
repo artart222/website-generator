@@ -9,8 +9,8 @@ All notable changes to this project are documented here. The format follows
 ## [0.10.0] - 2026-12-04
 
 Phase 5: parallel page rendering, client-side search, external content
-sources, and Jinja2 as a first-class template engine with one extension
-registration API.
+sources, Jinja2 as an opt-in template engine (Django stays the default),
+one extension registration API, and coupons.
 
 ### Added
 
@@ -20,7 +20,7 @@ registration API.
 
 - External content sources: a collection with `source:` instead of `path:` is filled through a content source (`wg_contracts.ports.ContentSourcePort`). Core ships `json`, which reads a file or an HTTP(S) URL, finds the list (`items`), maps fields to front matter (`fields`, dotted paths, `extra_fields`), converts Markdown or inserts trusted HTML (`format`), sends tokens only from environment variables (`headers_env`) and fails the build with a clear message (or skips the collection with `on_error: warn`). The documents become ordinary pages (hooks, models, routes, search). Extensions add source types with `register_content_sources(registry)`.
 
-- Jinja2 is part of core (a `wg-core` dependency; the `jinja` extra is now empty) and reads every Django-engine template: as the Jinja engine loads a template it rewrites the Django subset wg templates use (`{% t %}` and the other wg tags, `{% load %}`, `forloop`, `|default:` and other filters with arguments, `{% cycle %}`, `{% empty %}`, `block.super`, mapping keys before attributes, calling `d.items` in loops). Every bundled theme, in English and Persian, with the blog and store starters, gives byte-identical HTML with `build.template_engine: jinja` and `django` (tested). Only Jinja themes (`engine: jinja`) still require the Jinja engine.
+- Jinja2 as an opt-in engine: Django templates stay the default and a default build never loads Jinja, so bundled and existing Django themes, overrides and blocks render exactly as before (tested, including Django-only tags such as `{% spaceless %}` and `{% with %}`). `build.template_engine: jinja` switches to Jinja2, which is now installed with `wg-core` (the `jinja` extra is empty). Under Jinja, Django-engine templates are rewritten as they load for the subset wg templates use (`{% t %}` and the other wg tags, `{% load %}`, `forloop`, `|default:` and other filters with arguments, `{% cycle %}`, `{% empty %}`, `block.super`, mapping keys before attributes, calling `d.items` in loops), so every bundled theme, in English and Persian, with the blog and store starters, gives byte-identical HTML with both engines (tested); a template outside that subset stops a Jinja build with an error naming the file and the way back to the default. Jinja themes (`engine: jinja`) still require the Jinja engine.
 
 - One extension API: `wg_contracts.Extension` (`BaseExtension` is the same class; `BasePlugin` subclasses it). Methods named after lifecycle events run as hooks on any extension, also when it is enabled as `"module:Class"`; methods also registered with `register_build_hooks` run once. The extension guide, plugin tutorial and architecture notes (fa/en) describe the one class.
 

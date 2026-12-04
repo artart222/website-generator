@@ -31,9 +31,10 @@ def test_package_data_and_entry_point_are_declared():
     )
     assert data["project"]["entry-points"]["wg.themes"] == {"bundled": "wg_themes:themes_root"}
     assert "themes/**/*" in data["tool"]["setuptools"]["package-data"]["wg_themes"]
+    version = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     for pyproject in ("pyproject.toml", "packages/wg-core/pyproject.toml"):
         deps = tomllib.loads((REPO_ROOT / pyproject).read_text(encoding="utf-8"))["project"]["dependencies"]
-        assert "wg-themes==0.3.0" in deps, pyproject
+        assert f"wg-themes=={version}" in deps, pyproject
 
 
 def test_installed_roots_include_the_bundled_themes():

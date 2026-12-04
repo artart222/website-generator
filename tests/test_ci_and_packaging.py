@@ -13,6 +13,7 @@ import yaml
 from tests.site_factory import REPO_ROOT
 
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
+VERSION = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 HEAVY_MODULES = (
     "django",
     "celery",
@@ -63,12 +64,12 @@ def test_tests_workflow_measures_coverage_and_installs_built_wheels():
 def test_core_job_installs_without_commerce_and_proves_it():
     jobs = _workflow("tests.yml")["jobs"]
     core = " ".join(str(step.get("run", "")) for step in jobs["package-core"]["steps"])
-    assert '"website-generator==0.3.0"' in core
+    assert f'"website-generator=={VERSION}"' in core
     assert "[commerce" not in core
     assert 'python" -c "import wg_commerce"' in core
     assert "--profile core" in core
     shop = " ".join(str(step.get("run", "")) for step in jobs["package-shop"]["steps"])
-    assert "website-generator[all]==0.3.0" in shop
+    assert f"website-generator[all]=={VERSION}" in shop
     assert "--profile shop" in shop
 
 
@@ -77,12 +78,12 @@ def test_default_install_is_core_only_with_optional_extras():
     deps = pyproject["project"]["dependencies"]
     assert not any(dep.startswith(("wg-commerce", "wg-runtime")) for dep in deps)
     extras = pyproject["project"]["optional-dependencies"]
-    assert extras["commerce"] == ["wg-commerce==0.3.0"]
-    assert "wg-runtime==0.3.0" in extras["runtime"] and "wg-commerce==0.3.0" in extras["runtime"]
+    assert extras["commerce"] == [f"wg-commerce=={VERSION}"]
+    assert f"wg-runtime=={VERSION}" in extras["runtime"] and f"wg-commerce=={VERSION}" in extras["runtime"]
     runtime = tomllib.loads(
         (REPO_ROOT / "packages" / "wg-runtime" / "pyproject.toml").read_text(encoding="utf-8")
     )
-    assert "wg-commerce==0.3.0" in runtime["project"]["dependencies"]
+    assert f"wg-commerce=={VERSION}" in runtime["project"]["dependencies"]
 
 
 def test_testpypi_trial_is_manual_and_install_only():
@@ -175,9 +176,9 @@ def test_smoke_install_runs_help_init_and_build(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
     found = smoke.smoke(
-        work, fake_run, versions=lambda name: "0.3.0", profile="core", find_spec=lambda name: None
+        work, fake_run, versions=lambda name: VERSION, profile="core", find_spec=lambda name: None
     )
-    assert set(found.values()) == {"0.3.0"}
+    assert set(found.values()) == {VERSION}
     assert "wg-themes" in found and "wg-commerce" not in found
     assert ["blog"] == [call[call.index("--starter") + 1] for call in calls if "init" in call]
     assert calls[0][-1] == "--help"
@@ -191,7 +192,7 @@ def test_smoke_core_profile_fails_when_commerce_is_importable(tmp_path):
         smoke.smoke(
             tmp_path,
             lambda argv, cwd: None,
-            versions=lambda name: "0.3.0",
+            versions=lambda name: VERSION,
             profile="core",
             find_spec=lambda name: object() if name == "wg_commerce" else None,
         )
@@ -213,7 +214,7 @@ def test_smoke_shop_profile_needs_a_product_page(tmp_path):
             (out / "index.html").write_text("ok", encoding="utf-8")
             (out / "shop" / "tray" / "index.html").write_text("<div id=\"purchase-panel\">", encoding="utf-8")
 
-    found = smoke.smoke(tmp_path, fake_run, versions=lambda name: "0.3.0", profile="shop")
+    found = smoke.smoke(tmp_path, fake_run, versions=lambda name: VERSION, profile="shop")
     assert "wg-commerce" in found and "wg-runtime" in found
     assert ["store"] == [call[call.index("--starter") + 1] for call in calls if "init" in call]
 
@@ -229,7 +230,7 @@ def test_smoke_studio_profile_checks_the_panel_without_commerce(tmp_path):
             (Path(cwd) / "output" / "index.html").write_text("ok", encoding="utf-8")
 
     found = smoke.smoke(
-        tmp_path, fake_run, versions=lambda name: "0.3.0", profile="studio", find_spec=lambda name: None
+        tmp_path, fake_run, versions=lambda name: VERSION, profile="studio", find_spec=lambda name: None
     )
     assert "wg-studio" in found and "wg-commerce" not in found
     assert any(call[-3:] == ["--site", str(tmp_path / "site"), "check"] for call in calls)
@@ -239,7 +240,7 @@ def test_core_job_adds_the_studio_without_commerce():
     jobs = _workflow("tests.yml")["jobs"]
     core = " ".join(str(step.get("run", "")) for step in jobs["package-core"]["steps"])
     assert "./packages/wg-studio" in core
-    assert '"website-generator[studio]==0.3.0"' in core
+    assert f'"website-generator[studio]=={VERSION}"' in core
     assert "--profile studio" in core
 
 
@@ -279,3 +280,45 @@ def test_editable_installs_follow_the_dependency_order():
         assert _workspace_deps(REPO_ROOT / "packages" / name) <= seen, f"pylint.yml installs {name} too early"
         seen.add(name)
     assert seen == installed
+
+
+def test_all_packages_share_one_version():
+    """Every package, every pin between them, the CI pins and wg_studio agree."""
+    spec = importlib.util.spec_from_file_location("bump_version", REPO_ROOT / "scripts" / "bump_version.py")
+    bump = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bump)
+    assert bump.current_version() == VERSION
+    for path in REPO_ROOT.glob("packages/*/pyproject.toml"):
+        project = tomllib.loads(path.read_text(encoding="utf-8"))["project"]
+        assert project["version"] == VERSION, path
+        for dep in project.get("dependencies", []):
+            if dep.startswith("wg-"):
+                assert dep.endswith(f"=={VERSION}"), (path, dep)
+    root = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    for dep in [*root["dependencies"], *(d for extra in root["optional-dependencies"].values() for d in extra)]:
+        if dep.startswith("wg-"):
+            assert dep.endswith(f"=={VERSION}"), dep
+    studio = (REPO_ROOT / "packages/wg-studio/wg_studio/__init__.py").read_text(encoding="utf-8")
+    assert f'__version__ = "{VERSION}"' in studio
+    assert f'default: "{VERSION}"' in (WORKFLOWS / "testpypi-trial.yml").read_text(encoding="utf-8")
+    # Rewriting to the current version changes nothing.
+    for path in bump.files():
+        text = path.read_text(encoding="utf-8")
+        assert bump.rewrite(text, VERSION, VERSION) == text
+
+
+def test_bump_version_rewrites_versions_and_pins_only():
+    spec = importlib.util.spec_from_file_location("bump_version", REPO_ROOT / "scripts" / "bump_version.py")
+    bump = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bump)
+    text = (
+        'version = "1.2.3"\n'
+        'deps = ["wg-core==1.2.3", "Django==1.2.3", "website-generator[all]==1.2.3"]\n'
+        'default: "1.2.3"\n'
+        '__version__ = "1.2.3"\n'
+    )
+    out = bump.rewrite(text, "1.2.3", "1.3.0")
+    assert 'version = "1.3.0"' in out and "wg-core==1.3.0" in out
+    assert "website-generator[all]==1.3.0" in out and 'default: "1.3.0"' in out
+    assert '__version__ = "1.3.0"' in out
+    assert "Django==1.2.3" in out  # third-party pins are left alone

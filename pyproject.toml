@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "website-generator"
-version = "0.3.0"
+version = "0.9.0"
 description = "Developer-first static website generator with theme packages and deep customization."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -27,9 +27,9 @@ classifiers = [
 # The default install is the static site generator and its CLI only: no
 # shop, no Django runtime services. Opt in with the extras below.
 dependencies = [
-  "wg-contracts==0.3.0",
-  "wg-core==0.3.0",
-  "wg-themes==0.3.0",
+  "wg-contracts==0.9.0",
+  "wg-core==0.9.0",
+  "wg-themes==0.9.0",
 ]
 
 [project.urls]
@@ -39,15 +39,15 @@ Issues = "https://github.com/artart222/website-generator/issues"
 
 [project.optional-dependencies]
 # Shop pages: product layout, prices, cart and checkout islands.
-commerce = ["wg-commerce==0.3.0"]
+commerce = ["wg-commerce==0.9.0"]
 # The order/checkout runtime service (brings wg-commerce, whose payment and
 # shipping adapters it runs).
-runtime = ["wg-runtime==0.3.0", "wg-commerce==0.3.0"]
+runtime = ["wg-runtime==0.9.0", "wg-commerce==0.9.0"]
 # The self-hosted web panel (edit, build, publish without a terminal). Its
 # shop pages appear when [runtime] is installed too.
-studio = ["wg-studio==0.3.0"]
+studio = ["wg-studio==0.9.0"]
 # Everything above.
-all = ["wg-commerce==0.3.0", "wg-runtime==0.3.0", "wg-studio==0.3.0"]
+all = ["wg-commerce==0.9.0", "wg-runtime==0.9.0", "wg-studio==0.9.0"]
 dev = [
   "pytest==9.2.0",
   "pytest-mock==3.17.0",

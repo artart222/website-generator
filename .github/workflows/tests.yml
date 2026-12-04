@@ -101,7 +101,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/wg-venv"
           if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wg-venv/Scripts"; else BIN="$RUNNER_TEMP/wg-venv/bin"; fi
-          "$BIN/python" -m pip install --find-links dist "website-generator==0.3.0"
+          "$BIN/python" -m pip install --find-links dist "website-generator==0.9.0"
           echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
       - name: import wg_commerce must fail in the core install
         shell: bash
@@ -119,7 +119,7 @@ jobs:
         shell: bash
         working-directory: ${{ runner.temp }}
         run: |
-          "$WG_VENV_BIN/python" -m pip install --find-links "$GITHUB_WORKSPACE/dist" "website-generator[studio]==0.3.0"
+          "$WG_VENV_BIN/python" -m pip install --find-links "$GITHUB_WORKSPACE/dist" "website-generator[studio]==0.9.0"
           if "$WG_VENV_BIN/python" -c "import wg_commerce"; then
             echo "the studio pulled in wg_commerce" >&2
             exit 1
@@ -149,7 +149,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/wg-venv"
           if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wg-venv/Scripts"; else BIN="$RUNNER_TEMP/wg-venv/bin"; fi
-          "$BIN/python" -m pip install --find-links dist "website-generator[all]==0.3.0"
+          "$BIN/python" -m pip install --find-links dist "website-generator[all]==0.9.0"
           echo "WG_VENV_BIN=$BIN" >> "$GITHUB_ENV"
       - name: Smoke-test the store starter (outside the checkout)
         shell: bash

@@ -4,158 +4,114 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-04
+
+Gap fixes after the Phase 4b audit: a CI build benchmark, an `/admin/`
+sign-in limit, Persian reference documentation, the studio in a plain
+`docker compose up`, an accessibility pass, media uploads in the studio,
+and one version per finished phase.
 
 ### Added
 
-- `site.base_path` (e.g. `/repo`) for sites served under a sub-path such as a
-  GitHub Pages project site. It defaults to the path of `site.base_url`.
-  Page URLs, navigation, theme styles and scripts, images, root-relative
-  links in Markdown, the islands script, the runtime manifest URL and the
-  sitemap all carry the prefix. Themes get the `{% relative_url %}` and
-  `{% absolute_url %}` tags, and `wg serve` serves the site under the prefix.
+- Build benchmark in CI (item 0.5): a 1,000-post site from the `blog` starter, with its default plugins (SEO, indexes, keywords, sitemap, tags/categories, feeds), must build in under 20 seconds on every runner. It takes about 1 second on a laptop; the 400-post keyword-extractor guard stays.
 
-- Persian and right-to-left sites: `site.language: fa` (or
-  `wg init --language fa`) gives `<html lang="fa" dir="rtl">` in every theme,
-  Jalali dates with Persian digits, and IRR prices shown in rial
-  (`۳٬۲۹۰٬۰۰۰ ریال`) in the static pages and in the islands script (which
-  no longer hard-codes `en-US`). `site.currency_display: toman` is an
-  explicit opt-in. New settings `site.direction`, `site.locale`,
-  `site.digits`, `site.calendar`, `site.currency_display` (all `auto`). Themes get the
-  `format_date`, `format_money`, `format_number`, `localize_digits` tags and
-  the `persian_digits`, `latin_digits`, `jalali`, `iso_date` filters
-  (`core/l10n.py`, no new dependency).
-- Readable Unicode slugs: `سلام دنیا` -> `سلام-دنیا` (was `slm-dny`), with
-  ZWNJ removal, Arabic -> Persian ی/ک and Latin digits.
-  `content.slug_style: ascii` restores ASCII-only slugs.
+- Sign-in attempt limit on the runtime's `/admin/` (item 0.7), with the studio's design: failed sign-ins are counted per account and per IP address in the database (`AdminLoginThrottle`, migration `0005`); 5 per account or 20 per address within 15 minutes lock sign-in for 15 minutes (HTTP 429, fa/en message), even with the right password. Settings `WG_ADMIN_LOGIN_MAX_FAILURES`, `_IP_MAX_FAILURES`, `_WINDOW`, `_LOCKOUT` (falling back to the studio's `WG_STUDIO_LOGIN_*`); events go to the audit log; `manage.py admin_unlock --user/--ip/--all` lifts a lockout. The counting engine moved to `wg_contracts.login_limits`, shared by the studio and the admin.
 
-- String translation: theme and generated-page UI strings come from fa/en
-  JSON catalogs (`core/locales/`, `<theme>/locales/`, `<site-theme>/locales/`,
-  `<project>/locales/`, `site.translations`), printed with
-  `{% t "key" %}` in templates. All five themes ship Persian and English
-  catalogs; the islands script gets its messages (cart, checkout, order
-  status) from the same catalogs. The runtime has Django gettext
-  groundwork: `LANGUAGES` fa/en, `LocaleMiddleware`, `RUNTIME_LANGUAGE_CODE`,
-  translated status labels, and `scripts/compile_messages.py` to compile
-  `.po` files without GNU gettext.
+### Changed
 
-- Self-hosted Vazirmatn (v33.003, SIL OFL 1.1, license shipped next to the
-  font) for Persian sites (`site.font: auto|vazirmatn|none`). Built sites
-  make no requests to Google Fonts, unpkg or jsDelivr.
-- `experimental.tailwind.binary` (standalone Tailwind CLI) and
-  `experimental.tailwind.allow_npx`.
+- Leftovers cleaned up (item 1.11): the deprecated `BlogIndexerPlugin` is removed (use `CollectionIndexerPlugin`; nothing in the repository still used it). `FrontendCustomizer` stays as the documented, tested example of the context and CSS/JS injection hooks. The open TODOs in `styles/styles.css` and the keyword extractor are resolved (the tag-priority order is the keyword weighting).
 
-- Pages can leave the sitemap with `sitemap: false` (or `noindex: true`)
-  in their front matter; the demo's order-confirmed and payment-failed
-  pages do.
+- Each finished roadmap phase is now recorded as its own version in this changelog (0.4.0 Phase 1, 0.5.0 Phase 2, 0.6.0 Phase 4a, 0.7.0 Phase 3, 0.8.0 Phase 4b, 0.9.0 this gap-fix round). All seven packages move together to 0.9.0 with matching `==` pins; `scripts/bump_version.py NEW` rewrites every version and pin in one step, and a test checks that they agree. No git tags or releases are made.
 
-- Pagination for collection indexes (`index.per_page`, default 10;
-  `/blog/page/2/`), tag and category pages with overviews
-  (`TaxonomyPlugin`, `taxonomies.*`), and RSS 2.0/Atom feeds with head
-  links (`FeedPlugin`, `feeds.*`). Feed and listing dates come from the
-  pages, so builds are reproducible. New starters and the demo enable both
-  plugins.
+## [0.8.0] - 2026-12-04
 
-- One plugin/extension system. Plugins and extensions are enabled in one
-  list, `extensions.enabled` (built-in plugin class names, `module:Class`
-  references, or extension packages, in load order). Extensions can ship
-  plugins (`register_plugins`) and template engines
-  (`register_template_engines`); `wg-sitemap` now brings the
-  `SitemapPlugin`. Every lifecycle event goes through one dispatcher
-  (`core.hooks.HookBus`): plugins first, then extension build hooks, with the
-  same arguments (each hook gets only the ones it names) and one error policy
-  (strict builds raise `PluginError` for extension hooks too). One event list:
-  `wg_contracts.hooks.LifecycleEvent`.
-- Template engines are separate adapters: theme helpers live once in the
-  engine-neutral `engines.helpers`; `build.template_engine: jinja` selects an
-  optional Jinja2 engine (`pip install "wg-core[jinja]"`) with the same
-  helpers. A theme's `engine:` must match the configured engine.
+Phase 4b of the roadmap: the seller flow of the optional shop. Stock is
+reserved at checkout, card-to-card payment works end to end, money and
+dates are shown in rial and Jalali everywhere, and order e-mails go out.
 
-- Real SEO in the `wg-seo` extension (it was a placeholder): per-page
-  `<title>` (`seo.title_template`), meta description with fallbacks,
-  canonical URL with `site.base_path`, Open Graph and Twitter cards,
-  `og:locale` and hreflang alternates (front matter `translations`, site-wide
-  `seo.alternates`), JSON-LD (`WebSite`, `BlogPosting`, `Product` with an
-  `Offer` when `wg-commerce` is on, `BreadcrumbList`), `noindex`, and a
-  `robots.txt` that points at the sitemap. Configured with `seo:` in
-  `config.yaml` and `seo:` in front matter. All five themes print it with
-  `{{ seo_head|safe }}` (and keep plain title/description/canonical tags
-  without the extension); new starters enable `wg-seo`.
+### Added
 
-- Theme accessibility: every theme has a "Skip to content" link, a
-  `<main id="main-content">` target, `aria-current="page"` on the current
-  navigation link (themes get `item.is_current` / `item.is_section`),
-  visible `:focus-visible` outlines, a `prefers-reduced-motion` rule and
-  decorative numbering hidden from screen readers. The checkout feedback is
-  an `aria-live` status. `wg theme create` scaffolds the same.
+- Stock reservation at checkout and a multi-item cart (4.7). The runtime
+  prices every line itself, merges repeated SKUs and, in the transaction
+  that creates the order, locks the stock rows (`select_for_update`) and
+  moves the ordered quantity from available to reserved, with a stock
+  history entry per line. Too little stock refuses the whole order (HTTP
+  409, `code: out_of_stock`) and writes nothing. Cancelling an order (or a
+  refund before it is sent) releases the reservation, marking it sent uses
+  it, a failed payment keeps it; unpaid orders are still never cancelled
+  automatically. Variants without a stock record are not limited. On the
+  site, **Add to cart** collects products (the same product again raises
+  its quantity), the `commerce/cart` block lists them with quantity,
+  **Remove**, an estimated total and one **Checkout** for all lines, and
+  the store starters get a `/cart/` page. Cart and checkout labels are
+  translated (fa/en).
 
-- Live reload: `wg serve --watch` rebuilds on every save and reloads open
-  browser tabs (a Server-Sent Events stream at `<base_path>/__wg/livereload`;
-  the reload script is added to served HTML only, never to `output/`).
-  Watching uses file-system events through the optional `watchdog` package
-  (`wg-core[watch]`) and falls back to polling (`--poll`, `--interval`).
-  Bursts of saves are debounced into one rebuild, rebuilds are incremental
-  (`--full` for a complete build), editor temp files and the output folder
-  are ignored, the watched paths include locales, asset and template folders,
-  and a failing rebuild no longer ends the session. `wg serve --host` sets
-  the bind address.
+- Card-to-card payment flow, end to end (4.8). The store starters now use
+  card-to-card (`commerce.payment.manual`) by default; the Shaparak-like
+  mock stays as a commented development-only provider. The order status
+  island shows the order lines, the total, the amount to transfer, the card
+  number, account holder, bank and note, and asks for the order number in
+  the transfer description; the shopper enters nothing. The studio has a
+  **Card-to-card** page that saves these details to `config.yaml`
+  (comments kept, backup first, audited, card number normalised from
+  Persian digits) and the order page labels them. Only the seller confirms
+  the payment. The runtime reloads its integrations when `config.yaml`
+  changes, and `WG_RUNTIME_ADAPTER_PROVIDERS` can be set from the
+  environment so a new gateway (a class implementing
+  `PaymentProviderAdapter`) needs no core change; the docs say so and that
+  the mock gateway is dev-only.
 
-- `wg deploy`: build and publish to a target from `deploy.targets` in
-  `config.yaml`, with `--dry-run`, `--list`, `--json` and `--no-build`.
-  Adapters: `same_server` (copy into a web root with a swap, then run
-  `reload_command`), `github_pages` (push the output to `gh-pages` with
-  `.nojekyll` and an optional `CNAME`; checks that `site.base_path` matches
-  the project site) and `cloudflare_pages` (`wrangler pages deploy` with
-  `CLOUDFLARE_API_TOKEN` from the environment, never `npx` downloads, or a
-  git push to a Pages-connected repository). The same Python API,
-  `core.deploy.deploy(config, target)`, returns a `DeployResult` for the
-  upcoming panel; extensions can register adapters. Secrets are only read
-  from environment variables, refused in `config.yaml`, and redacted from
-  commands, logs and results.
+- Shop money and date display (4.9): the islands script gets `formatDate`
+  (Jalali on Persian sites, Persian digits, a port of
+  `core.l10n.gregorian_to_jalali`) and the order status shows the order
+  date in the visitor's time zone; the cart, checkout, order status blocks
+  and starter pages use translated (fa/en) labels instead of hard-coded
+  English; studio quantities, stock numbers and stock history dates use
+  Persian digits and Jalali dates in the Persian panel. Rial stays the
+  default everywhere; Toman only with `site.currency_display: toman`.
 
-- Docker Compose stack: `docker compose up` builds the site into an nginx
-  image (`web`, site on :8000, runtime proxy on :8787) and runs the Django
-  runtime with gunicorn on PostgreSQL. An `init` job generates the Django
-  key, the payment-callback secret and the Postgres and first-admin
-  passwords into a volume (nothing hard-coded); a `worker` profile adds
-  Redis, a Celery worker and beat. Images install only exact-pinned wheels
-  from `docker/requirements.txt` (no npm, CDN or GitHub), from PyPI, a
-  mirror (`PIP_INDEX_URL`) or an offline `docker/wheelhouse/` filled by
-  `scripts/download_wheelhouse.py`; base images can come from a registry
-  mirror. Guide in English and Persian: `docs/en/docker.md`,
-  `docs/fa/docker.md`.
-- Runtime settings read secrets from `*_FILE` variables
-  (`DJANGO_SECRET_KEY_FILE`, `WG_PAYMENT_CALLBACK_SECRET_FILE`,
-  `RUNTIME_DATABASE_PASSWORD_FILE`), accept `RUNTIME_DATABASE_URL`
-  (`postgres://…` or `sqlite:///…`), `RUNTIME_STATIC_ROOT` and
-  `RUNTIME_DATABASE_CONN_MAX_AGE`. `python -m wg_runtime.container` is the
-  image entrypoint (`init-secrets`, `serve`, `worker`, `beat`, `manage`).
-  New `wg-runtime` extras: `postgres` (psycopg 3.3.9) and `server`
-  (gunicorn 27.0.1).
-- `scripts/audit_dependencies.py` also audits `docker/requirements.txt`.
+- Order e-mails (item 4.11): order placed, paid and sent, to the shopper and the seller, in Persian or English (rial, Jalali dates, card-to-card instructions in the first e-mail). Off unless `WG_EMAIL_NOTIFICATIONS=True`; SMTP settings and password only from the environment (`WG_SMTP_*`, `WG_SMTP_PASSWORD_FILE`). Sent once per order and kind through the outbox and Celery, synchronously when the broker is unreachable or `WG_EMAIL_SYNC=True`; SMTP errors are retried and never fail a checkout. The cart has an optional e-mail field (`metadata.customer_email`, validated).
 
-- CI: test coverage (`pytest-cov`, configured in `[tool.coverage.*]`,
-  fails below 80%; the report is uploaded as an artifact), a `package`
-  job that builds the wheels and installs them into a clean virtual
-  environment on Linux and Windows and runs `scripts/smoke_install.py`
-  (`wg --help`, `wg init`, `wg build`), and a manual
-  **TestPyPI trial install** workflow that installs a release from
-  TestPyPI and runs the same smoke test. No workflow publishes or uses
-  secrets.
+- Studio sign-in limit: failed sign-ins are counted per account and per IP address in the database (5 and 20 within 15 minutes by default, then a 15-minute lockout that also refuses the right password, HTTP 429, fa/en message). Configurable with `WG_STUDIO_LOGIN_MAX_FAILURES`, `WG_STUDIO_LOGIN_IP_MAX_FAILURES`, `WG_STUDIO_LOGIN_WINDOW` and `WG_STUDIO_LOGIN_LOCKOUT` (`0` turns a limit off); behind a proxy the client address comes from `X-Forwarded-For` with `WG_NUM_PROXIES`. Failures, lockouts and refused attempts are logged and written to the shop's audit log; `studio_unlock` lifts a lockout.
 
-- Bilingual user guides: `docs/en/` and `docs/fa/` with the same nine
-  chapters (overview, install and CLI, first site, configuration, SEO,
-  shop and runtime, deploy, Docker Compose, running in Iran), a language
-  index at `docs/index.md` and links from the README in both languages.
-  `tests/test_docs_parity.py` keeps the two trees in step (chapters,
-  sections, code examples, cross-links, working relative links).
+### Changed
 
-- `wg-themes` package: the five bundled themes (`minimal-blog`,
-  `editorial-ledger`, `midnight-zine`, `sunlit-notes`, `docs-basic`) ship
-  as package data and register under the new `wg.themes` entry-point
-  group, so a pip-installed `wg build` works without a `themes/` folder.
-  `wg-core` and `website-generator` depend on it. Other packages can ship
-  themes through the same entry-point group.
+- `GET /orders/<id>` returns only the public payment keys of the order
+  metadata (`payment_method`, `payment_instructions`) plus `created_at` and
+  `awaiting_seller_confirmation`; what the customer entered at checkout is
+  no longer exposed to anyone who knows the order id.
+
+- The digits, money and Jalali date helpers moved from `core.l10n` to
+  `wg_contracts.l10n` (no dependencies) so the order runtime and the studio
+  format amounts and dates without wg-core; `core.l10n` re-exports them
+  unchanged and keeps the slug helpers.
+
+- The accounting export no longer goes into the published output (4.10).
+  The default is `runtime-data/accounting/accounting-export.jsonl` next to
+  `config.yaml` (`WG_RUNTIME_DATA_DIR` moves it, Compose sets it to the
+  `runtime-data` volume; `WG_ACCOUNTING_EXPORT_FILE` names the file). An
+  integration `output_file` inside `build.output_directory` is a
+  configuration error, and the runtime refuses to write the export inside
+  the build output or the studio's publish folder. The starters and the
+  demo config drop `output_file: ./output/runtime/accounting-export.jsonl`;
+  `runtime-data/` is git-ignored.
+
+- The demo site now uses card-to-card by default (`config.yaml` and the sample products). The bundled Shaparak-like gateway stays in the config as a development-only provider; the card details are placeholders (`0000-0000-0000-0000`).
+
+### Fixed
+
+- Processing an outbox event now runs in a transaction, so `select_for_update` works on PostgreSQL from Celery tasks.
+
+- Order-status island tests read Node's output as UTF-8, so Persian digits and Jalali dates no longer fail on Windows (cp1252).
+
+## [0.7.0] - 2026-12-04
+
+Phase 3 of the roadmap: `wg-studio`, a Persian-first web panel for the
+site owner (pages, posts, products, orders, settings, build, publish and
+backups). The roadmap planned Phase 3 as 0.6.x; Phase 4a was finished
+first, so Phase 3 is 0.7.0.
+
+### Added
 
 - `wg-studio`, a self-hosted web panel (Phase 3.1): a separate Django app
   (`pip install "website-generator[studio]"`, no shop needed) with one
@@ -244,116 +200,25 @@ All notable changes to this project are documented here. The format follows
 
 - Studio: the owner can correct reserved stock on a variant page. The change is made under a row lock (`select_for_update`) with the numbers the page showed, can never go below zero, and goes below what open orders need (waiting for payment, or paid and not sent) only with an explicit confirmation, which the stock history and audit log record. New runtime helpers: `inventory.set_stock`, `inventory.open_order_demand`.
 
-- Stock reservation at checkout and a multi-item cart (4.7). The runtime
-  prices every line itself, merges repeated SKUs and, in the transaction
-  that creates the order, locks the stock rows (`select_for_update`) and
-  moves the ordered quantity from available to reserved, with a stock
-  history entry per line. Too little stock refuses the whole order (HTTP
-  409, `code: out_of_stock`) and writes nothing. Cancelling an order (or a
-  refund before it is sent) releases the reservation, marking it sent uses
-  it, a failed payment keeps it; unpaid orders are still never cancelled
-  automatically. Variants without a stock record are not limited. On the
-  site, **Add to cart** collects products (the same product again raises
-  its quantity), the `commerce/cart` block lists them with quantity,
-  **Remove**, an estimated total and one **Checkout** for all lines, and
-  the store starters get a `/cart/` page. Cart and checkout labels are
-  translated (fa/en).
-
-- Card-to-card payment flow, end to end (4.8). The store starters now use
-  card-to-card (`commerce.payment.manual`) by default; the Shaparak-like
-  mock stays as a commented development-only provider. The order status
-  island shows the order lines, the total, the amount to transfer, the card
-  number, account holder, bank and note, and asks for the order number in
-  the transfer description; the shopper enters nothing. The studio has a
-  **Card-to-card** page that saves these details to `config.yaml`
-  (comments kept, backup first, audited, card number normalised from
-  Persian digits) and the order page labels them. Only the seller confirms
-  the payment. The runtime reloads its integrations when `config.yaml`
-  changes, and `WG_RUNTIME_ADAPTER_PROVIDERS` can be set from the
-  environment so a new gateway (a class implementing
-  `PaymentProviderAdapter`) needs no core change; the docs say so and that
-  the mock gateway is dev-only.
-
-- Shop money and date display (4.9): the islands script gets `formatDate`
-  (Jalali on Persian sites, Persian digits, a port of
-  `core.l10n.gregorian_to_jalali`) and the order status shows the order
-  date in the visitor's time zone; the cart, checkout, order status blocks
-  and starter pages use translated (fa/en) labels instead of hard-coded
-  English; studio quantities, stock numbers and stock history dates use
-  Persian digits and Jalali dates in the Persian panel. Rial stays the
-  default everywhere; Toman only with `site.currency_display: toman`.
-
-- Order e-mails (item 4.11): order placed, paid and sent, to the shopper and the seller, in Persian or English (rial, Jalali dates, card-to-card instructions in the first e-mail). Off unless `WG_EMAIL_NOTIFICATIONS=True`; SMTP settings and password only from the environment (`WG_SMTP_*`, `WG_SMTP_PASSWORD_FILE`). Sent once per order and kind through the outbox and Celery, synchronously when the broker is unreachable or `WG_EMAIL_SYNC=True`; SMTP errors are retried and never fail a checkout. The cart has an optional e-mail field (`metadata.customer_email`, validated).
-
-- Studio sign-in limit: failed sign-ins are counted per account and per IP address in the database (5 and 20 within 15 minutes by default, then a 15-minute lockout that also refuses the right password, HTTP 429, fa/en message). Configurable with `WG_STUDIO_LOGIN_MAX_FAILURES`, `WG_STUDIO_LOGIN_IP_MAX_FAILURES`, `WG_STUDIO_LOGIN_WINDOW` and `WG_STUDIO_LOGIN_LOCKOUT` (`0` turns a limit off); behind a proxy the client address comes from `X-Forwarded-For` with `WG_NUM_PROXIES`. Failures, lockouts and refused attempts are logged and written to the shop's audit log; `studio_unlock` lifts a lockout.
-
-- Build benchmark in CI (item 0.5): a 1,000-post site from the `blog` starter, with its default plugins (SEO, indexes, keywords, sitemap, tags/categories, feeds), must build in under 20 seconds on every runner. It takes about 1 second on a laptop; the 400-post keyword-extractor guard stays.
-
-- Sign-in attempt limit on the runtime's `/admin/` (item 0.7), with the studio's design: failed sign-ins are counted per account and per IP address in the database (`AdminLoginThrottle`, migration `0005`); 5 per account or 20 per address within 15 minutes lock sign-in for 15 minutes (HTTP 429, fa/en message), even with the right password. Settings `WG_ADMIN_LOGIN_MAX_FAILURES`, `_IP_MAX_FAILURES`, `_WINDOW`, `_LOCKOUT` (falling back to the studio's `WG_STUDIO_LOGIN_*`); events go to the audit log; `manage.py admin_unlock --user/--ip/--all` lifts a lockout. The counting engine moved to `wg_contracts.login_limits`, shared by the studio and the admin.
-
 ### Changed
 
-- Relative paths in `config.yaml` are relative to the config file's folder
-  (`Config.project_root`), so `wg build --config other/config.yaml` works from
-  any working directory.
-- Removed the unused typed `Config.schema` (`AppConfig`, `core/config_schema.py`);
-  read settings with `config.get("a.b")`.
-- Theme stylesheets use CSS logical properties instead of `left`/`right`.
-- Dates in theme layouts are rendered with `format_date` inside
-  `<time datetime>` (`3 December 2026` instead of the raw `2026-12-03`), and
-  product prices with `format_money`.
-- Tailwind no longer runs `npx` by default: the build uses the configured
-  binary or `tailwindcss` on PATH, otherwise keeps a prebuilt output file
-  with a warning; `npx` only with `allow_npx: true`.
-- `styles/styles.css` no longer imports Google Fonts.
-- `sitemap.xml` is sorted by URL, has no duplicate entries, leaves out
-  drafts and the 404 page, writes `<lastmod>` only from valid page dates,
-  percent-encodes non-ASCII (Persian) paths, and ends with a newline.
-- Page `date` values may include a time of day (`2026-12-03 14:05:30` or
-  ISO 8601 with a timezone). Listings, tag/category pages, feeds, sitemap
-  `<lastmod>`, `format_date`/`iso_date` and the incremental cache use that
-  full datetime. Date-only values are the start of the day; title (then
-  path) breaks only exact ties. Naive times are treated as UTC so the
-  output does not depend on the machine timezone.
-- Faster builds: `runtime/manifest.json` is written once per build instead
-  of once per page (`RuntimeManager.get_context()` no longer writes files),
-  the shared template context is built once per render pass, and one
-  Markdown converter is reused per build. Content files are read in sorted
-  order.
-- ruff and mypy report zero findings; CI has a strict `lint` job for both.
+- Studio: site and theme settings saves keep the YAML file's comments, key order, blank lines, quotes and indentation (ruamel.yaml round-trip, new pinned dependency `ruamel.yaml==0.19.1` of wg-studio, also in `requirements.txt` and `docker/requirements.txt`). The previous file is still copied to the studio's backups folder, and a file that is not a YAML mapping is left untouched.
 
-- Deprecated (still working): the top-level `plugins:` list (move the names
-  into `extensions.enabled`) and importing `BaseExtension` from
-  `extensions.base` (use `wg_contracts.extension`). The demo, starters and
-  docs use the new list.
+- Studio: saving a page or post keeps the front matter's comments, key order, quotes, blank lines and indentation (the same ruamel.yaml round-trip as the settings saves); only changed keys are rewritten, removed keys are dropped and new keys go at the end. If the front matter cannot be edited in place, it is written fresh as before. `core.content_files` gains `plain_value` and `join_front_matter`.
 
-- Theme colours meet WCAG AA contrast (4.5:1) for text, muted text and
-  links: muted text in `minimal-blog`, `editorial-ledger` and `sunlit-notes`,
-  the `sunlit-notes` accent and the demo accent were adjusted.
-- The demo store reads like a real shop: product, home, order and
-  collection copy no longer talks about runtimes, islands, adapters or "the
-  demo", and the product layout dropped "Static presentation,
-  runtime-backed checkout.", "Local mock checkout is ready." and "Why it
-  belongs in the demo". Shopper-facing checkout messages no longer mention
-  runtimes or `redirect_url`.
+### Fixed
 
-- Every GitHub Actions workflow runs with `permissions: contents: read`.
-- The CLI imports the build pipeline, Django and Celery only inside the
-  command that needs them: `import cli` dropped from about 370 ms to
-  15 ms and `wg --help` no longer loads Django. Names such as
-  `cli.BasePathRequestHandler` still import (lazily).
+- Studio backups now also work in the standalone studio (without the admin app); the database dump only skips apps that are installed.
 
-- The bundled themes moved from `themes/` to
-  `packages/wg-themes/wg_themes/themes/`. Themes are looked up in the
-  project's `themes/<name>/` first (a folder needs a `theme.yaml` or
-  `layouts/`), then in installed theme packages (`core.theme_locator`).
-  Projects that kept their own copy of a bundled theme keep using it.
-  `scripts/install_editable.py`, the Dockerfile and CI install `wg-themes`,
-  and the smoke test no longer copies themes by hand.
+- CI: `scripts/install_editable.py` and the Code Quality workflow install wg-commerce before wg-runtime, which depends on it; the editable installs failed on a fresh machine ("No matching distribution found for wg-commerce==0.3.0"). A test now checks that both follow the dependency order.
 
-- GitHub Actions: `actions/checkout`, `actions/setup-python` and
-  `actions/upload-artifact` bumped to v7, which run on Node 24 (the
-  Node 20 deprecation warning is gone).
+## [0.6.0] - 2026-12-04
+
+Phase 4a of the roadmap: the shop became an optional extension.
+`pip install website-generator` installs the static generator only; the
+shop comes with `website-generator[commerce]` or `[all]`.
+
+### Changed
 
 - Commerce decoupling (4.1): `wg-core` no longer puts `page_price`,
   `page_compare_price`, `page_price_display`, `page_compare_price_display`,
@@ -389,6 +254,7 @@ All notable changes to this project are documented here. The format follows
   the package is missing, and an enabled but missing `wg-commerce`
   extension logs the same hint. `wg runtime django` finds `manage.py` in the
   installed `wg_runtime` package, not only in a source checkout.
+
 - CI: the `package` job is now two jobs. `package-core` installs the
   default `website-generator` from the built wheels, fails if
   `import wg_commerce` works and builds the blog starter; `package-shop`
@@ -418,39 +284,267 @@ All notable changes to this project are documented here. The format follows
   Re-run `python scripts/install_editable.py` in existing checkouts so the
   new entry points are registered.
 
-- Studio: site and theme settings saves keep the YAML file's comments, key order, blank lines, quotes and indentation (ruamel.yaml round-trip, new pinned dependency `ruamel.yaml==0.19.1` of wg-studio, also in `requirements.txt` and `docker/requirements.txt`). The previous file is still copied to the studio's backups folder, and a file that is not a YAML mapping is left untouched.
+## [0.5.0] - 2026-12-03
 
-- Studio: saving a page or post keeps the front matter's comments, key order, quotes, blank lines and indentation (the same ruamel.yaml round-trip as the settings saves); only changed keys are rewritten, removed keys are dropped and new keys go at the end. If the front matter cannot be edited in place, it is written fresh as before. `core.content_files` gains `plain_value` and `join_front_matter`.
+Phase 2 of the roadmap: one plugin/extension system, real SEO, accessible
+themes, live reload, `wg deploy`, a Docker Compose stack and bilingual
+user guides.
 
-- `GET /orders/<id>` returns only the public payment keys of the order
-  metadata (`payment_method`, `payment_instructions`) plus `created_at` and
-  `awaiting_seller_confirmation`; what the customer entered at checkout is
-  no longer exposed to anyone who knows the order id.
+### Added
 
-- The digits, money and Jalali date helpers moved from `core.l10n` to
-  `wg_contracts.l10n` (no dependencies) so the order runtime and the studio
-  format amounts and dates without wg-core; `core.l10n` re-exports them
-  unchanged and keeps the slug helpers.
+- One plugin/extension system. Plugins and extensions are enabled in one
+  list, `extensions.enabled` (built-in plugin class names, `module:Class`
+  references, or extension packages, in load order). Extensions can ship
+  plugins (`register_plugins`) and template engines
+  (`register_template_engines`); `wg-sitemap` now brings the
+  `SitemapPlugin`. Every lifecycle event goes through one dispatcher
+  (`core.hooks.HookBus`): plugins first, then extension build hooks, with the
+  same arguments (each hook gets only the ones it names) and one error policy
+  (strict builds raise `PluginError` for extension hooks too). One event list:
+  `wg_contracts.hooks.LifecycleEvent`.
 
-- The accounting export no longer goes into the published output (4.10).
-  The default is `runtime-data/accounting/accounting-export.jsonl` next to
-  `config.yaml` (`WG_RUNTIME_DATA_DIR` moves it, Compose sets it to the
-  `runtime-data` volume; `WG_ACCOUNTING_EXPORT_FILE` names the file). An
-  integration `output_file` inside `build.output_directory` is a
-  configuration error, and the runtime refuses to write the export inside
-  the build output or the studio's publish folder. The starters and the
-  demo config drop `output_file: ./output/runtime/accounting-export.jsonl`;
-  `runtime-data/` is git-ignored.
+- Template engines are separate adapters: theme helpers live once in the
+  engine-neutral `engines.helpers`; `build.template_engine: jinja` selects an
+  optional Jinja2 engine (`pip install "wg-core[jinja]"`) with the same
+  helpers. A theme's `engine:` must match the configured engine.
 
-- The demo site now uses card-to-card by default (`config.yaml` and the sample products). The bundled Shaparak-like gateway stays in the config as a development-only provider; the card details are placeholders (`0000-0000-0000-0000`).
+- Real SEO in the `wg-seo` extension (it was a placeholder): per-page
+  `<title>` (`seo.title_template`), meta description with fallbacks,
+  canonical URL with `site.base_path`, Open Graph and Twitter cards,
+  `og:locale` and hreflang alternates (front matter `translations`, site-wide
+  `seo.alternates`), JSON-LD (`WebSite`, `BlogPosting`, `Product` with an
+  `Offer` when `wg-commerce` is on, `BreadcrumbList`), `noindex`, and a
+  `robots.txt` that points at the sitemap. Configured with `seo:` in
+  `config.yaml` and `seo:` in front matter. All five themes print it with
+  `{{ seo_head|safe }}` (and keep plain title/description/canonical tags
+  without the extension); new starters enable `wg-seo`.
 
-- Leftovers cleaned up (item 1.11): the deprecated `BlogIndexerPlugin` is removed (use `CollectionIndexerPlugin`; nothing in the repository still used it). `FrontendCustomizer` stays as the documented, tested example of the context and CSS/JS injection hooks. The open TODOs in `styles/styles.css` and the keyword extractor are resolved (the tag-priority order is the keyword weighting).
+- Theme accessibility: every theme has a "Skip to content" link, a
+  `<main id="main-content">` target, `aria-current="page"` on the current
+  navigation link (themes get `item.is_current` / `item.is_section`),
+  visible `:focus-visible` outlines, a `prefers-reduced-motion` rule and
+  decorative numbering hidden from screen readers. The checkout feedback is
+  an `aria-live` status. `wg theme create` scaffolds the same.
+
+- Live reload: `wg serve --watch` rebuilds on every save and reloads open
+  browser tabs (a Server-Sent Events stream at `<base_path>/__wg/livereload`;
+  the reload script is added to served HTML only, never to `output/`).
+  Watching uses file-system events through the optional `watchdog` package
+  (`wg-core[watch]`) and falls back to polling (`--poll`, `--interval`).
+  Bursts of saves are debounced into one rebuild, rebuilds are incremental
+  (`--full` for a complete build), editor temp files and the output folder
+  are ignored, the watched paths include locales, asset and template folders,
+  and a failing rebuild no longer ends the session. `wg serve --host` sets
+  the bind address.
+
+- `wg deploy`: build and publish to a target from `deploy.targets` in
+  `config.yaml`, with `--dry-run`, `--list`, `--json` and `--no-build`.
+  Adapters: `same_server` (copy into a web root with a swap, then run
+  `reload_command`), `github_pages` (push the output to `gh-pages` with
+  `.nojekyll` and an optional `CNAME`; checks that `site.base_path` matches
+  the project site) and `cloudflare_pages` (`wrangler pages deploy` with
+  `CLOUDFLARE_API_TOKEN` from the environment, never `npx` downloads, or a
+  git push to a Pages-connected repository). The same Python API,
+  `core.deploy.deploy(config, target)`, returns a `DeployResult` for the
+  upcoming panel; extensions can register adapters. Secrets are only read
+  from environment variables, refused in `config.yaml`, and redacted from
+  commands, logs and results.
+
+- Docker Compose stack: `docker compose up` builds the site into an nginx
+  image (`web`, site on :8000, runtime proxy on :8787) and runs the Django
+  runtime with gunicorn on PostgreSQL. An `init` job generates the Django
+  key, the payment-callback secret and the Postgres and first-admin
+  passwords into a volume (nothing hard-coded); a `worker` profile adds
+  Redis, a Celery worker and beat. Images install only exact-pinned wheels
+  from `docker/requirements.txt` (no npm, CDN or GitHub), from PyPI, a
+  mirror (`PIP_INDEX_URL`) or an offline `docker/wheelhouse/` filled by
+  `scripts/download_wheelhouse.py`; base images can come from a registry
+  mirror. Guide in English and Persian: `docs/en/docker.md`,
+  `docs/fa/docker.md`.
+
+- Runtime settings read secrets from `*_FILE` variables
+  (`DJANGO_SECRET_KEY_FILE`, `WG_PAYMENT_CALLBACK_SECRET_FILE`,
+  `RUNTIME_DATABASE_PASSWORD_FILE`), accept `RUNTIME_DATABASE_URL`
+  (`postgres://…` or `sqlite:///…`), `RUNTIME_STATIC_ROOT` and
+  `RUNTIME_DATABASE_CONN_MAX_AGE`. `python -m wg_runtime.container` is the
+  image entrypoint (`init-secrets`, `serve`, `worker`, `beat`, `manage`).
+  New `wg-runtime` extras: `postgres` (psycopg 3.3.9) and `server`
+  (gunicorn 27.0.1).
+
+- `scripts/audit_dependencies.py` also audits `docker/requirements.txt`.
+
+- CI: test coverage (`pytest-cov`, configured in `[tool.coverage.*]`,
+  fails below 80%; the report is uploaded as an artifact), a `package`
+  job that builds the wheels and installs them into a clean virtual
+  environment on Linux and Windows and runs `scripts/smoke_install.py`
+  (`wg --help`, `wg init`, `wg build`), and a manual
+  **TestPyPI trial install** workflow that installs a release from
+  TestPyPI and runs the same smoke test. No workflow publishes or uses
+  secrets.
+
+- Bilingual user guides: `docs/en/` and `docs/fa/` with the same nine
+  chapters (overview, install and CLI, first site, configuration, SEO,
+  shop and runtime, deploy, Docker Compose, running in Iran), a language
+  index at `docs/index.md` and links from the README in both languages.
+  `tests/test_docs_parity.py` keeps the two trees in step (chapters,
+  sections, code examples, cross-links, working relative links).
+
+- `wg-themes` package: the five bundled themes (`minimal-blog`,
+  `editorial-ledger`, `midnight-zine`, `sunlit-notes`, `docs-basic`) ship
+  as package data and register under the new `wg.themes` entry-point
+  group, so a pip-installed `wg build` works without a `themes/` folder.
+  `wg-core` and `website-generator` depend on it. Other packages can ship
+  themes through the same entry-point group.
+
+### Changed
+
+- Deprecated (still working): the top-level `plugins:` list (move the names
+  into `extensions.enabled`) and importing `BaseExtension` from
+  `extensions.base` (use `wg_contracts.extension`). The demo, starters and
+  docs use the new list.
+
+- Theme colours meet WCAG AA contrast (4.5:1) for text, muted text and
+  links: muted text in `minimal-blog`, `editorial-ledger` and `sunlit-notes`,
+  the `sunlit-notes` accent and the demo accent were adjusted.
+
+- The demo store reads like a real shop: product, home, order and
+  collection copy no longer talks about runtimes, islands, adapters or "the
+  demo", and the product layout dropped "Static presentation,
+  runtime-backed checkout.", "Local mock checkout is ready." and "Why it
+  belongs in the demo". Shopper-facing checkout messages no longer mention
+  runtimes or `redirect_url`.
+
+- Every GitHub Actions workflow runs with `permissions: contents: read`.
+
+- The CLI imports the build pipeline, Django and Celery only inside the
+  command that needs them: `import cli` dropped from about 370 ms to
+  15 ms and `wg --help` no longer loads Django. Names such as
+  `cli.BasePathRequestHandler` still import (lazily).
+
+- The bundled themes moved from `themes/` to
+  `packages/wg-themes/wg_themes/themes/`. Themes are looked up in the
+  project's `themes/<name>/` first (a folder needs a `theme.yaml` or
+  `layouts/`), then in installed theme packages (`core.theme_locator`).
+  Projects that kept their own copy of a bundled theme keep using it.
+  `scripts/install_editable.py`, the Dockerfile and CI install `wg-themes`,
+  and the smoke test no longer copies themes by hand.
+
+- GitHub Actions: `actions/checkout`, `actions/setup-python` and
+  `actions/upload-artifact` bumped to v7, which run on Node 24 (the
+  Node 20 deprecation warning is gone).
+
+### Fixed
+
+- README "Useful references" pointed at doc paths that no longer exist.
+
+- The Code Quality (pylint) workflow failed with `E0611 no-name-in-module`
+  because a test imported `BasePathRequestHandler` from `cli`, where it is
+  now loaded lazily; the test imports it from `core.devserver`.
+
+## [0.4.0] - 2026-12-03
+
+Phase 1 of the roadmap: Persian and right-to-left sites, correct
+incremental builds, pagination, tags and feeds, `site.base_path`, a
+self-hosted font and fa/en string catalogs.
+
+### Added
+
+- `site.base_path` (e.g. `/repo`) for sites served under a sub-path such as a
+  GitHub Pages project site. It defaults to the path of `site.base_url`.
+  Page URLs, navigation, theme styles and scripts, images, root-relative
+  links in Markdown, the islands script, the runtime manifest URL and the
+  sitemap all carry the prefix. Themes get the `{% relative_url %}` and
+  `{% absolute_url %}` tags, and `wg serve` serves the site under the prefix.
+
+- Persian and right-to-left sites: `site.language: fa` (or
+  `wg init --language fa`) gives `<html lang="fa" dir="rtl">` in every theme,
+  Jalali dates with Persian digits, and IRR prices shown in rial
+  (`۳٬۲۹۰٬۰۰۰ ریال`) in the static pages and in the islands script (which
+  no longer hard-codes `en-US`). `site.currency_display: toman` is an
+  explicit opt-in. New settings `site.direction`, `site.locale`,
+  `site.digits`, `site.calendar`, `site.currency_display` (all `auto`). Themes get the
+  `format_date`, `format_money`, `format_number`, `localize_digits` tags and
+  the `persian_digits`, `latin_digits`, `jalali`, `iso_date` filters
+  (`core/l10n.py`, no new dependency).
+
+- Readable Unicode slugs: `سلام دنیا` -> `سلام-دنیا` (was `slm-dny`), with
+  ZWNJ removal, Arabic -> Persian ی/ک and Latin digits.
+  `content.slug_style: ascii` restores ASCII-only slugs.
+
+- String translation: theme and generated-page UI strings come from fa/en
+  JSON catalogs (`core/locales/`, `<theme>/locales/`, `<site-theme>/locales/`,
+  `<project>/locales/`, `site.translations`), printed with
+  `{% t "key" %}` in templates. All five themes ship Persian and English
+  catalogs; the islands script gets its messages (cart, checkout, order
+  status) from the same catalogs. The runtime has Django gettext
+  groundwork: `LANGUAGES` fa/en, `LocaleMiddleware`, `RUNTIME_LANGUAGE_CODE`,
+  translated status labels, and `scripts/compile_messages.py` to compile
+  `.po` files without GNU gettext.
+
+- Self-hosted Vazirmatn (v33.003, SIL OFL 1.1, license shipped next to the
+  font) for Persian sites (`site.font: auto|vazirmatn|none`). Built sites
+  make no requests to Google Fonts, unpkg or jsDelivr.
+
+- `experimental.tailwind.binary` (standalone Tailwind CLI) and
+  `experimental.tailwind.allow_npx`.
+
+- Pages can leave the sitemap with `sitemap: false` (or `noindex: true`)
+  in their front matter; the demo's order-confirmed and payment-failed
+  pages do.
+
+- Pagination for collection indexes (`index.per_page`, default 10;
+  `/blog/page/2/`), tag and category pages with overviews
+  (`TaxonomyPlugin`, `taxonomies.*`), and RSS 2.0/Atom feeds with head
+  links (`FeedPlugin`, `feeds.*`). Feed and listing dates come from the
+  pages, so builds are reproducible. New starters and the demo enable both
+  plugins.
+
+### Changed
+
+- Relative paths in `config.yaml` are relative to the config file's folder
+  (`Config.project_root`), so `wg build --config other/config.yaml` works from
+  any working directory.
+
+- Removed the unused typed `Config.schema` (`AppConfig`, `core/config_schema.py`);
+  read settings with `config.get("a.b")`.
+
+- Theme stylesheets use CSS logical properties instead of `left`/`right`.
+
+- Dates in theme layouts are rendered with `format_date` inside
+  `<time datetime>` (`3 December 2026` instead of the raw `2026-12-03`), and
+  product prices with `format_money`.
+
+- Tailwind no longer runs `npx` by default: the build uses the configured
+  binary or `tailwindcss` on PATH, otherwise keeps a prebuilt output file
+  with a warning; `npx` only with `allow_npx: true`.
+
+- `styles/styles.css` no longer imports Google Fonts.
+
+- `sitemap.xml` is sorted by URL, has no duplicate entries, leaves out
+  drafts and the 404 page, writes `<lastmod>` only from valid page dates,
+  percent-encodes non-ASCII (Persian) paths, and ends with a newline.
+
+- Page `date` values may include a time of day (`2026-12-03 14:05:30` or
+  ISO 8601 with a timezone). Listings, tag/category pages, feeds, sitemap
+  `<lastmod>`, `format_date`/`iso_date` and the incremental cache use that
+  full datetime. Date-only values are the start of the day; title (then
+  path) breaks only exact ties. Naive times are treated as UTC so the
+  output does not depend on the machine timezone.
+
+- Faster builds: `runtime/manifest.json` is written once per build instead
+  of once per page (`RuntimeManager.get_context()` no longer writes files),
+  the shared template context is built once per render pass, and one
+  Markdown converter is reused per build. Content files are read in sorted
+  order.
+
+- ruff and mypy report zero findings; CI has a strict `lint` job for both.
 
 ### Fixed
 
 - Two Phase 1 tests assumed POSIX paths and failed on Windows: an absolute
   path in `resolve_path` is now asserted with `tmp_path`, and write counts
   compare paths via `Path.as_posix()`.
+
 - Persian sites display `IRR` prices in rial (`۳٬۲۹۰٬۰۰۰ ریال`) by
   default; Toman is only shown when `site.currency_display: toman`.
 
@@ -459,49 +553,44 @@ All notable changes to this project are documented here. The format follows
   re-render pages; adding or renaming a page refreshes listings; HTML and
   `data/` JSON outputs of deleted or renamed pages are removed (manifest
   version 2 lists every output).
+
 - Site data files in a relative `content.data_dir` failed to load
   (`relative_to` on an absolute path).
+
 - The Markdown processor no longer carries front matter from one page into
   the next page when it is reused.
+
 - `wg runtime mock` (the stdlib development server) now follows the real
   runtime's threat model: prices come from the catalog by SKU, quantities are
   bounded, redirect URLs must match the allow-list, the demo payment callback
   is signed and cannot be replayed, and catalog text is HTML-escaped.
+
 - `manage.py` can be run from inside `wg_runtime/`: the local `celery.py` was
   renamed `celery_worker.py` (it shadowed the real `celery` package). The
   Celery app is still exported as `wg_runtime.celery_app`, and the outbox
   tasks are now actually discovered by workers.
+
 - The installed-environment `pip-audit` check no longer fails on editable
   in-tree installs. `pip-audit --strict --skip-editable` treats the skip
   itself as a failure (`distribution marked as editable`). The audit now
   exports third-party packages with `pip freeze --exclude-editable` and
   audits that file. Locally: `python scripts/audit_dependencies.py`.
+
 - Switching to a theme that lacks a layout (for example `docs-basic` on the
   store demo) no longer fails with `TemplateDoesNotExist: product`. Pages
   fall back to the theme's `document` layout with one warning per missing
   layout; a theme without `layouts/document.html` fails with a clear
   `TemplateError`. Unknown block types are skipped with a warning.
+
 - HTML built in Python (collection index, legacy blog index, navigation
   header) escapes titles, summaries, URLs and metadata, so a title such as
   `<script>` in front matter no longer injects markup.
+
 - The collection index shows "Buy now", prices and availability only when
   the `wg-commerce` extension is enabled, and "Buy now" only for product
   pages; blog and docs indexes no longer show it.
+
 - The minimal-blog footer no longer prints raw Markdown backticks.
-
-- README "Useful references" pointed at doc paths that no longer exist.
-
-- The Code Quality (pylint) workflow failed with `E0611 no-name-in-module`
-  because a test imported `BasePathRequestHandler` from `cli`, where it is
-  now loaded lazily; the test imports it from `core.devserver`.
-
-- Studio backups now also work in the standalone studio (without the admin app); the database dump only skips apps that are installed.
-
-- CI: `scripts/install_editable.py` and the Code Quality workflow install wg-commerce before wg-runtime, which depends on it; the editable installs failed on a fresh machine ("No matching distribution found for wg-commerce==0.3.0"). A test now checks that both follow the dependency order.
-
-- Processing an outbox event now runs in a transaction, so `select_for_update` works on PostgreSQL from Celery tasks.
-
-- Order-status island tests read Node's output as UTF-8, so Persian digits and Jalali dates no longer fail on Windows (cp1252).
 
 ## [0.3.0] - 2026-12-03
 

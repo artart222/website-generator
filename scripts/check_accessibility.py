@@ -19,7 +19,8 @@ The checks are the ones a machine can make reliably (WCAG 2.2 level A/AA):
 * one ``<h1>``, and headings do not skip a level going down;
 * no positive ``tabindex``, no duplicate ``id``, ``aria-*`` references
   (``aria-labelledby``, ``aria-describedby``, ``aria-controls``) point at
-  existing ids.
+  existing ids;
+* a viewport meta tag lets the page reflow on phones (``width=device-width``).
 
 Exit code 1 when anything is found. Colour contrast is checked against the
 theme tokens by ``tests/test_accessibility.py``; keyboard use and screen
@@ -76,6 +77,19 @@ def check_html(html: str, name: str = "page") -> list[str]:
             problem("<html> has no lang")
         if root.get("dir") not in ("ltr", "rtl"):
             problem('<html> has no dir="ltr" or dir="rtl"')
+
+
+    head = soup.find("head")
+    viewport = None
+    scope = head if isinstance(head, Tag) else soup
+    for meta in scope.find_all("meta"):
+        if str(meta.get("name", "")).strip().lower() == "viewport":
+            viewport = str(meta.get("content", "")).lower()
+            break
+    if viewport is None:
+        problem("no viewport meta tag")
+    elif "width=device-width" not in viewport.replace(" ", ""):
+        problem('viewport meta does not include width=device-width')
 
     mains = soup.find_all("main")
     if len(mains) != 1:

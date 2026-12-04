@@ -66,6 +66,8 @@ and one version per finished phase.
 
 ### Fixed
 
+- Responsive `minimal-blog` theme (the artart.dev example): a compact disclosure menu on narrow screens (a labelled checkbox, no JavaScript, keyboard-accessible; the bar stays one row so it still fits at 320 CSS px / 400% zoom), fluid type with `clamp`, grids that use `minmax(min(…, 100%), 1fr)` so cards stack instead of overflowing, images and long words or URLs wrap, and `pre` / highlighted code scroll inside their own box. The same `auto-fit` grid fix is in the other bundled themes. Built pages must include a viewport meta (`scripts/check_accessibility.py` and a static theme CSS test).
+
 - Stale English reference docs corrected while translating them: the developer guide lists the six packages and plugin discovery through `extensions.enabled`, the user guide has no duplicate section and the right package list, `creating-themes.md` uses `theme.yaml` and `lang`/`dir`, the plugin-manager and config module pages no longer describe the old `plugins:` list, `CONTRIBUTING.md` uses `scripts/install_editable.py`, and the troubleshooting and runtime guides explain how to lift an admin or studio sign-in lockout.
 
 ## [0.8.0] - 2026-12-04

@@ -1,15 +1,23 @@
 <header class="site-header site-header--{{ theme_component_presets.header|default:'default' }}">
   <div class="site-header__inner">
     <a href="{% relative_url "/" %}" class="site-brand">{{ site_name }}</a>
-    <nav class="site-nav" aria-label="{% t "nav.primary" %}">
-      <ul class="site-nav__list">
-        {% for item in navigation_items %}
-        <li class="site-nav__item">
-          <a href="{{ item.url }}" class="site-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-    </nav>
-    {% if search_box %}{{ search_box|safe }}{% endif %}
+    <div class="site-menu">
+      <input type="checkbox" id="site-menu-toggle" class="site-menu__check" aria-controls="site-menu-panel">
+      <label class="site-menu__toggle" for="site-menu-toggle">
+        <span class="site-menu__toggle-label">{% t "nav.menu" %}</span>
+      </label>
+      <div class="site-menu__panel" id="site-menu-panel">
+        <nav class="site-nav" aria-label="{% t "nav.primary" %}">
+          <ul class="site-nav__list">
+            {% for item in navigation_items %}
+            <li class="site-nav__item">
+              <a href="{{ item.url }}" class="site-nav__link"{% if item.is_current %} aria-current="page"{% endif %}>{{ item.title }}</a>
+            </li>
+            {% endfor %}
+          </ul>
+        </nav>
+        {% if search_box %}{{ search_box|safe }}{% endif %}
+      </div>
+    </div>
   </div>
 </header>

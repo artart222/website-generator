@@ -29,7 +29,7 @@ _spec.loader.exec_module(a11y)
 
 THEMES = sorted(p.name for p in THEMES_ROOT.iterdir() if (p / "theme.yaml").exists())
 
-GOOD = """<!DOCTYPE html><html lang="fa" dir="rtl"><body>
+GOOD = """<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>
 <a class="skip-link" href="#main">رفتن به محتوا</a>
 <header><nav aria-label="اصلی"><a href="/">خانه</a></nav></header>
 <main id="main"><h1>عنوان</h1><h2>بخش</h2>
@@ -65,6 +65,7 @@ def test_checker_accepts_a_good_page_and_finds_each_mistake():
         'aria-describedby="nope"',
         "no <header> landmark outside <main>",
         "no <footer> landmark outside <main>",
+        "no viewport meta tag",
     ):
         assert expected in text, expected
 

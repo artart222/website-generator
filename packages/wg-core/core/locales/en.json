@@ -1,6 +1,7 @@
 {
   "_comment": "wg core strings. Keys are stable; themes and sites can override any of them.",
   "nav.primary": "Primary navigation",
+  "nav.menu": "Menu",
   "footer.generated_with": "Generated with",
   "page.not_found": "Page not found",
   "page.return_home": "Return home",

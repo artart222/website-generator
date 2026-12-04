@@ -289,6 +289,8 @@ All notable changes to this project are documented here. The format follows
 
 - Build benchmark in CI (item 0.5): a 1,000-post site from the `blog` starter, with its default plugins (SEO, indexes, keywords, sitemap, tags/categories, feeds), must build in under 20 seconds on every runner. It takes about 1 second on a laptop; the 400-post keyword-extractor guard stays.
 
+- Sign-in attempt limit on the runtime's `/admin/` (item 0.7), with the studio's design: failed sign-ins are counted per account and per IP address in the database (`AdminLoginThrottle`, migration `0005`); 5 per account or 20 per address within 15 minutes lock sign-in for 15 minutes (HTTP 429, fa/en message), even with the right password. Settings `WG_ADMIN_LOGIN_MAX_FAILURES`, `_IP_MAX_FAILURES`, `_WINDOW`, `_LOCKOUT` (falling back to the studio's `WG_STUDIO_LOGIN_*`); events go to the audit log; `manage.py admin_unlock --user/--ip/--all` lifts a lockout. The counting engine moved to `wg_contracts.login_limits`, shared by the studio and the admin.
+
 ### Changed
 
 - Relative paths in `config.yaml` are relative to the config file's folder

@@ -158,6 +158,33 @@ python wg_runtime/manage.py runserver 127.0.0.1:8787
 The admin panel is at http://127.0.0.1:8787/admin/. For production use
 [Docker Compose](docker.md), which adds PostgreSQL, gunicorn and nginx.
 
+### Admin sign-in limit
+
+`/admin/` counts failed sign-ins per account and per IP address, the same
+way the studio does. After 5 failures for one account, or 20 from one
+address, within 15 minutes, sign-in is refused (HTTP 429, "Too many failed
+sign-ins") for 15 minutes, even with the right password. A successful
+sign-in clears the count. Failures, lockouts and refused attempts are
+written to the audit log (**Audit events** in the admin) and the
+`wg_runtime.security` logger.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WG_ADMIN_LOGIN_MAX_FAILURES` | `5` | Failed sign-ins per account before a lockout (`0`: no limit) |
+| `WG_ADMIN_LOGIN_IP_MAX_FAILURES` | `20` | Failed sign-ins per IP address before a lockout (`0`: no limit) |
+| `WG_ADMIN_LOGIN_WINDOW` | `900` | Seconds the failures are counted over |
+| `WG_ADMIN_LOGIN_LOCKOUT` | `900` | Seconds sign-in stays locked |
+
+An unset `WG_ADMIN_LOGIN_*` variable uses the studio's `WG_STUDIO_LOGIN_*`
+value, so one set of settings covers both panels. Behind a proxy set
+`WG_NUM_PROXIES` (Compose sets `1` for its nginx) so the client's address
+is counted, not the proxy's. To lift a lockout:
+
+```bash
+python wg_runtime/manage.py admin_unlock --user admin   # or --ip 203.0.113.7, or --all
+docker compose exec runtime python -m wg_runtime.container manage admin_unlock --user admin
+```
+
 ## Payments
 
 `integrations.payments` in `config.yaml` lists the providers; `default` is

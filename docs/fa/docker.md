@@ -59,6 +59,8 @@ docker compose run --rm -T --entrypoint sh init -c 'cat > /var/lib/wg-secrets/sm
 | `WG_BEHIND_TLS_PROXY` | `False` | `True` وقتی پراکسی جلویی TLS را باز می‌کند |
 | `WG_ALLOW_MOCK_PAYMENTS` | `False` | اجازهٔ درگاه پرداخت نمایشی |
 | `WG_RUNTIME_LANGUAGE` | `fa` | زبان پنل (`fa` یا `en`) |
+| `WG_ADMIN_LOGIN_MAX_FAILURES` / `WG_ADMIN_LOGIN_IP_MAX_FAILURES` | `5` / `20` | محدودیت ورود پنل؛ [محدودیت ورود به پنل مدیریت](commerce.md#محدودیت-ورود-به-پنل-مدیریت) را ببینید |
+| `WG_ADMIN_LOGIN_WINDOW` / `WG_ADMIN_LOGIN_LOCKOUT` | `900` / `900` | بازهٔ شمارش / مدت قفل (ثانیه) |
 | `WG_EMAIL_NOTIFICATIONS` | `False` | ایمیل‌های سفارش؛ [ایمیل‌های سفارش](commerce.md#ایمیل‌های-سفارش) را ببینید |
 | `WG_EMAIL_SELLER` / `WG_EMAIL_FROM` | (خالی) | نشانی‌های شما و فرستنده |
 | `WG_SMTP_HOST` / `WG_SMTP_PORT` / `WG_SMTP_USER` | (خالی) / `587` | سرور SMTP؛ رمز، راز `smtp_password` است (بخش رازها) |

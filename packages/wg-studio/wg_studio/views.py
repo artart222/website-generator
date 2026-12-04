@@ -55,7 +55,7 @@ class StudioLoginView(auth_views.LoginView):
         until = throttle.locked_until(ip, username)
         if until is not None:
             # Locked: the password is not even checked.
-            throttle.audit("studio.login_blocked", username, ip, "Sign-in refused during a lockout.", {})
+            throttle.blocked(ip, username)
             form = self.get_form()
             form.add_error(None, _locked_message(until))
             return self.render_to_response(self.get_context_data(form=form), status=429)

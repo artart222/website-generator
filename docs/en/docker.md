@@ -61,6 +61,8 @@ the secrets.
 | `WG_BEHIND_TLS_PROXY` | `False` | `True` when a proxy in front terminates TLS |
 | `WG_ALLOW_MOCK_PAYMENTS` | `False` | Allow the mock payment gateway |
 | `WG_RUNTIME_LANGUAGE` | `fa` | Admin language (`fa` or `en`) |
+| `WG_ADMIN_LOGIN_MAX_FAILURES` / `WG_ADMIN_LOGIN_IP_MAX_FAILURES` | `5` / `20` | Admin sign-in limit; see [Admin sign-in limit](commerce.md#admin-sign-in-limit) |
+| `WG_ADMIN_LOGIN_WINDOW` / `WG_ADMIN_LOGIN_LOCKOUT` | `900` / `900` | Seconds counted over / seconds locked |
 | `WG_EMAIL_NOTIFICATIONS` | `False` | Order e-mails; see [Order e-mails](commerce.md#order-e-mails) |
 | `WG_EMAIL_SELLER` / `WG_EMAIL_FROM` | (empty) | Your address(es) and the sender |
 | `WG_SMTP_HOST` / `WG_SMTP_PORT` / `WG_SMTP_USER` | (empty) / `587` | SMTP server; the password is the `smtp_password` secret (see Secrets) |

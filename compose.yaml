@@ -71,6 +71,12 @@ x-runtime-env: &runtime-env
   WG_ADMIN_EMAIL: ${WG_ADMIN_EMAIL:-}
   WG_ADMIN_PASSWORD_FILE: /var/lib/wg-secrets/admin_password
   WG_GUNICORN_WORKERS: ${WG_GUNICORN_WORKERS:-2}
+  # /admin/ sign-in limit (docs/en/commerce.md#admin-sign-in-limit); empty
+  # uses the WG_STUDIO_LOGIN_* value, then 5 / 20 failures, 900 s / 900 s.
+  WG_ADMIN_LOGIN_MAX_FAILURES: ${WG_ADMIN_LOGIN_MAX_FAILURES:-}
+  WG_ADMIN_LOGIN_IP_MAX_FAILURES: ${WG_ADMIN_LOGIN_IP_MAX_FAILURES:-}
+  WG_ADMIN_LOGIN_WINDOW: ${WG_ADMIN_LOGIN_WINDOW:-}
+  WG_ADMIN_LOGIN_LOCKOUT: ${WG_ADMIN_LOGIN_LOCKOUT:-}
   # The studio is off unless compose.studio.yaml is added (see the top).
   WG_STUDIO_ENABLED: ${WG_STUDIO_ENABLED:-False}
 

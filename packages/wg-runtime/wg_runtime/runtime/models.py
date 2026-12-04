@@ -207,6 +207,27 @@ class AuditEvent(models.Model):
         return f"{self.action} @ {self.timestamp.isoformat()}"
 
 
+class AdminLoginThrottle(models.Model):
+    """Failed ``/admin/`` sign-ins of one IP address or one account (see ``admin_login``)."""
+
+    SCOPE_IP = "ip"
+    SCOPE_ACCOUNT = "account"
+    SCOPE_CHOICES = [(SCOPE_IP, "ip"), (SCOPE_ACCOUNT, "account")]
+
+    scope = models.CharField(max_length=16, choices=SCOPE_CHOICES)
+    key = models.CharField(max_length=191)
+    failures = models.PositiveIntegerField(default=0)
+    first_failure_at = models.DateTimeField(null=True, blank=True)
+    last_failure_at = models.DateTimeField(null=True, blank=True)
+    locked_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["scope", "key"], name="runtime_admin_login_scope_key")]
+
+    def __str__(self) -> str:
+        return f"{self.scope}:{self.key} ({self.failures})"
+
+
 class MediaAsset(models.Model):
     title = models.CharField(max_length=240)
     file_name = models.CharField(max_length=240)

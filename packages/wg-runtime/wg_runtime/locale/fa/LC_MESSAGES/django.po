@@ -44,3 +44,7 @@ msgstr "موفق"
 
 msgid "Dead Letter"
 msgstr "ناموفق نهایی"
+
+#: runtime/admin_login.py
+msgid "Too many failed sign-ins. Try again in %(minutes)s minutes."
+msgstr "ورودهای ناموفق زیاد بود. %(minutes)s دقیقهٔ دیگر دوباره تلاش کنید."

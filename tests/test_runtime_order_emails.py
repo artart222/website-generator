@@ -167,8 +167,50 @@ def test_celery_unreachable_falls_back_to_sending_now(settings, monkeypatch, mai
     assert len(mailoutbox) == 2
 
 
-def test_smtp_settings_come_from_the_environment(monkeypatch):
+def test_smtp_settings_come_from_the_environment(tmp_path):
+    from django.conf import DEPRECATED_EMAIL_SETTINGS
     from wg_runtime import settings as runtime_settings
+    from wg_runtime.settings import build_mailers
 
     assert runtime_settings.WG_EMAIL_NOTIFICATIONS is False
-    assert runtime_settings.EMAIL_HOST_PASSWORD == ""
+    for name in DEPRECATED_EMAIL_SETTINGS:
+        assert not hasattr(runtime_settings, name)
+    default = runtime_settings.MAILERS["default"]
+    assert default["BACKEND"] == "django.core.mail.backends.smtp.EmailBackend"
+    options = default["OPTIONS"]
+    assert options == {
+        "host": "localhost",
+        "port": 587,
+        "username": "",
+        "password": "",
+        "use_ssl": False,
+        "use_tls": True,
+        "timeout": 15,
+    }
+
+    secret = tmp_path / "smtp_password"
+    secret.write_text("from-file\n", encoding="utf-8")
+    mailers = build_mailers(
+        {
+            "WG_EMAIL_BACKEND": "django.core.mail.backends.console.EmailBackend",
+            "WG_SMTP_HOST": "smtp.example.com",
+            "WG_SMTP_PORT": "465",
+            "WG_SMTP_USER": "shop@example.com",
+            "WG_SMTP_PASSWORD_FILE": str(secret),
+            "WG_SMTP_SSL": "True",
+            "WG_SMTP_STARTTLS": "True",  # SSL wins, as before
+            "WG_SMTP_TIMEOUT": "30",
+        }
+    )
+    options = mailers["default"]["OPTIONS"]
+    assert mailers["default"]["BACKEND"] == "django.core.mail.backends.console.EmailBackend"
+    assert options["host"] == "smtp.example.com"
+    assert options["port"] == 465
+    assert options["username"] == "shop@example.com"
+    assert options["password"] == "from-file"
+    assert options["use_ssl"] is True
+    assert options["use_tls"] is False
+    assert options["timeout"] == 30
+    assert build_mailers({"WG_SMTP_PASSWORD": "direct", "WG_SMTP_PASSWORD_FILE": str(secret)})[
+        "default"
+    ]["OPTIONS"]["password"] == "direct"

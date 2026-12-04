@@ -37,6 +37,8 @@ and one version per finished phase.
 
 - The `store` starter's products use the `product` layout, so their pictures, price and buy buttons show on the page.
 
+- The runtime now sets Django 6.1's `MAILERS` instead of the deprecated `EMAIL_*` settings. The operator environment is unchanged (`WG_SMTP_*`, `WG_SMTP_PASSWORD_FILE`, `WG_EMAIL_*`).
+
 ### Fixed
 
 - Stale English reference docs corrected while translating them: the developer guide lists the six packages and plugin discovery through `extensions.enabled`, the user guide has no duplicate section and the right package list, `creating-themes.md` uses `theme.yaml` and `lang`/`dir`, the plugin-manager and config module pages no longer describe the old `plugins:` list, `CONTRIBUTING.md` uses `scripts/install_editable.py`, and the troubleshooting and runtime guides explain how to lift an admin or studio sign-in lockout.

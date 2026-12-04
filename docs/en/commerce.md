@@ -98,6 +98,10 @@ WG_SMTP_USER=shop@example.com
 WG_SMTP_PASSWORD_FILE=/run/secrets/smtp # or WG_SMTP_PASSWORD; Compose: docker.md
 ```
 
+These environment variables are unchanged. The runtime maps them to Django's
+`MAILERS` setting (Django 6.1).
+
+
 - The cart has an optional e-mail field; without it only you are mailed.
 - Order placed: the order lines and total; with card-to-card the shopper
   also gets the amount, your card details and the status link, and you are

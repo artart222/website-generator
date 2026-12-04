@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.mail import EmailMessage, get_connection
+from django.core.mail import EmailMessage, mailers
 from django.core.validators import validate_email
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -178,7 +178,7 @@ def send_order_email(payload: dict[str, Any]) -> AdapterResult:
     if not messages:
         return ok_result(provider="smtp", result_id=order.order_id, metadata={"sent": 0, "reason": "no recipients"})
     try:
-        sent = get_connection(fail_silently=False).send_messages(messages)
+        sent = mailers.default.send_messages(messages)
     except (smtplib.SMTPException, OSError) as exc:
         logger.warning("Order e-mail %s for %s failed: %s", kind, order.order_id, exc)
         return error_result(provider="smtp", code="smtp_error", message=str(exc), retryable=True)

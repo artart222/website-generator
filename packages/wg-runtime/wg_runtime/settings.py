@@ -291,14 +291,30 @@ WG_EMAIL_SYNC = _env_flag("WG_EMAIL_SYNC", "False")
 WG_EMAIL_SELLER = _env_list("WG_EMAIL_SELLER")
 WG_EMAIL_LANGUAGE = os.environ.get("WG_EMAIL_LANGUAGE", "").strip()
 WG_EMAIL_SHOP_NAME = os.environ.get("WG_EMAIL_SHOP_NAME", "").strip()
-EMAIL_BACKEND = os.environ.get("WG_EMAIL_BACKEND") or "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = os.environ.get("WG_SMTP_HOST") or "localhost"
-EMAIL_PORT = int(os.environ.get("WG_SMTP_PORT") or "587")
-EMAIL_HOST_USER = os.environ.get("WG_SMTP_USER", "")
-EMAIL_HOST_PASSWORD = env_secret("WG_SMTP_PASSWORD")
-EMAIL_USE_SSL = _env_flag("WG_SMTP_SSL", "False")
-EMAIL_USE_TLS = _env_flag("WG_SMTP_STARTTLS", "True") and not EMAIL_USE_SSL
-EMAIL_TIMEOUT = int(os.environ.get("WG_SMTP_TIMEOUT") or "15")
+# Django 6.1 MAILERS (the EMAIL_* settings are deprecated). The operator
+# still sets the same WG_* / SMTP environment variables (and *_FILE secrets).
+def build_mailers(environ: dict[str, str] | None = None) -> dict[str, dict[str, object]]:
+    """``MAILERS`` from ``WG_SMTP_*`` / ``WG_EMAIL_BACKEND`` (and password files)."""
+    env = os.environ if environ is None else environ
+    use_ssl = (env.get("WG_SMTP_SSL") or "False").lower() in {"1", "true", "yes"}
+    use_tls = (env.get("WG_SMTP_STARTTLS") or "True").lower() in {"1", "true", "yes"} and not use_ssl
+    return {
+        "default": {
+            "BACKEND": env.get("WG_EMAIL_BACKEND") or "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": env.get("WG_SMTP_HOST") or "localhost",
+                "port": int(env.get("WG_SMTP_PORT") or "587"),
+                "username": env.get("WG_SMTP_USER", ""),
+                "password": env_secret("WG_SMTP_PASSWORD", env),
+                "use_ssl": use_ssl,
+                "use_tls": use_tls,
+                "timeout": int(env.get("WG_SMTP_TIMEOUT") or "15"),
+            },
+        }
+    }
+
+
+MAILERS = build_mailers()
 DEFAULT_FROM_EMAIL = os.environ.get("WG_EMAIL_FROM", "").strip() or "shop@localhost"
 
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/0")

@@ -8,7 +8,8 @@ Choose a language. Both trees have the same chapters in the same order.
 |---|---|---|
 | Start here · شروع | [en/README.md](en/README.md) | [fa/README.md](fa/README.md) |
 | Install and CLI · نصب و خط فرمان | [en/install.md](en/install.md) | [fa/install.md](fa/install.md) |
-| First site · اولین سایت | [en/quickstart.md](en/quickstart.md) | [fa/quickstart.md](fa/quickstart.md) |
+| First site in 5 minutes · اولین سایت در ۵ دقیقه | [en/five-minutes.md](en/five-minutes.md) | [fa/five-minutes.md](fa/five-minutes.md) |
+| Content, themes and live reload · محتوا، قالب و بارگذاری خودکار | [en/quickstart.md](en/quickstart.md) | [fa/quickstart.md](fa/quickstart.md) |
 | Configuration · پیکربندی | [en/configuration.md](en/configuration.md) | [fa/configuration.md](fa/configuration.md) |
 | SEO · سئو | [en/seo.md](en/seo.md) | [fa/seo.md](fa/seo.md) |
 | Shop and runtime · فروشگاه و runtime | [en/commerce.md](en/commerce.md) | [fa/commerce.md](fa/commerce.md) |

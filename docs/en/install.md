@@ -18,18 +18,19 @@ source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
 python scripts/install_editable.py
 ```
 
-This installs the six packages (`wg-contracts`, `wg-themes`, `wg-core`,
-`wg-runtime`, `wg-commerce` and the `website-generator` CLI) in editable mode. If PyPI is
+This installs the seven packages (`wg-contracts`, `wg-themes`, `wg-core`,
+`wg-runtime`, `wg-commerce`, `wg-studio` and the `website-generator` CLI) in editable mode. If PyPI is
 slow or blocked, point pip at a mirror first (see [Running in Iran](iran.md)).
 
 Outside the repository the default install is the static generator only;
-the shop (`wg-commerce`) and the order runtime (`wg-runtime`) are extras.
+the shop (`wg-commerce`), the order runtime (`wg-runtime`) and Studio (`wg-studio`) are extras.
 Optional extras:
 
 ```bash
 pip install website-generator                 # generator + CLI only (blog, docs, portfolio)
 pip install "website-generator[commerce]"     # + shop pages, prices, cart and checkout
 pip install "website-generator[runtime]"      # + the order runtime (Django service)
+pip install "website-generator[studio]"       # + the self-hosted web panel
 pip install "website-generator[all]"          # everything
 pip install "wg-core[watch]"     # file-system events for live reload
 pip install "wg-runtime[postgres,server]"   # PostgreSQL driver and gunicorn
@@ -46,6 +47,7 @@ wg new post "Hello World"
 wg theme create my-theme
 wg deploy --list                 # publish targets from config.yaml
 wg runtime django                # the commerce runtime on :8787
+wg studio                        # the web panel on :8790/studio/
 ```
 
 Every command takes `--config path/to/config.yaml`. `wg --help` and

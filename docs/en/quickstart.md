@@ -2,6 +2,9 @@
 
 [فارسی](../fa/quickstart.md)
 
+A shorter, timed walkthrough from a clone to a preview is in
+[First site in 5 minutes](five-minutes.md).
+
 ## Create a project
 
 ```bash

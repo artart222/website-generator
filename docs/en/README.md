@@ -10,14 +10,15 @@ and an admin panel). It works offline, needs no CDN and has Persian
 ## Chapters
 
 1. [Install and CLI](install.md): install the packages and the `wg` commands.
-2. [First site](quickstart.md): create, build and preview a site with live reload.
-3. [Configuration](configuration.md): `config.yaml`, `base_path`, extensions and template engines.
-4. [SEO](seo.md): meta tags, Open Graph, JSON-LD and `robots.txt`.
-5. [Shop and runtime](commerce.md): products, cart and stock, payments and the admin panel.
-6. [Deploy](deploy.md): `wg deploy` to your server, GitHub Pages or Cloudflare Pages.
-7. [Docker Compose](docker.md): the whole stack with one command, offline builds.
-8. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
-9. [Studio](studio.md): the web panel for editing, building and publishing in a browser.
+2. [First site in 5 minutes](five-minutes.md): install, create a blog, build it and open a preview.
+3. [First site](quickstart.md): write content, pick a theme and use live reload.
+4. [Configuration](configuration.md): `config.yaml`, `base_path`, extensions, Django templates (the default) or opt-in Jinja2, client-side search, external content sources and parallel builds.
+5. [SEO](seo.md): meta tags, Open Graph, JSON-LD and `robots.txt`.
+6. [Shop and runtime](commerce.md): products, cart and stock, coupons, payments and the admin panel.
+7. [Deploy](deploy.md): `wg deploy` to your server, GitHub Pages or Cloudflare Pages, and several sites in one process (`WG_SITES_FILE`, `assign_site_data`).
+8. [Docker Compose](docker.md): the whole stack with one command, including Studio, and offline builds.
+9. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
+10. [Studio](studio.md): the Persian-first web panel for editing, building and publishing, with roles, invites and an activity log.
 
 ## Keeping the two languages in step
 

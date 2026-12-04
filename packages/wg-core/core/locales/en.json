@@ -81,5 +81,20 @@
   "search.results": "{count} results for “{query}”.",
   "search.results_label": "Search results",
   "search.loading": "Loading the search…",
-  "search.error": "Search is not available right now."
+  "search.error": "Search is not available right now.",
+  "commerce.coupon_label": "Coupon code (optional)",
+  "commerce.coupon_apply": "Apply",
+  "islands.coupon_checking": "Checking the coupon...",
+  "islands.coupon_applied": "Coupon applied.",
+  "islands.coupon_discount": "Discount",
+  "islands.coupon_new_subtotal": "Items after discount:",
+  "islands.coupon_minimum": "Minimum order:",
+  "islands.coupon_check_failed": "The coupon could not be checked. Try again.",
+  "islands.coupon_not_found": "This coupon code is not valid.",
+  "islands.coupon_inactive": "This coupon is no longer active.",
+  "islands.coupon_not_started": "This coupon is not valid yet.",
+  "islands.coupon_expired": "This coupon has expired.",
+  "islands.coupon_used_up": "This coupon has been used up.",
+  "islands.coupon_below_minimum": "Your order is below this coupon's minimum.",
+  "islands.coupon_currency_mismatch": "This coupon is for another currency."
 }

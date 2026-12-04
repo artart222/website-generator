@@ -1,6 +1,7 @@
 {% autoescape off %}سفارش {{ order.order_id }} ({{ date }})
 {% for line in lines %}- {{ line.title }} ×{{ line.quantity }}: {{ line.total }}
 {% endfor %}جمع اقلام: {{ subtotal }}
-هزینهٔ ارسال: {{ shipping }}
+{% if coupon %}تخفیف (کد {{ coupon }}): −{{ discount }}
+{% endif %}هزینهٔ ارسال: {{ shipping }}
 مالیات: {{ tax }}
 مبلغ کل: {{ total }}{% endautoescape %}

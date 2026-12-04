@@ -304,6 +304,9 @@ def apply_order_transition(order: Order, current: str, target: str, *, actor: st
     """Settle reserved stock for a status change (called by the order state machine)."""
     if target == Order.STATUS_CANCELLED:
         release_order_stock(order, actor=actor, reason="order cancelled")
+        from .coupons import release_coupon
+
+        release_coupon(order)  # a cancelled order gives its coupon use back
     elif target == Order.STATUS_REFUNDED and current == Order.STATUS_PAID:
         release_order_stock(order, actor=actor, reason="refunded before it was sent")
     elif target == Order.STATUS_FULFILLED:

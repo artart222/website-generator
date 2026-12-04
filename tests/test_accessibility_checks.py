@@ -183,7 +183,7 @@ def test_studio_colours_meet_wcag_aa():
     assert "outline: 3px solid var(--focus)" in base and "prefers-reduced-motion" in base
 
 
-def _studio_pages(product, variant, order) -> list[str]:
+def _studio_pages(product, variant, order, coupon) -> list[str]:
     return [
         "/studio/",
         "/studio/content/",
@@ -200,6 +200,9 @@ def _studio_pages(product, variant, order) -> list[str]:
         f"/studio/products/{product.pk}/variants/new/",
         "/studio/media/",
         "/studio/payments/",
+        "/studio/coupons/",
+        "/studio/coupons/new/",
+        f"/studio/coupons/{coupon.pk}/",
         "/studio/orders/",
         f"/studio/orders/{order.order_id}/",
     ]
@@ -208,7 +211,7 @@ def _studio_pages(product, variant, order) -> list[str]:
 @pytest.mark.django_db
 @pytest.mark.parametrize("language", ["fa", "en"])
 def test_every_studio_page_passes_the_accessibility_checks(site_dir, manual_order, settings, language):  # noqa: F811
-    from wg_runtime.runtime.models import Product
+    from wg_runtime.runtime.models import Coupon, Product
     from wg_studio.auth import make_owner
 
     (site_dir / "source" / "blog" / "first.md").write_text(
@@ -225,10 +228,11 @@ def test_every_studio_page_passes_the_accessibility_checks(site_dir, manual_orde
     assert client.login(username="owner", password=PASSWORD)
     product = Product.objects.get(slug="desk-lamp")
     variant = product.variants.first()
+    coupon = Coupon.objects.create(code="NOWRUZ", kind="percent", value="10", max_uses=5, note="Nowruz")
     problems: list[str] = []
     direction = "rtl" if language == "fa" else "ltr"
     pages = [(r.request["PATH_INFO"], r) for r in anonymous]
-    pages += [(url, client.get(url)) for url in _studio_pages(product, variant, manual_order)]
+    pages += [(url, client.get(url)) for url in _studio_pages(product, variant, manual_order, coupon)]
     for url, response in pages:
         assert response.status_code == 200, url
         html = response.content.decode()

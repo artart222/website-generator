@@ -24,6 +24,8 @@ registration API.
 
 - One extension API: `wg_contracts.Extension` (`BaseExtension` is the same class; `BasePlugin` subclasses it). Methods named after lifecycle events run as hooks on any extension, also when it is enabled as `"module:Class"`; methods also registered with `register_build_hooks` run once. The extension guide, plugin tutorial and architecture notes (fa/en) describe the one class.
 
+- Coupons: percent or fixed-amount codes (in rial for IRR) with a start and end date, a minimum order, a usage limit and a currency, managed in the studio (**Coupons**, Jalali or Gregorian dates) and the Django admin. The cart has a coupon field with a preview (`POST /coupons/check`); checkout takes only the code (`coupon`) and the runtime works out the discount from its own subtotal, before tax and shipping, rounded down to a whole rial; `discount`/`discount_amount` from the browser are refused. Uses are counted with one conditional update inside the checkout transaction (no overselling the last use) and a cancelled order gives its use back. Refusals are HTTP 400 `invalid_coupon` with a `reason` the cart shows in fa/en. The order records `coupon_code` and `discount_amount`, shown on the order status page and API, in the order e-mails and the studio, and sent with the payment and accounting events (migration `runtime.0007`). `wg_contracts.l10n.jalali_to_gregorian` is new.
+
 ## [0.9.0] - 2026-12-04
 
 Gap fixes after the Phase 4b audit: a CI build benchmark, an `/admin/`

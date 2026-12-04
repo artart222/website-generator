@@ -21,6 +21,8 @@ CLIENT_PRICING_FIELDS = frozenset(
         "shipping_amount",
         "total",
         "total_amount",
+        "discount",
+        "discount_amount",
     }
 )
 
@@ -71,6 +73,24 @@ class CheckoutLineInputSerializer(serializers.Serializer):
         return value
 
 
+def merge_cart_lines(value):
+    """Check the cart size and merge duplicate SKUs (one line per SKU)."""
+    if len(value) > _max_lines():
+        raise serializers.ValidationError(
+            f"A checkout may contain at most {_max_lines()} lines."
+        )
+    merged: dict[str, int] = {}
+    for line in value:
+        merged[line["sku"]] = merged.get(line["sku"], 0) + int(line["quantity"])
+    limit = _max_line_quantity()
+    for sku, quantity in merged.items():
+        if quantity > limit:
+            raise serializers.ValidationError(
+                f"Total quantity for '{sku}' exceeds the limit of {limit}."
+            )
+    return [{"sku": sku, "quantity": quantity} for sku, quantity in merged.items()]
+
+
 class CheckoutSessionInputSerializer(serializers.Serializer):
     provider = serializers.CharField(required=False, allow_blank=True, default="")
     metadata = serializers.DictField(child=serializers.JSONField(), required=False, default=dict)
@@ -79,6 +99,8 @@ class CheckoutSessionInputSerializer(serializers.Serializer):
     status_url = serializers.URLField(required=False, allow_blank=True, default="")
     # A cart: one line per product/variant (duplicates are merged server-side).
     lines = CheckoutLineInputSerializer(many=True, allow_empty=False)
+    # A coupon code only; the server works out the discount.
+    coupon = serializers.CharField(required=False, allow_blank=True, default="", max_length=64)
 
     @staticmethod
     def _validate_redirect(value: str) -> str:
@@ -121,20 +143,7 @@ class CheckoutSessionInputSerializer(serializers.Serializer):
         return value
 
     def validate_lines(self, value):
-        if len(value) > _max_lines():
-            raise serializers.ValidationError(
-                f"A checkout may contain at most {_max_lines()} lines."
-            )
-        merged: dict[str, int] = {}
-        for line in value:
-            merged[line["sku"]] = merged.get(line["sku"], 0) + int(line["quantity"])
-        limit = _max_line_quantity()
-        for sku, quantity in merged.items():
-            if quantity > limit:
-                raise serializers.ValidationError(
-                    f"Total quantity for '{sku}' exceeds the limit of {limit}."
-                )
-        return [{"sku": sku, "quantity": quantity} for sku, quantity in merged.items()]
+        return merge_cart_lines(value)
 
 
 class CheckoutSessionResponseSerializer(serializers.Serializer):
@@ -156,6 +165,8 @@ class OrderStatusSerializer(serializers.Serializer):
     order_id = serializers.CharField()
     status = serializers.CharField()
     subtotal_amount = serializers.DecimalField(max_digits=12, decimal_places=2, required=False)
+    discount_amount = serializers.DecimalField(max_digits=12, decimal_places=2, required=False)
+    coupon_code = serializers.CharField(required=False, allow_blank=True, default="")
     tax_amount = serializers.DecimalField(max_digits=12, decimal_places=2, required=False)
     shipping_amount = serializers.DecimalField(max_digits=12, decimal_places=2, required=False)
     total_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
@@ -186,3 +197,21 @@ class ProductCatalogSerializer(serializers.Serializer):
 
 class CatalogSnapshotSerializer(serializers.Serializer):
     products = ProductCatalogSerializer(many=True)
+
+
+class CouponCheckInputSerializer(serializers.Serializer):
+    """``{coupon, lines}``: what a cart would pay with a coupon (nothing is reserved)."""
+
+    coupon = serializers.CharField(max_length=64)
+    lines = CheckoutLineInputSerializer(many=True, allow_empty=False)
+
+    def validate(self, attrs):
+        forbidden = sorted(CLIENT_PRICING_FIELDS.intersection(self.initial_data or {}))
+        if forbidden:
+            raise serializers.ValidationError(
+                {field: "Prices are computed by the server; do not send them." for field in forbidden}
+            )
+        return attrs
+
+    def validate_lines(self, value):
+        return merge_cart_lines(value)

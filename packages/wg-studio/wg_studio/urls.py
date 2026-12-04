@@ -35,7 +35,7 @@ urlpatterns = [
 
 if shop_enabled():
     # The shop sections import wg-runtime models: only when the runtime is installed.
-    from . import order_views, shop_views
+    from . import coupon_views, order_views, shop_views
 
     urlpatterns += [
         path("products/", shop_views.product_list, name="products"),
@@ -50,6 +50,10 @@ if shop_enabled():
         path("variants/<int:pk>/delete/", shop_views.variant_delete, name="variant_delete"),
         path("variants/<int:pk>/unarchive/", shop_views.variant_unarchive, name="variant_unarchive"),
         path("payments/", shop_views.payment_settings, name="payments"),
+        path("coupons/", coupon_views.coupon_list, name="coupons"),
+        path("coupons/new/", coupon_views.coupon_edit, name="coupon_new"),
+        path("coupons/<int:pk>/", coupon_views.coupon_edit, name="coupon_edit"),
+        path("coupons/<int:pk>/toggle/", coupon_views.coupon_toggle, name="coupon_toggle"),
         path("orders/", order_views.order_list, name="orders"),
         path("orders/<str:order_id>/", order_views.order_detail, name="order_detail"),
         path("orders/<str:order_id>/action/", order_views.order_action, name="order_action"),

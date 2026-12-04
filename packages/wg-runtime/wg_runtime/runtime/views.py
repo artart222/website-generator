@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .auth import PUBLIC_STOREFRONT, IsStaffUser
+from .coupons import CouponError, check_coupon
 from .integrations import (  # pylint: disable=no-name-in-module
     IntegrationResolutionError,
     InvalidTransitionError,
@@ -30,6 +31,7 @@ from .redirects import is_allowed_redirect_url, with_query
 from .serializers import (
     CatalogSnapshotSerializer,
     CheckoutSessionInputSerializer,
+    CouponCheckInputSerializer,
     OrderStatusSerializer,
 )
 
@@ -94,6 +96,8 @@ class CheckoutSessionAPIView(APIView):
             )
         except OutOfStockCheckoutError as exc:
             return Response({"detail": str(exc), "code": "out_of_stock", "available": exc.shortages}, status=409)
+        except CouponError as exc:
+            return _coupon_error(exc)
         except IntegrationResolutionError as exc:
             return Response({"detail": str(exc)}, status=400)
 
@@ -105,6 +109,51 @@ class CheckoutSessionAPIView(APIView):
                 else order.status,
                 "redirect_url": redirect_url,
                 "payment_reference": payment_attempt.attempt_id,
+            }
+        )
+
+
+def _coupon_error(exc: CouponError) -> Response:
+    return Response(
+        {"detail": str(exc), "code": "invalid_coupon", "reason": exc.reason, **exc.details},
+        status=400,
+    )
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class CouponCheckAPIView(APIView):
+    """What a cart would pay with a coupon. Nothing is reserved or counted.
+
+    Same throttle as checkout, so codes cannot be guessed quickly.
+    """
+
+    permission_classes = PUBLIC_STOREFRONT
+    throttle_scope = "checkout"
+
+    def post(self, request: Request) -> Response:
+        from .integrations.services import checkout_subtotal, resolve_checkout_lines
+
+        serializer = CouponCheckInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            lines = resolve_checkout_lines(list(serializer.validated_data["lines"]))
+        except IntegrationResolutionError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        currency = str(lines[0]["currency"])
+        subtotal = checkout_subtotal(lines)
+        try:
+            applied = check_coupon(
+                serializer.validated_data["coupon"], subtotal=subtotal, currency=currency
+            )
+        except CouponError as exc:
+            return _coupon_error(exc)
+        return Response(
+            {
+                "coupon": applied.code,
+                "currency": currency,
+                "subtotal_amount": str(subtotal),
+                "discount_amount": str(applied.discount),
+                "subtotal_after_discount": str(subtotal - applied.discount),
             }
         )
 
@@ -230,6 +279,8 @@ class PublicOrderStatusAPIView(APIView):
                 "order_id": order.order_id,
                 "status": order.status,
                 "subtotal_amount": order.subtotal_amount,
+                "discount_amount": order.discount_amount,
+                "coupon_code": order.coupon_code,
                 "tax_amount": order.tax_amount,
                 "shipping_amount": order.shipping_amount,
                 "total_amount": order.total_amount,

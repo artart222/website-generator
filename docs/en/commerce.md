@@ -66,6 +66,41 @@ Every change is written to the stock history with the order number.
 Variants that have no stock record are not stock-tracked and are never
 limited.
 
+## Coupons
+
+The cart has a **Coupon code** field. **Apply** asks the runtime what the
+cart would pay (`POST /coupons/check` with the code and the SKUs and
+quantities; nothing is reserved or counted), and **Checkout** sends the code
+with the order (`"coupon": "NOWRUZ"`). The browser never sends an amount: a
+`discount`, `discount_amount` or any other price field is refused, and the
+runtime works out the discount from its own subtotal:
+
+- **percent** (`value` 1 to 100) or **fixed amount** (`value` in the
+  coupon's currency: rial for `IRR`);
+- the discount is taken off the items' subtotal **before** tax and
+  shipping, is never more than the subtotal and is rounded down to a whole
+  rial (to a cent in other currencies);
+- a coupon works only for orders in its own currency, from `starts_at`
+  until `expires_at`, at or above `min_order_amount`, and for at most
+  `max_uses` orders. The use is counted inside the checkout transaction with
+  one conditional update, so two shoppers cannot both take the last use;
+  cancelling an order gives its use back (once).
+
+A refused code gives HTTP 400 with `code: invalid_coupon` and a `reason`:
+`not_found`, `inactive`, `not_started`, `expired`, `used_up`,
+`below_minimum` (with `minimum` and `currency`) or `currency_mismatch`; no
+order is created and no stock is reserved. The cart shows each reason in
+Persian or English. Codes are case-insensitive and Persian digits are
+accepted (`nowruz۱۴۰۵` is `NOWRUZ1405`).
+
+The order keeps `coupon_code` and `discount_amount` (also in
+`metadata.coupon`); the order status page and API, the order e-mails, the
+studio and the accounting export show them, and the payment and accounting
+events carry `subtotal_amount`, `discount_amount`, `coupon_code`,
+`tax_amount`, `shipping_amount` and `total_amount`. Coupons are managed in
+the studio (**Coupons**) or the Django admin. The dev mock runtime has no
+coupons and refuses a code instead of ignoring it.
+
 ## Accounting export
 
 The `commerce.accounting.jsonl_exporter` adapter appends one JSON line per

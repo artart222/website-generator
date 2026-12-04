@@ -137,6 +137,8 @@ def _context(order: Order, kind: str, locale: LocaleSettings, shop_name: str) ->
             for line in order.lines.order_by("pk")
         ],
         "subtotal": format_money(order.subtotal_amount, order.currency, locale),
+        "discount": format_money(order.discount_amount, order.currency, locale) if order.discount_amount else "",
+        "coupon": order.coupon_code,
         "shipping": format_money(order.shipping_amount, order.currency, locale),
         "tax": format_money(order.tax_amount, order.currency, locale),
         "total": format_money(order.total_amount, order.currency, locale),

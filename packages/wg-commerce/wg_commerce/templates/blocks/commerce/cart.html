@@ -17,6 +17,12 @@
     </ul>
     <p class="wg-commerce-cart__total" data-cart-total role="status" aria-live="polite"></p>
     <p class="wg-commerce-cart__note">{% t "commerce.cart_price_note" %}</p>
+    <div class="wg-commerce-cart__coupon">
+      <label for="wg-cart-coupon">{% t "commerce.coupon_label" %}</label>
+      <input id="wg-cart-coupon" type="text" name="coupon" dir="ltr" autocomplete="off" autocapitalize="characters" maxlength="40" data-cart-coupon aria-describedby="wg-cart-coupon-feedback">
+      <button type="button" class="button secondary" data-cart-coupon-apply>{% t "commerce.coupon_apply" %}</button>
+      <p id="wg-cart-coupon-feedback" class="wg-commerce-cart__coupon-feedback" data-cart-coupon-feedback role="status" aria-live="polite"></p>
+    </div>
     <label class="wg-commerce-cart__email">
       <span>{% t "commerce.email_label" %}</span>
       <input type="email" name="email" dir="ltr" autocomplete="email" data-cart-email>

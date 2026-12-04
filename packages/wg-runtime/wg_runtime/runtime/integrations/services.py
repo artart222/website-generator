@@ -56,6 +56,7 @@ def _normalize_payment_status(status: str, *, verified: bool) -> str:
 def _enqueue_order_created_events(order: Order) -> None:
     payload = {
         "event": "order_created",
+        **_order_amounts(order),
         "order_id": order.order_id,
         "status": order.status,
         "total_amount": str(order.total_amount),
@@ -71,8 +72,21 @@ def _enqueue_order_created_events(order: Order) -> None:
     )
 
 
+def _order_amounts(order: Order) -> dict[str, str]:
+    """The order's money breakdown for accounting and notifications."""
+    return {
+        "subtotal_amount": str(order.subtotal_amount),
+        "discount_amount": str(order.discount_amount),
+        "coupon_code": str(order.coupon_code or ""),
+        "tax_amount": str(order.tax_amount),
+        "shipping_amount": str(order.shipping_amount),
+        "total_amount": str(order.total_amount),
+    }
+
+
 def _enqueue_payment_events(order: Order, payment_attempt: PaymentAttempt) -> None:
     base_payload = {
+        **_order_amounts(order),
         "order_id": order.order_id,
         "payment_attempt_id": payment_attempt.attempt_id,
         "status": payment_attempt.status,
@@ -228,18 +242,26 @@ def _adapter_lines(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def checkout_subtotal(lines: list[dict[str, Any]]) -> Decimal:
+    """The order subtotal from server-priced lines."""
+    return sum(
+        (normalize_amount(line["price"]) * int(line["quantity"]) for line in lines),
+        Decimal("0.00"),
+    )
+
+
 def _calculate_totals_with_adapters(
     *,
     lines: list[dict[str, Any]],
     currency: str,
+    discount_amount: Decimal = Decimal("0.00"),
 ) -> tuple[Decimal, Decimal, Decimal, Decimal]:
-    subtotal_amount = sum(
-        (normalize_amount(line["price"]) * int(line["quantity"]) for line in lines),
-        Decimal("0.00"),
-    )
+    """``(subtotal, tax, shipping, total)``; tax and shipping see the discounted subtotal."""
+    subtotal_amount = checkout_subtotal(lines)
+    discounted = max(subtotal_amount - discount_amount, Decimal("0.00"))
     tax_amount = Decimal("0.00")
     shipping_amount = Decimal("0.00")
-    total_amount = subtotal_amount
+    total_amount = discounted
     adapter_lines = _adapter_lines(lines)
 
     context = get_runtime_integration_context()
@@ -250,7 +272,7 @@ def _calculate_totals_with_adapters(
             {
                 "lines": adapter_lines,
                 "currency": currency,
-                "subtotal_amount": str(subtotal_amount),
+                "subtotal_amount": str(discounted),
             },
             dict(tax_binding.provider_config),
         )
@@ -258,7 +280,7 @@ def _calculate_totals_with_adapters(
             tax_meta = dict(tax_result.get("metadata", {}) or {})
             tax_amount = max(normalize_amount(tax_meta.get("tax_amount", "0")), Decimal("0.00"))
             total_amount = normalize_amount(
-                tax_meta.get("total_amount", subtotal_amount + tax_amount)
+                tax_meta.get("total_amount", discounted + tax_amount)
             )
 
     shipping_adapter, shipping_binding = context.resolve_adapter(domain="shipping")
@@ -267,7 +289,7 @@ def _calculate_totals_with_adapters(
             {
                 "lines": adapter_lines,
                 "currency": currency,
-                "subtotal_amount": str(subtotal_amount),
+                "subtotal_amount": str(discounted),
                 "tax_amount": str(tax_amount),
             },
             dict(shipping_binding.provider_config),
@@ -282,7 +304,7 @@ def _calculate_totals_with_adapters(
             )
 
     # Ensure final total reflects subtotal + tax + shipping unless tax adapter already provided total.
-    recomputed_total = subtotal_amount + tax_amount + shipping_amount
+    recomputed_total = discounted + tax_amount + shipping_amount
     total_amount = max(total_amount, recomputed_total)
     return subtotal_amount, tax_amount, shipping_amount, total_amount
 
@@ -297,11 +319,20 @@ def create_checkout_order(
     failure_url = validated_data.pop("failure_url", "")
     status_url = validated_data.pop("status_url", "")
     metadata = dict(validated_data.pop("metadata", {}) or {})
+    coupon_code = str(validated_data.pop("coupon", "") or "").strip()
 
     currency = str(lines[0]["currency"])
+    # A coupon is checked against the server's own subtotal (raises CouponError).
+    applied = None
+    if coupon_code:
+        from wg_runtime.runtime.coupons import check_coupon
+
+        applied = check_coupon(coupon_code, subtotal=checkout_subtotal(lines), currency=currency)
+    discount_amount = applied.discount if applied else Decimal("0.00")
     subtotal_amount, tax_amount, shipping_amount, total_amount = _calculate_totals_with_adapters(
         lines=lines,
         currency=currency,
+        discount_amount=discount_amount,
     )
 
     context = get_runtime_integration_context()
@@ -321,6 +352,8 @@ def create_checkout_order(
 
     order_kwargs = {
         "subtotal_amount": subtotal_amount,
+        "discount_amount": discount_amount,
+        "coupon_code": applied.code if applied else "",
         "tax_amount": tax_amount,
         "shipping_amount": shipping_amount,
         "total_amount": total_amount,
@@ -334,6 +367,17 @@ def create_checkout_order(
             **metadata,
             "integration_provider": provider_name,
             "integration_adapter": adapter_name,
+            **(
+                {
+                    "coupon": {
+                        "code": applied.code,
+                        "kind": applied.coupon.kind,
+                        "value": str(applied.coupon.value),
+                    }
+                }
+                if applied
+                else {}
+            ),
         },
     }
     from wg_runtime.runtime.inventory import OutOfStockError, reserve_order_stock
@@ -342,6 +386,10 @@ def create_checkout_order(
     # any SKU has too little stock nothing is written.
     try:
         with transaction.atomic():
+            if applied is not None:
+                from wg_runtime.runtime.coupons import redeem_coupon
+
+                redeem_coupon(applied)  # the last use cannot be taken twice
             order = Order.objects.create(**order_kwargs)
             for line in lines:
                 OrderLine.objects.create(

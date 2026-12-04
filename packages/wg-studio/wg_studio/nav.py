@@ -30,6 +30,7 @@ SECTIONS = [
     Section("wg_studio:build", _("Build and publish")),
     Section("wg_studio:products", _("Products"), shop=True),
     Section("wg_studio:orders", _("Orders"), shop=True),
+    Section("wg_studio:coupons", _("Coupons"), shop=True),
     Section("wg_studio:payments", _("Card-to-card"), shop=True),
     Section("wg_studio:trash", _("Trash")),
     Section("wg_studio:backup", _("Backup")),

@@ -45,6 +45,7 @@
   </table>
   <dl>
     <dt>{% translate "Subtotal" %}</dt><dd>{{ totals.subtotal }}</dd>
+    {% if totals.coupon %}<dt>{% blocktranslate with code=totals.coupon %}Discount (coupon <span dir="ltr">{{ code }}</span>){% endblocktranslate %}</dt><dd>−{{ totals.discount|default:"0" }}</dd>{% endif %}
     <dt>{% translate "Shipping" %}</dt><dd>{{ totals.shipping }}</dd>
     <dt>{% translate "Tax" %}</dt><dd>{{ totals.tax }}</dd>
     <dt><strong>{% translate "Total" %}</strong></dt><dd><strong>{{ totals.total }}</strong></dd>

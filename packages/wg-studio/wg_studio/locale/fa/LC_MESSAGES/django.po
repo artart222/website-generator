@@ -924,3 +924,156 @@ msgstr "تصویرهای بارگذاری‌شده"
 
 msgid "What the picture shows, for people who cannot see it."
 msgstr "آنچه تصویر نشان می‌دهد، برای کسانی که نمی‌توانند آن را ببینند."
+
+msgid "%(used)s of %(limit)s"
+msgstr "%(used)s از %(limit)s"
+
+msgid "A date such as 1405-01-01 (Jalali) or 2026-03-21. Leave empty to start now."
+msgstr "تاریخی مثل ۱۴۰۵-۰۱-۰۱ (شمسی) یا 2026-03-21. برای شروع از همین حالا خالی بگذارید."
+
+msgid "A percentage (1 to 100) or an amount in the currency's unit: IRR amounts are in rial."
+msgstr "درصد (۱ تا ۱۰۰) یا مبلغ به واحد پول: مبلغ‌های IRR به ریال است."
+
+msgid "A percentage cannot be more than 100."
+msgstr "درصد نمی‌تواند بیشتر از ۱۰۰ باشد."
+
+msgid "Active"
+msgstr "فعال"
+
+msgid "Active (can be used)"
+msgstr "فعال (قابل استفاده)"
+
+msgid "Another coupon already has this code."
+msgstr "کد تخفیف دیگری همین کد را دارد."
+
+msgid "Back to the coupons"
+msgstr "بازگشت به کدهای تخفیف"
+
+msgid "Code"
+msgstr "کد"
+
+msgid "Coupon"
+msgstr "کد تخفیف"
+
+msgid "Coupon %(code)s"
+msgstr "کد تخفیف %(code)s"
+
+msgid "Coupon saved. It works at checkout right away; no build is needed."
+msgstr "کد تخفیف ذخیره شد. از همین حالا هنگام ثبت سفارش کار می‌کند و نیازی به ساخت سایت نیست."
+
+msgid "Coupon turned off."
+msgstr "کد تخفیف غیرفعال شد."
+
+msgid "Coupon turned on."
+msgstr "کد تخفیف فعال شد."
+
+msgid "Coupons"
+msgstr "کدهای تخفیف"
+
+msgid "Coupons are never deleted, so the orders that used them keep their record. Turn a coupon off to stop it."
+msgstr "کدهای تخفیف هیچ‌وقت حذف نمی‌شوند تا سفارش‌هایی که از آن‌ها استفاده کرده‌اند سابقه‌شان را نگه دارند. برای متوقف کردن یک کد، آن را غیرفعال کنید."
+
+msgid "Customers type the code in the cart. The shop checks it and works out the discount itself, before tax and shipping; the price the browser shows is never trusted."
+msgstr "مشتری کد را در سبد خرید وارد می‌کند. فروشگاه خودش کد را بررسی و تخفیف را پیش از مالیات و هزینهٔ ارسال حساب می‌کند؛ به قیمتی که مرورگر نشان می‌دهد هیچ‌وقت اعتماد نمی‌شود."
+
+msgid "Discount"
+msgstr "تخفیف"
+
+msgid "Discount (coupon <span dir=\"ltr\">%(code)s</span>)"
+msgstr "تخفیف (کد <span dir=\"ltr\">%(code)s</span>)"
+
+msgid "Discount type"
+msgstr "نوع تخفیف"
+
+msgid "Expired"
+msgstr "منقضی‌شده"
+
+msgid "Fixed amount off"
+msgstr "مبلغ ثابت"
+
+msgid "Latin letters, digits, - and _; 3 to 40 characters. Customers can type it in any case."
+msgstr "حروف لاتین، رقم، - و _؛ ۳ تا ۴۰ نویسه. مشتری می‌تواند آن را با حروف کوچک یا بزرگ وارد کند."
+
+msgid "Leave empty for no limit. A cancelled order gives its use back."
+msgstr "برای بدون محدودیت خالی بگذارید. سفارش لغوشده سهم استفاده‌اش را برمی‌گرداند."
+
+msgid "Maximum number of orders"
+msgstr "حداکثر تعداد سفارش"
+
+msgid "Minimum order"
+msgstr "حداقل سفارش"
+
+msgid "New coupon"
+msgstr "کد تخفیف تازه"
+
+msgid "No coupons yet."
+msgstr "هنوز کد تخفیفی ساخته نشده است."
+
+msgid "Not a date. Write it like 1405-01-01 or 2026-03-21."
+msgstr "تاریخ درست نیست. آن را مثل ۱۴۰۵-۰۱-۰۱ یا 2026-03-21 بنویسید."
+
+msgid "Not started yet"
+msgstr "هنوز شروع نشده"
+
+msgid "Note (only you see it)"
+msgstr "یادداشت (فقط خودتان می‌بینید)"
+
+msgid "Off"
+msgstr "غیرفعال"
+
+msgid "Percent off the items"
+msgstr "درصد از جمع اقلام"
+
+msgid "Recent orders with this coupon"
+msgstr "سفارش‌های اخیر با این کد"
+
+msgid "The coupon only works for orders in this currency."
+msgstr "این کد فقط برای سفارش‌هایی با همین واحد پول کار می‌کند."
+
+msgid "The discount must be more than zero."
+msgstr "تخفیف باید بیشتر از صفر باشد."
+
+msgid "The last day cannot be before the first day."
+msgstr "روز پایان نمی‌تواند پیش از روز شروع باشد."
+
+msgid "The last day it can be used. Leave empty for no end date."
+msgstr "آخرین روزی که می‌شود از آن استفاده کرد. برای بدون تاریخ پایان خالی بگذارید."
+
+msgid "The minimum cannot be negative."
+msgstr "حداقل نمی‌تواند منفی باشد."
+
+msgid "The smallest subtotal (before tax and shipping) it works for. 0 for no minimum."
+msgstr "کمترین جمع اقلام (پیش از مالیات و ارسال) که کد برای آن کار می‌کند. برای بدون حداقل ۰ بگذارید."
+
+msgid "Turn off"
+msgstr "غیرفعال کن"
+
+msgid "Turn on"
+msgstr "فعال کن"
+
+msgid "Use 3 to 40 Latin letters, digits, - or _."
+msgstr "از ۳ تا ۴۰ حرف لاتین، رقم، - یا _ استفاده کنید."
+
+msgid "Use at most two decimal places."
+msgstr "حداکثر دو رقم اعشار بنویسید."
+
+msgid "Used"
+msgstr "استفاده‌شده"
+
+msgid "Used by %(used)s of %(limit)s orders."
+msgstr "%(used)s سفارش از %(limit)s از آن استفاده کرده‌اند."
+
+msgid "Used by %(used)s orders (no limit)."
+msgstr "%(used)s سفارش از آن استفاده کرده‌اند (بدون محدودیت)."
+
+msgid "Used up"
+msgstr "تمام‌شده"
+
+msgid "Valid from"
+msgstr "معتبر از"
+
+msgid "Valid until"
+msgstr "معتبر تا"
+
+msgid "Valid until (inclusive)"
+msgstr "معتبر تا (خود آن روز هم)"

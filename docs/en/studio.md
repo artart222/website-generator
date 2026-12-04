@@ -307,6 +307,26 @@ log refer to. An order you do not want to keep working on is cancelled
 (while unpaid) or refunded through the state machine, and it stays in the
 list with that status.
 
+## Coupons
+
+**Coupons** lists every code with its discount, minimum order, uses, last
+day and status (active, not started yet, expired, used up or off). A coupon
+has a **code** (Latin letters, digits, `-` and `_`; stored upper-case), a
+**discount type** (percent off the items or a fixed amount), the
+**discount**, its **currency** (IRR by default on a Persian site; amounts
+are in rial), a **minimum order** (the items' subtotal before tax and
+shipping), an optional **maximum number of orders**, and **valid from** /
+**valid until (inclusive)** dates. Dates are whole days in the studio's time
+zone (`WG_STUDIO_TIME_ZONE`, Asia/Tehran by default) and can be written in
+the Jalali calendar (`1405-01-01`, Persian digits are fine) or the
+Gregorian one (`2026-03-21`); the Persian panel shows them in Jalali.
+
+A saved coupon works at checkout right away; no build is needed. Coupons
+are never deleted, so orders keep pointing at theirs: **Turn off** stops a
+coupon (and **Turn on** brings it back). The coupon page lists the recent
+orders that used it, and an order's page shows its coupon and discount.
+Every change is in the audit log.
+
 ## Card-to-card
 
 **Card-to-card** sets what the customer sees on the order status page after

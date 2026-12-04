@@ -81,5 +81,20 @@
   "search.results": "{count} نتیجه برای «{query}».",
   "search.results_label": "نتیجه‌های جست‌وجو",
   "search.loading": "در حال آماده‌سازی جست‌وجو…",
-  "search.error": "جست‌وجو اکنون در دسترس نیست."
+  "search.error": "جست‌وجو اکنون در دسترس نیست.",
+  "commerce.coupon_label": "کد تخفیف (اختیاری)",
+  "commerce.coupon_apply": "اعمال",
+  "islands.coupon_checking": "در حال بررسی کد تخفیف...",
+  "islands.coupon_applied": "کد تخفیف اعمال شد.",
+  "islands.coupon_discount": "تخفیف",
+  "islands.coupon_new_subtotal": "جمع اقلام پس از تخفیف:",
+  "islands.coupon_minimum": "حداقل سفارش:",
+  "islands.coupon_check_failed": "بررسی کد تخفیف ممکن نشد. دوباره تلاش کنید.",
+  "islands.coupon_not_found": "این کد تخفیف معتبر نیست.",
+  "islands.coupon_inactive": "این کد تخفیف دیگر فعال نیست.",
+  "islands.coupon_not_started": "این کد تخفیف هنوز فعال نشده است.",
+  "islands.coupon_expired": "مهلت این کد تخفیف تمام شده است.",
+  "islands.coupon_used_up": "ظرفیت استفاده از این کد تخفیف تمام شده است.",
+  "islands.coupon_below_minimum": "مبلغ سفارش شما کمتر از حداقل این کد تخفیف است.",
+  "islands.coupon_currency_mismatch": "این کد تخفیف برای واحد پول دیگری است."
 }

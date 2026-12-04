@@ -199,7 +199,58 @@ function addToCart(element) {
 
 // Only WHAT and HOW MANY are sent; the runtime prices the order from its own
 // catalog, reserves the stock and rejects client-supplied prices.
-function startCheckout(element, lines, metadata) {
+// Why the runtime refused a coupon (the "reason" of an invalid_coupon reply).
+function couponMessage(body) {
+  var reason = (body && body.reason) || 'not_found';
+  var messages = {
+    not_found: t('coupon_not_found', 'This coupon code is not valid.'),
+    inactive: t('coupon_inactive', 'This coupon is no longer active.'),
+    not_started: t('coupon_not_started', 'This coupon is not valid yet.'),
+    expired: t('coupon_expired', 'This coupon has expired.'),
+    used_up: t('coupon_used_up', 'This coupon has been used up.'),
+    below_minimum: t('coupon_below_minimum', 'Your order is below this coupon\'s minimum.'),
+    currency_mismatch: t('coupon_currency_mismatch', 'This coupon is for another currency.')
+  };
+  var text = messages[reason] || messages.not_found;
+  if (reason === 'below_minimum' && body.minimum !== undefined && body.currency) {
+    text += ' ' + t('coupon_minimum', 'Minimum order:') + ' ' + formatMoney(body.minimum, body.currency);
+  }
+  return text;
+}
+
+function runtimeFetch(element, path, payload) {
+  return getRuntimeConfig().then(function (runtimeConfig) {
+    var target = findRuntimeTarget(runtimeConfig, element.dataset.wgRuntimeTarget || '');
+    if (!target || !target.public_base_url) {
+      throw new Error(t('runtime_not_configured', 'Runtime target is not configured'));
+    }
+    return fetch(target.public_base_url.replace(/\/$/, '') + path, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+  });
+}
+
+// Ask the runtime what the cart pays with a coupon. Only the code and the
+// SKUs/quantities are sent; the runtime works out every amount itself.
+function checkCoupon(element, lines, code) {
+  return runtimeFetch(element, '/coupons/check', { coupon: code, lines: lines }).then(function (response) {
+    return response.json().catch(function () { return {}; }).then(function (body) {
+      if (response.ok) {
+        return body;
+      }
+      if (body && body.code === 'invalid_coupon') {
+        throw new Error(couponMessage(body));
+      }
+      throw new Error(t('coupon_check_failed', 'The coupon could not be checked. Try again.'));
+    });
+  });
+}
+
+function startCheckout(element, lines, metadata, coupon) {
   var payload = {
     metadata: metadata || {},
     success_url: resolveUrl(element.dataset.wgSuccessUrl || WG_BASE_PATH + '/order-confirmed/'),
@@ -207,19 +258,10 @@ function startCheckout(element, lines, metadata) {
     status_url: resolveUrl(element.dataset.wgStatusUrl || WG_BASE_PATH + '/order-status/'),
     lines: lines
   };
-  return getRuntimeConfig().then(function (runtimeConfig) {
-    var target = findRuntimeTarget(runtimeConfig, element.dataset.wgRuntimeTarget || '');
-    if (!target || !target.public_base_url) {
-      throw new Error(t('runtime_not_configured', 'Runtime target is not configured'));
-    }
-    return fetch(target.public_base_url.replace(/\/$/, '') + '/checkout/session', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
-  }).then(function (response) {
+  if (coupon) {
+    payload.coupon = coupon;
+  }
+  return runtimeFetch(element, '/checkout/session', payload).then(function (response) {
     if (response.status === 409) {
       return response.json().then(function (body) {
         var left = Object.keys((body && body.available) || {}).map(function (sku) {
@@ -228,9 +270,12 @@ function startCheckout(element, lines, metadata) {
         throw new Error(t('out_of_stock', 'Not enough stock left for:') + ' ' + left.join('، '));
       });
     }
-    if (response.status === 400 && payload.metadata.customer_email) {
-      return response.json().then(function (body) {
-        if (body && body.metadata) {
+    if (response.status === 400) {
+      return response.json().catch(function () { return {}; }).then(function (body) {
+        if (body && body.code === 'invalid_coupon') {
+          throw new Error(couponMessage(body));
+        }
+        if (body && body.metadata && payload.metadata.customer_email) {
           throw new Error(t('email_invalid', 'Check the e-mail address.'));
         }
         throw new Error(t('checkout_request_failed', 'Checkout request failed'));
@@ -420,6 +465,10 @@ function renderOrderStatus(element, payload) {
     });
     result.appendChild(list);
   }
+  if (payload.coupon_code && Number(payload.discount_amount || 0) > 0) {
+    appendText(result, 'p', 'wg-commerce-order__discount',
+      t('coupon_discount', 'Discount') + ' (' + payload.coupon_code + '): \u2212' + formatMoney(payload.discount_amount, payload.currency));
+  }
   if (payload.total_amount !== undefined) {
     appendText(result, 'p', 'wg-commerce-order__total',
       t('order_total', 'Total') + ': ' + formatMoney(payload.total_amount, payload.currency));
@@ -489,6 +538,72 @@ function mountOrderStatus(element) {
   element.dataset.statusMounted = 'true';
 }
 
+function readCoupon(element) {
+  var input = element.querySelector('[data-cart-coupon]');
+  return input && input.value ? input.value.trim() : '';
+}
+
+function setCouponFeedback(element, text, isError) {
+  var feedback = element.querySelector('[data-cart-coupon-feedback]');
+  if (!feedback) {
+    return;
+  }
+  feedback.textContent = text || '';
+  feedback.style.color = isError ? '#8d1f1f' : '';
+  var input = element.querySelector('[data-cart-coupon]');
+  if (input) {
+    if (isError) {
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }
+}
+
+// The preview is only informative: checkout checks the coupon again.
+function mountCoupon(element) {
+  var apply = element.querySelector('[data-cart-coupon-apply]');
+  var input = element.querySelector('[data-cart-coupon]');
+  if (!apply || !input) {
+    return;
+  }
+  function run() {
+    var code = readCoupon(element);
+    var cart = readCart();
+    if (!code) {
+      setCouponFeedback(element, '', false);
+      return;
+    }
+    if (!cart.items.length) {
+      setCouponFeedback(element, t('cart_empty', 'Your cart is empty.'), true);
+      return;
+    }
+    apply.disabled = true;
+    setCouponFeedback(element, t('coupon_checking', 'Checking the coupon...'), false);
+    checkCoupon(element, cartLines(cart), code).then(function (result) {
+      setCouponFeedback(element,
+        t('coupon_applied', 'Coupon applied.') + ' ' +
+        t('coupon_discount', 'Discount') + ': ' + formatMoney(result.discount_amount, result.currency) + ' - ' +
+        t('coupon_new_subtotal', 'Items after discount:') + ' ' + formatMoney(result.subtotal_after_discount, result.currency),
+        false);
+    }).catch(function (error) {
+      setCouponFeedback(element, error.message, true);
+    }).then(function () {
+      apply.disabled = false;
+    });
+  }
+  apply.addEventListener('click', run);
+  input.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      run();
+    }
+  });
+  input.addEventListener('input', function () {
+    setCouponFeedback(element, '', false);
+  });
+}
+
 function mountCart(element) {
   if (element.dataset.cartMounted === 'true') {
     return;
@@ -506,7 +621,7 @@ function mountCart(element) {
       // Optional: where the order e-mails go (when the shop sends them).
       var emailInput = element.querySelector('[data-cart-email]');
       var email = emailInput && emailInput.value ? emailInput.value.trim() : '';
-      startCheckout(element, cartLines(cart), email ? { customer_email: email } : {}).then(function (result) {
+      startCheckout(element, cartLines(cart), email ? { customer_email: email } : {}, readCoupon(element)).then(function (result) {
         // The order now holds these items; start a fresh cart.
         writeCart({ items: [] });
         window.location.href = result.redirect_url;
@@ -516,10 +631,12 @@ function mountCart(element) {
       });
     });
   }
+  mountCoupon(element);
   // Another tab changed the cart.
   window.addEventListener('storage', function (event) {
     if (event.key === 'wg-cart') {
       renderCart(element);
+      setCouponFeedback(element, '', false);
     }
   });
   element.dataset.cartMounted = 'true';

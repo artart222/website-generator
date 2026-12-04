@@ -29,7 +29,7 @@ MAX_QUANTITY = 100
 MAX_LINES = 50
 CLIENT_PRICING_FIELDS = frozenset(
     {"price", "unit_price", "amount", "subtotal", "subtotal_amount", "tax", "tax_amount",
-     "shipping", "shipping_amount", "total", "total_amount"}
+     "shipping", "shipping_amount", "total", "total_amount", "discount", "discount_amount"}
 )
 
 
@@ -227,6 +227,9 @@ class RuntimeContext:
         forbidden = sorted(CLIENT_PRICING_FIELDS.intersection(order_input))
         if forbidden:
             raise CheckoutRejected({f: "Prices are computed by the server." for f in forbidden})
+        if str(order_input.get("coupon") or "").strip():
+            # The mock has no coupons; the real runtime checks them (runtime.coupons).
+            raise CheckoutRejected({"code": "invalid_coupon", "reason": "not_found"})
 
         raw_lines = order_input.get("lines")
         if raw_lines is None:
@@ -438,7 +441,10 @@ class MockRuntimeRequestHandler(BaseHTTPRequestHandler):
                     payload, self.server.order_store
                 )
             except CheckoutRejected as exc:
-                self._send_json(400, {"error": "invalid_checkout", "detail": exc.detail})
+                body: dict[str, Any] = {"error": "invalid_checkout", "detail": exc.detail}
+                if exc.detail.get("code") == "invalid_coupon":
+                    body.update(exc.detail)
+                self._send_json(400, body)
                 return
             self._send_json(200, session)
             return

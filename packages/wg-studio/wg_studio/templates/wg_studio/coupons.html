@@ -1,0 +1,27 @@
+{% extends "wg_studio/base.html" %}
+{% load i18n wg_studio_l10n %}
+{% block title %}{% translate "Coupons" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Coupons" %}</h1>
+<p class="actions"><a class="button" href="{% url "wg_studio:coupon_new" %}">{% translate "New coupon" %}</a></p>
+<p class="help">{% translate "Customers type the code in the cart. The shop checks it and works out the discount itself, before tax and shipping; the price the browser shows is never trusted." %}</p>
+{% if rows %}
+<table>
+  <thead><tr><th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Discount" %}</th><th scope="col">{% translate "Minimum order" %}</th><th scope="col">{% translate "Used" %}</th><th scope="col">{% translate "Valid until" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td><a href="{% url "wg_studio:coupon_edit" row.coupon.pk %}" dir="ltr">{{ row.coupon.code }}</a></td>
+      <td>{{ row.discount }}</td>
+      <td>{{ row.minimum|default:"—" }}</td>
+      <td>{% if row.coupon.max_uses is not None %}{% blocktranslate with used=row.coupon.used_count|num limit=row.coupon.max_uses|num %}{{ used }} of {{ limit }}{% endblocktranslate %}{% else %}{{ row.coupon.used_count|num }}{% endif %}</td>
+      <td>{{ row.expires|default:"—" }}</td>
+      <td>{% include "wg_studio/_coupon_state.html" with state=row.state %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="card">{% translate "No coupons yet." %}</p>
+{% endif %}
+{% endblock %}

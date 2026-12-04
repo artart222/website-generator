@@ -11,6 +11,7 @@ from .integrations.state_machine import InvalidTransitionError
 from .inventory import record_inventory_change
 from .models import (
     AuditEvent,
+    Coupon,
     IntegrationOutboxEvent,
     InventoryAdjustment,
     InventoryItem,
@@ -199,6 +200,13 @@ class PaymentAttemptInline(ReadOnlyInlineMixin, admin.TabularInline):
         "metadata",
         "created_at",
     ]
+
+
+@admin.register(Coupon)
+class CouponAdmin(AdminAuditMixin, admin.ModelAdmin):
+    list_display = ("code", "kind", "value", "currency", "used_count", "max_uses", "expires_at", "is_active")
+    search_fields = ("code", "note")
+    readonly_fields = ("used_count",)
 
 
 @admin.register(Order)

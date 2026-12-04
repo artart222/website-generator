@@ -138,6 +138,8 @@ def order_detail(request: HttpRequest, order_id: str) -> HttpResponse:
             request, site=site, order=order, status=_status(order), lines=lines, timeline=timeline,
             totals={
                 "subtotal": money(order.subtotal_amount, order.currency, site),
+                "discount": money(order.discount_amount, order.currency, site) if order.discount_amount else "",
+                "coupon": order.coupon_code,
                 "shipping": money(order.shipping_amount, order.currency, site),
                 "tax": money(order.tax_amount, order.currency, site),
                 "total": money(order.total_amount, order.currency, site),

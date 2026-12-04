@@ -117,6 +117,10 @@ class Order(models.Model):
     success_url = models.URLField(blank=True)
     failure_url = models.URLField(blank=True)
     status_url = models.URLField(blank=True)
+    # A coupon applied at checkout: the code and the discount the server
+    # worked out (total = subtotal - discount + tax + shipping).
+    coupon_code = models.CharField(max_length=40, blank=True, default="")
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -126,6 +130,41 @@ class Order(models.Model):
 
     def __str__(self) -> str:
         return self.order_id  # type: ignore[no-any-return]  # untyped Django ORM
+
+
+class Coupon(models.Model):
+    """A discount code, checked and applied only by the server at checkout.
+
+    ``percent`` takes ``value`` percent off the subtotal; ``fixed`` takes
+    ``value`` (in ``currency``, rial for IRR) off. ``min_order_amount`` is the
+    smallest subtotal it applies to, ``max_uses`` how many orders may use it
+    (empty = no limit; a cancelled order gives its use back), and
+    ``starts_at``/``expires_at`` the period it is valid in.
+    """
+
+    KIND_PERCENT = "percent"
+    KIND_FIXED = "fixed"
+    KIND_CHOICES = [(KIND_PERCENT, _("Percent off")), (KIND_FIXED, _("Amount off"))]
+
+    code = models.CharField(max_length=40, unique=True)
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES, default=KIND_PERCENT)
+    value = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=12, default="IRR")
+    min_order_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    max_uses = models.PositiveIntegerField(null=True, blank=True)
+    used_count = models.PositiveIntegerField(default=0)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    note = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "code"]
+
+    def __str__(self) -> str:
+        return self.code  # type: ignore[no-any-return]  # untyped Django ORM
 
 
 class OrderLine(models.Model):

@@ -17,6 +17,7 @@ from typing import Any
 from processor.base_processor import ContentProcessor
 from processor.factory import _PROCESSOR_MAP, create_content_processor
 from processor.highlighting import HighlightSettings
+from processor.markdown_processor import process_source_content
 from wg_contracts.hooks import LifecycleEvent
 
 from .build_context import BuildContext
@@ -236,7 +237,7 @@ class ContentDiscoverer:
                     processor = processors["md"] = create_content_processor(
                         "md", self.ctx.theme_manager.highlight_settings()
                     )
-                html = processor.process(body)
+                html = process_source_content(processor, body, page.source_filepath)
                 front_matter = processor.get_metadata()
                 if isinstance(front_matter, dict) and front_matter:
                     document["metadata"] = {**front_matter, **document["metadata"]}
@@ -323,7 +324,7 @@ def _parse_source(path: Path) -> tuple[str, str, dict]:
             ext, _WORKER_HIGHLIGHT
         )
     raw = Path(path).read_text(encoding="utf-8")
-    html = processor.process(raw)
+    html = process_source_content(processor, raw, path)
     metadata = processor.get_metadata()
     return raw, html, metadata if isinstance(metadata, dict) else {}
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
 import tomllib
@@ -42,12 +43,41 @@ def test_every_workflow_has_a_read_only_token():
             )
 
 
+# The artart.dev deploy workflow is the one place that reads repository
+# secrets: the key of a server user that can only rsync into the web root, the
+# server address and its pinned host key. Nothing else may use any secret.
+DEPLOY_SECRETS = {
+    "deploy-artart.yml": {"ARTART_DEPLOY_KEY", "ARTART_DEPLOY_HOST", "ARTART_KNOWN_HOSTS"},
+}
+
+
 def test_workflows_never_publish_or_use_secrets():
     for path in sorted(WORKFLOWS.glob("*.yml")):
         text = path.read_text(encoding="utf-8")
-        assert "secrets." not in text, path.name
+        used = set(re.findall(r"secrets\.([A-Za-z0-9_]+)", text))
+        assert used <= DEPLOY_SECRETS.get(path.name, set()), f"{path.name} uses {sorted(used)}"
         for forbidden in ("twine upload", "pypa/gh-action-pypi-publish", "id-token: write"):
             assert forbidden not in text, f"{path.name}: {forbidden}"
+
+
+def test_deploy_workflow_is_narrow_and_pins_the_host():
+    data = _workflow("deploy-artart.yml")
+    triggers = data[True]  # the bare `on:` key
+    assert set(triggers) == {"push", "workflow_dispatch"}  # never pull_request
+    assert triggers["push"]["branches"] == ["main"]
+    assert set(triggers["push"]["paths"]) == {
+        "examples/artart-dev/**",
+        "packages/wg-core/**",
+        "packages/wg-themes/**",
+        ".github/workflows/deploy-artart.yml",
+    }
+    assert data["concurrency"]["cancel-in-progress"] is False
+    text = (WORKFLOWS / "deploy-artart.yml").read_text(encoding="utf-8")
+    assert "StrictHostKeyChecking=yes" in text and "UserKnownHostsFile=" in text
+    assert "StrictHostKeyChecking=no" not in text and "ssh-keyscan" not in text
+    assert "--delete" in text and "wgdeploy@" in text
+    # The server address is a secret, never written into the public repo.
+    assert not re.search(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", text)
 
 
 def test_tests_workflow_measures_coverage_and_installs_built_wheels():

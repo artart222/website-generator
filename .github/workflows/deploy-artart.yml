@@ -1,0 +1,108 @@
+name: Deploy artart.dev
+
+# Builds examples/artart-dev and publishes it to the production web root over
+# rsync. The deploy key belongs to a dedicated, locked-down server user whose
+# SSH key can only run rrsync inside /var/www/artart.dev (no shell, no port
+# forwarding, no PTY, write-only). Secrets (Settings > Secrets and variables >
+# Actions):
+#   ARTART_DEPLOY_KEY    private key of that deploy user
+#   ARTART_DEPLOY_HOST   address of the server
+#   ARTART_KNOWN_HOSTS   the server's pinned host key line (known_hosts format)
+# The host address is a secret on purpose: the repository is public and the
+# site sits behind Cloudflare.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "examples/artart-dev/**"
+      - "packages/wg-core/**"
+      - "packages/wg-themes/**"
+      - ".github/workflows/deploy-artart.yml"
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of cancelling a running sync.
+concurrency:
+  group: deploy-artart
+  cancel-in-progress: false
+
+# Read-only token: the job only checks out code.
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy artart.dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.repository == 'artart222/website-generator'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install the generator
+        run: >-
+          python -m pip install
+          ./packages/wg-contracts ./packages/wg-themes ./packages/wg-core .
+
+      - name: Build the site (production base URL comes from config.yaml)
+        working-directory: examples/artart-dev
+        run: |
+          rm -rf output
+          wg build --config config.yaml
+
+      - name: Check the build before touching the server
+        working-directory: examples/artart-dev
+        run: |
+          for f in output/index.html output/blog/index.html output/sitemap.xml \
+                   output/feed.xml output/styles/theme-base.css; do
+            test -s "$f" || { echo "missing or empty: $f" >&2; exit 1; }
+          done
+          count=$(find output -type f | wc -l)
+          echo "built $count files"
+          test "$count" -ge 10 || { echo "too few files, refusing to deploy" >&2; exit 1; }
+          grep -q 'rel="canonical" href="https://artart.dev/' output/index.html \
+            || { echo "canonical URL is not https://artart.dev/" >&2; exit 1; }
+          if grep -o '<loc>[^<]*' output/sitemap.xml | grep -v '^<loc>https://artart.dev/'; then
+            echo "sitemap has URLs outside https://artart.dev/" >&2; exit 1
+          fi
+
+      - name: Install the deploy key and the pinned host key
+        env:
+          ARTART_DEPLOY_KEY: ${{ secrets.ARTART_DEPLOY_KEY }}
+          ARTART_KNOWN_HOSTS: ${{ secrets.ARTART_KNOWN_HOSTS }}
+        run: |
+          test -n "$ARTART_DEPLOY_KEY" || { echo "secret ARTART_DEPLOY_KEY is not set" >&2; exit 1; }
+          test -n "$ARTART_KNOWN_HOSTS" || { echo "secret ARTART_KNOWN_HOSTS is not set" >&2; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$ARTART_DEPLOY_KEY" > ~/.ssh/artart_deploy
+          chmod 600 ~/.ssh/artart_deploy
+          printf '%s\n' "$ARTART_KNOWN_HOSTS" > ~/.ssh/known_hosts_artart
+          chmod 644 ~/.ssh/known_hosts_artart
+
+      - name: Sync to /var/www/artart.dev
+        env:
+          ARTART_DEPLOY_HOST: ${{ secrets.ARTART_DEPLOY_HOST }}
+        run: |
+          test -n "$ARTART_DEPLOY_HOST" || { echo "secret ARTART_DEPLOY_HOST is not set" >&2; exit 1; }
+          # The remote path is relative to the web root: rrsync pins it there.
+          # No -o/-g/-p: the deploy user cannot chown, and files must stay
+          # world-readable for nginx (the --chmod sets that).
+          rsync -rlt --delete --chmod=D755,F644 --itemize-changes \
+            -e "ssh -i $HOME/.ssh/artart_deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts_artart" \
+            examples/artart-dev/output/ "wgdeploy@${ARTART_DEPLOY_HOST}:./"
+
+      - name: Smoke-test the live site
+        run: |
+          for path in / /blog/; do
+            curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null \
+              -w "$path -> %{http_code}\n" "https://artart.dev$path"
+          done
+
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f ~/.ssh/artart_deploy ~/.ssh/known_hosts_artart

@@ -237,6 +237,34 @@ def _watch_and_rebuild(
         watcher.close()
 
 
+def cmd_check(args: argparse.Namespace) -> int:
+    from core.linkcheck import check_output, format_json, format_text
+    from core.urls import base_path_from_config
+
+    config = bootstrap(args.config)
+    if not args.no_build:
+        compose_project(config, allow_output_outside_project=bool(args.force)).build()
+    output_dir = Path(config.get("build.output_directory", config.get("output_directory")))
+    if not output_dir.is_dir():
+        logger.error("Output folder not found: %s (run `wg build` first, or drop --no-build)", output_dir)
+        return 2
+    report = check_output(
+        output_dir,
+        base_path=base_path_from_config(config),
+        base_url=str(config.get("site.base_url", "") or ""),
+        external=args.external,
+        timeout=args.timeout,
+    )
+    if not report.pages:
+        logger.error("No HTML pages found in %s", output_dir)
+        return 2
+    if args.json:
+        print(format_json(report, strict=args.strict))
+    else:
+        print(format_text(report))
+    return report.exit_code(strict=args.strict)
+
+
 def cmd_deploy(args: argparse.Namespace) -> int:
     from core.deploy import DeployError, deploy, list_targets
 
@@ -739,6 +767,42 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     watch_parser.set_defaults(func=cmd_watch)
+
+    check_parser = subparsers.add_parser(
+        "check",
+        help="Build the site and check it for broken links, missing images and missing alt text",
+    )
+    check_parser.add_argument("--config", default="config.yaml")
+    check_parser.add_argument(
+        "--no-build",
+        action="store_true",
+        help="Check the existing output folder without building first.",
+    )
+    check_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail on warnings (images without alt text) as well as errors.",
+    )
+    check_parser.add_argument(
+        "--json", action="store_true", help="Print the report as JSON"
+    )
+    check_parser.add_argument(
+        "--external",
+        action="store_true",
+        help="Also request external http(s) links (reported as warnings; needs network).",
+    )
+    check_parser.add_argument(
+        "--timeout",
+        type=float,
+        default=10.0,
+        help="Seconds to wait for each external link with --external (default: 10).",
+    )
+    check_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Allow build.output_directory outside the project folder.",
+    )
+    check_parser.set_defaults(func=cmd_check)
 
     deploy_parser = subparsers.add_parser(
         "deploy", help="Build and publish the site to a deploy target"

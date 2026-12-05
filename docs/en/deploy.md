@@ -58,6 +58,57 @@ export CLOUDFLARE_API_TOKEN=...   # from your shell, never from config.yaml
 wg deploy cloudflare
 ```
 
+## Check before you publish
+
+`wg check` builds the site and scans the HTML it wrote, so a broken link never
+goes live. Add `--no-build` to scan the existing output folder instead.
+
+```bash
+wg check
+wg check --no-build --strict
+wg check --json > check-report.json
+```
+
+**Errors** (the command exits with 1):
+
+- a broken internal link: an `href` or `src` that points to a page or file that
+  is not in the output (pages, stylesheets, scripts, media, `srcset`);
+- a broken anchor: `#id` that no element on the target page has;
+- a missing image: an `<img>` (or a `<picture>` source or video poster) whose
+  file is not in the output, or an empty `src`;
+- a root-relative URL that does not start with `site.base_path`, which would
+  break on a sub-path such as `https://user.github.io/repo/`.
+
+**Warnings** (the exit code stays 0 unless you pass `--strict`):
+
+- an `<img>` with no `alt` attribute. `alt=""` is accepted: it marks the image
+  as decorative on purpose (so does `role="presentation"`).
+
+Addresses on your own `site.base_url` are checked like internal links;
+`mailto:`, `tel:` and other sites are not. File names are matched exactly, so a
+link such as `/Blog/` that works on macOS or Windows but not on a Linux server
+is reported. The report lists each problem by file, line and element, grouped by
+kind, and ends with a summary. Exit codes: 0 clean, 1 problems, 2 nothing to
+check (no output folder or no pages).
+
+| Option | Effect |
+| --- | --- |
+| `--config PATH` | Config file (default `config.yaml`). |
+| `--no-build` | Check the existing output folder without building. |
+| `--strict` | Warnings fail the command too. |
+| `--json` | Print the report as JSON (`ok`, `summary`, `problems`). |
+| `--external` | Also request external `http(s)` links. A link that does not answer is a warning, never an error. |
+| `--timeout SECONDS` | Wait per external link (default 10). |
+| `--force` | Allow `build.output_directory` outside the project, as for `wg build`. |
+
+To make it part of a GitHub Actions deploy, run it between the build and the
+upload:
+
+```yaml
+- run: wg build --config config.yaml
+- run: wg check --no-build --config config.yaml
+```
+
 ## Checkout on a separate origin
 
 Pages only serve static files. Run the runtime on a VPS (see

@@ -94,6 +94,14 @@ Watch content, theme files, and config for changes:
 wg watch
 ```
 
+Check the built site for broken links, missing images and images without alt
+text (it builds first; `--no-build` checks the existing output, `--strict` also
+fails on warnings, `--json` prints a machine-readable report):
+
+```bash
+wg check
+```
+
 Launch the Django runtime companion:
 
 ```bash

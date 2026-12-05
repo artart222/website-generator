@@ -78,6 +78,11 @@ def test_deploy_workflow_is_narrow_and_pins_the_host():
     assert "--delete" in text and "wgdeploy@" in text
     # The server address is a secret, never written into the public repo.
     assert not re.search(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", text)
+    # A broken link must stop the deploy: `wg check` runs before the upload.
+    runs = [str(step.get("run", "")) for step in data["jobs"]["deploy"]["steps"]]
+    check = next(i for i, run in enumerate(runs) if "wg check" in run)
+    upload = next(i for i, run in enumerate(runs) if "rsync " in run)
+    assert check < upload
 
 
 def test_tests_workflow_measures_coverage_and_installs_built_wheels():

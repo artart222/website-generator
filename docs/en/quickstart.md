@@ -27,6 +27,15 @@ Open http://127.0.0.1:8000. Every save rebuilds only the changed pages and
 reloads the open browser tabs. `--full` rebuilds everything, `--poll`
 forces polling when file-system events are not available.
 
+Before you publish, check the built site for broken links and missing images:
+
+```bash
+wg check
+```
+
+It exits with a non-zero status when it finds an error, so it also works in CI
+(see [Deploy](deploy.md#check-before-you-publish)).
+
 ## Write content
 
 Pages are Markdown with YAML front matter:

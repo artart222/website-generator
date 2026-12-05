@@ -71,6 +71,10 @@ jobs:
             echo "sitemap has URLs outside https://artart.dev/" >&2; exit 1
           fi
 
+      - name: Check links and images (wg check)
+        working-directory: examples/artart-dev
+        run: wg check --no-build --config config.yaml
+
       - name: Install the deploy key and the pinned host key
         env:
           ARTART_DEPLOY_KEY: ${{ secrets.ARTART_DEPLOY_KEY }}

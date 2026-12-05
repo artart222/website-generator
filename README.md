@@ -42,6 +42,8 @@ built with Website Generator; its source is in
   matching.
 - **Parallel builds** (`build.workers` or `wg build -j`) with output
   identical to a serial build.
+- **`wg check`** finds broken links, broken anchors, missing images and
+  images without alt text in the built site, and fails CI when it should.
 - **External content sources** (JSON or HTTP) so a collection can come from a
   CMS instead of files.
 - **Django templates by default**; **Jinja2 is opt-in**

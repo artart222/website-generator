@@ -15,7 +15,7 @@ and an admin panel). It works offline, needs no CDN and has Persian
 4. [Configuration](configuration.md): `config.yaml`, `base_path`, extensions, Django templates (the default) or opt-in Jinja2, client-side search, external content sources and parallel builds.
 5. [SEO](seo.md): meta tags, Open Graph, JSON-LD and `robots.txt`.
 6. [Shop and runtime](commerce.md): products, cart and stock, coupons, payments and the admin panel.
-7. [Deploy](deploy.md): `wg deploy` to your server, GitHub Pages or Cloudflare Pages, and several sites in one process (`WG_SITES_FILE`, `assign_site_data`).
+7. [Deploy](deploy.md): `wg deploy` to your server, GitHub Pages or Cloudflare Pages, `wg check` for broken links before you publish, and several sites in one process (`WG_SITES_FILE`, `assign_site_data`).
 8. [Docker Compose](docker.md): the whole stack with one command, including Studio, and offline builds.
 9. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
 10. [Studio](studio.md): the Persian-first web panel for editing, building and publishing, with roles, invites and an activity log.

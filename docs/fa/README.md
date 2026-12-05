@@ -15,7 +15,7 @@ Website Generator از Markdown، YAML و بسته‌های قالب یک سای
 4. [پیکربندی](configuration.md): `config.yaml`، `base_path`، افزونه‌ها، قالب‌های Django (پیش‌فرض) یا Jinja2 اختیاری، جست‌وجوی سمت کاربر، منبع محتوای بیرونی و بیلد موازی.
 5. [سئو](seo.md): متاتگ‌ها، Open Graph، JSON-LD و `robots.txt`.
 6. [فروشگاه و runtime](commerce.md): محصولات، سبد خرید و موجودی، کد تخفیف، پرداخت و پنل مدیریت.
-7. [انتشار](deploy.md): `wg deploy` روی سرور خودتان، GitHub Pages یا Cloudflare Pages، و چند سایت در یک فرایند (`WG_SITES_FILE`، `assign_site_data`).
+7. [انتشار](deploy.md): `wg deploy` روی سرور خودتان، GitHub Pages یا Cloudflare Pages، `wg check` برای پیوندهای شکسته پیش از انتشار، و چند سایت در یک فرایند (`WG_SITES_FILE`، `assign_site_data`).
 8. [داکر کامپوز](docker.md): کل مجموعه با یک دستور، از جمله استودیو، و ساخت آفلاین.
 9. [اجرا در ایران](iran.md): چه چیزهایی بدون PyPI، CDN یا گیت‌هاب کار می‌کند.
 10. [استودیو](studio.md): پنل وب فارسی‌محور برای ویرایش، بیلد و انتشار، با نقش‌ها، دعوت‌ها و گزارش فعالیت.

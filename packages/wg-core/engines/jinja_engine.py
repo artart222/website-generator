@@ -94,7 +94,8 @@ class JinjaTemplateEngine(TemplateEngine):
         try:
             return self.environment.get_template(template_name)
         except self._jinja.TemplateSyntaxError as exc:
-            where = exc.filename or exc.name or template_name
+            # Template names are forward-slash paths on every platform; Jinja reports the file path.
+            where = str(exc.filename or exc.name or template_name).replace("\\", "/")
             msg = (
                 f"{where}, line {exc.lineno}: {exc.message}. With build.template_engine: jinja, "
                 "templates written for Django may only use the tags wg themes use "

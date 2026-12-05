@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 import pytest
-from site_factory import REPO_ROOT, build_site, make_site, page, read
+from site_factory import REPO_ROOT, build_site, make_site, page, read, run_node
 from wg_commerce.catalog import catalog_entries, normalize_product
 from wg_commerce.presentation import (
     PRODUCT_CONTEXT_KEYS,
@@ -244,6 +244,7 @@ def test_blog_docs_portfolio_starters_build_without_commerce_or_runtime(tmp_path
             cwd=site.parent,
             capture_output=True,
             text=True,
+            encoding="utf-8",
             env={**os.environ, "PYTHONPATH": os.fspath(REPO_ROOT)},
             check=False,
         )
@@ -297,7 +298,6 @@ def test_core_islands_script_has_no_shop_code(tmp_path, monkeypatch):
 
 def test_commerce_islands_are_included_and_register(tmp_path, monkeypatch):
     import shutil
-    import subprocess
 
     script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"])
     assert "wg.register('commerce/cart', mountCart);" in script
@@ -310,7 +310,7 @@ def test_commerce_islands_are_included_and_register(tmp_path, monkeypatch):
         + script
         + ";console.log(Object.keys(window.wgIslands.components).sort().join(','));"
     )
-    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, encoding="utf-8", check=True)
+    result = run_node(node, harness, check=True)
     assert result.stdout.strip() == "commerce/cart,commerce/checkout_button,commerce/order_status"
 
 
@@ -455,14 +455,13 @@ setTimeout(function () {
 
 def test_cart_collects_several_products_and_checks_them_out_together(tmp_path, monkeypatch):
     import shutil
-    import subprocess
 
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not installed")
     script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"])
     harness = CART_HARNESS.replace("__SCRIPT__", script)
-    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, encoding="utf-8", check=False)
+    result = run_node(node, harness)
     assert result.returncode == 0, result.stderr
     data = json.loads(result.stdout.strip().splitlines()[-1])
     assert data["rows"] == 2
@@ -520,7 +519,6 @@ setTimeout(function () { console.log(box.q['[data-order-status-result]'].textCon
 
 def _order_status_text(tmp_path, monkeypatch, order: dict, site: dict | None = None) -> str:
     import shutil
-    import subprocess
 
     node = shutil.which("node")
     if node is None:
@@ -528,7 +526,7 @@ def _order_status_text(tmp_path, monkeypatch, order: dict, site: dict | None = N
     script = _islands_js(tmp_path, monkeypatch, ["wg-commerce"], site)
     harness = STATUS_HARNESS.replace("__SCRIPT__", script).replace("__ORDER__", json.dumps(order))
     env = {**os.environ, "TZ": "Asia/Tehran"}
-    result = subprocess.run([node, "-e", harness], capture_output=True, text=True, encoding="utf-8", check=False, env=env)
+    result = run_node(node, harness, env=env)
     assert result.returncode == 0, result.stderr
     return result.stdout
 

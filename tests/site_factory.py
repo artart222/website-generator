@@ -7,6 +7,9 @@ into a temp folder, and ``build_site`` builds it through the real pipeline.
 from __future__ import annotations
 
 import shutil
+import subprocess
+import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -133,3 +136,27 @@ def build_site(root: Path, *, config_name: str = "config.yaml", caplog=None):
 
 def read(root: Path, relative: str) -> str:
     return (root / relative).read_text(encoding="utf-8")
+
+
+def run_node(
+    node: str, code: str, *, env: Mapping[str, str] | None = None, check: bool = False
+) -> subprocess.CompletedProcess[str]:
+    """Run JavaScript with Node from a file, reading its output as UTF-8.
+
+    ``node -e <code>`` puts the whole script on the command line, which Windows
+    caps at about 32,000 characters (WinError 206); the bundled islands script is
+    longer than that. The default text encoding there is the ANSI code page, not
+    UTF-8, so the output encoding is explicit.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        script = Path(folder) / "harness.js"
+        script.write_text(code, encoding="utf-8")
+        return subprocess.run(
+            [node, str(script)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=check,
+            env=None if env is None else dict(env),
+            timeout=60,
+        )

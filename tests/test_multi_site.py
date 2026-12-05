@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
@@ -202,7 +203,9 @@ def test_config_and_folders_follow_the_active_site(sites, monkeypatch):
         assert integrations_config_path() == str((sites / "books" / "config.yaml").resolve())
         assert studio_data_dir() == (sites / "studio-data").resolve()  # one shared database
         assert studio_target()["root"] == str(sites / "public" / "books")
-    assert studio_target({"WG_STUDIO_PUBLISH_DIR": "/srv/www", "WG_STUDIO_SITE_KEY": "tea"})["root"] == "/srv/www/tea"
+    assert studio_target({"WG_STUDIO_PUBLISH_DIR": "/srv/www", "WG_STUDIO_SITE_KEY": "tea"})["root"] == os.path.join(
+        "/srv/www", "tea"
+    )  # the platform's own separator
 
 
 def test_the_accounting_export_is_one_file_per_site(sites, monkeypatch):

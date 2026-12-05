@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
-from tests.site_factory import build_site, make_site, page, read
+from tests.site_factory import build_site, make_site, page, read, run_node
 
 SEARCH_JS = (
     Path(__file__).resolve().parent.parent
@@ -179,9 +178,7 @@ def test_the_browser_normalizes_like_the_build():
         "const order = s.search(entries, 'tea').map(h => h.entry.page.t);"
         "console.log(JSON.stringify({n: samples.map(s.normalize), hits, order}));"
     )
-    result = subprocess.run(
-        ["node", "-e", script], capture_output=True, text=True, check=True, timeout=30
-    )
+    result = run_node("node", script, check=True)
     data = json.loads(result.stdout)
     assert data["n"] == [normalize(sample) for sample in samples]
     assert data["hits"] == ["Persian tea"]

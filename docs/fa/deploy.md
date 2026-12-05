@@ -105,7 +105,7 @@ wg check --json > check-report.json
 
 ```yaml
 - run: wg build --config config.yaml
-- run: wg check --no-build --config config.yaml
+- run: wg check --no-build --strict --config config.yaml
 ```
 
 ## پرداخت روی مبدأ جداگانه

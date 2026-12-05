@@ -83,6 +83,7 @@ def test_deploy_workflow_is_narrow_and_pins_the_host():
     check = next(i for i, run in enumerate(runs) if "wg check" in run)
     upload = next(i for i, run in enumerate(runs) if "rsync " in run)
     assert check < upload
+    assert "--strict" in runs[check]
 
 
 def test_tests_workflow_measures_coverage_and_installs_built_wheels():

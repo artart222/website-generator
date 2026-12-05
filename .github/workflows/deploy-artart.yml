@@ -73,7 +73,7 @@ jobs:
 
       - name: Check links and images (wg check)
         working-directory: examples/artart-dev
-        run: wg check --no-build --config config.yaml
+        run: wg check --no-build --strict --config config.yaml
 
       - name: Install the deploy key and the pinned host key
         env:

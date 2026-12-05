@@ -106,7 +106,7 @@ upload:
 
 ```yaml
 - run: wg build --config config.yaml
-- run: wg check --no-build --config config.yaml
+- run: wg check --no-build --strict --config config.yaml
 ```
 
 ## Checkout on a separate origin

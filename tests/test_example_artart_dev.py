@@ -21,5 +21,10 @@ def test_the_artart_dev_example_builds_with_django_templates(tmp_path, monkeypat
     assert "My Design Choices For Websites Generator" in post
     assert (site / "output" / "assets" / "project-screenshot.png").is_file()
     assert (site / "output" / "blog" / "index.html").is_file()
+    newer = (site / "output" / "blog" / "building-website-generator" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "Building Website Generator" in newer
+    assert "is_dark_color" in newer
     assert not [r for r in caplog.records if r.levelname in {"WARNING", "ERROR"}]
 

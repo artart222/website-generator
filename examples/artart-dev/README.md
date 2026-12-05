@@ -4,8 +4,8 @@
 
 The portfolio and blog of Artin Mobasher, [artart.dev](https://artart.dev),
 rebuilt with today's Website Generator as a self-contained example: a home
-page with hero, project cards and a call-to-action block, a blog index, one
-blog post, the bundled `minimal-blog` theme, client-side search, a sitemap
+page with hero, project cards and a call-to-action block, a blog index, two
+blog posts, the bundled `minimal-blog` theme, client-side search, a sitemap
 and feeds.
 
 ![The rebuilt home page](screenshot-home.png)
@@ -20,9 +20,10 @@ wg build
 wg serve --build-first
 ```
 
-Open http://127.0.0.1:8000 for the home page and
-http://127.0.0.1:8000/blog/project-design/ for the post. The site is written
-to `output/`, which git ignores.
+Open http://127.0.0.1:8000 for the home page,
+http://127.0.0.1:8000/blog/project-design/ for the first post and
+http://127.0.0.1:8000/blog/building-website-generator/ for the second.
+The site is written to `output/`, which git ignores.
 
 ## Where the content comes from
 
@@ -43,5 +44,6 @@ The original theme tweaks (`site-theme/`) were empty, so nothing is ported.
 readers see `one-dark`; `default` is the fallback if the palette in
 `theme.settings.yaml` is made light. The build writes the colours to
 `assets/wg/highlight/highlight.css` and the theme links them, so the site
-needs no code stylesheet of its own. The current post has no code block; the
-setting is there for the day it does.
+needs no code stylesheet of its own. The first post has no code block. The second post, Building Website
+Generator, includes a highlighted Python example so you can see the colours
+on a dark theme.

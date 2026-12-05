@@ -130,6 +130,12 @@ wg theme eject partials/header.html
 
 Content is usually written as Markdown with YAML front matter.
 
+Use descriptive alt text for meaningful images, for example
+`![Wind speed across the site](wind-map.png)`. While converting Markdown,
+`wg build` reports the source path and image URL when alt text is missing
+or blank. The warning does not stop the build. For an intentionally
+decorative image, use `<img src="divider.svg" alt="" role="presentation">`.
+
 Example page:
 
 ```md

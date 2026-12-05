@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from processor.base_processor import ContentProcessor
+from processor.markdown_processor import process_source_content
 from utils.fs_manager import FileSystemManager
 
 from .config import Config
@@ -80,7 +81,9 @@ class Page:
 
     def process_content(self, content_processor: ContentProcessor | None) -> None:
         if content_processor:
-            self.processed_content = content_processor.process(self.raw_content)
+            self.processed_content = process_source_content(
+                content_processor, self.raw_content, self.source_filepath
+            )
         else:
             self.processed_content = self.raw_content
 
@@ -113,7 +116,9 @@ class Page:
             self.raw_content = ""
 
         if content_processor:
-            self.processed_content = content_processor.process(self.raw_content)
+            self.processed_content = process_source_content(
+                content_processor, self.raw_content, self.source_filepath
+            )
             metadata = content_processor.get_metadata()
             self.metadata = metadata if isinstance(metadata, dict) else {}
         else:

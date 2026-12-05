@@ -52,11 +52,11 @@ dev = [
   "pytest==9.2.0",
   "pytest-mock==3.17.0",
   "pytest-django==4.14.0",
-  "pylint>=4.1,<5",
+  "pylint>=4.1.5,<5",
   "pylint-django>=2.8,<3",
-  "ruff>=0.17,<0.18",
-  "mypy>=2.4,<3",
-  "pip-audit>=2.9",
+  "ruff>=0.17.6,<0.18",
+  "mypy>=2.4.1,<3",
+  "pip-audit>=2.10.1",
   # Exercises the event-based file watcher in the tests.
   "watchdog==7.1.1",
   # Coverage in CI (python -m pytest --cov).

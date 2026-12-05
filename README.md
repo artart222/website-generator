@@ -243,4 +243,5 @@ Thank you for being part of my open-source journey!
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. Bundled assets that keep their own license are listed in
+`THIRD_PARTY_NOTICES.md`.

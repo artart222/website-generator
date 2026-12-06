@@ -19,6 +19,7 @@ and an admin panel). It works offline, needs no CDN and has Persian
 8. [Docker Compose](docker.md): the whole stack with one command, including Studio, and offline builds.
 9. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
 10. [Studio](studio.md): the Persian-first web panel for editing, building and publishing, with roles, invites and an activity log.
+11. [Mixed-direction text](rtl.md): mark a Latin span in a Persian article (and the reverse), with the markup for code, URLs, shortcuts and numbers.
 
 A complete example site, the portfolio and blog
 [artart.dev](https://artart.dev), is in

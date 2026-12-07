@@ -322,7 +322,11 @@ class Page:
             "page_category_links": self.taxonomy_links.get("categories", []),
             "pagination": self.pagination.as_context() if self.pagination else None,
             "page_date": self.date,
-            "page_reading_time": self.reading_time,
+            "page_reading_time": (
+                self.reading_time
+                if self.page_type in {"blog", "post"} or self.model_name == "post"
+                else None
+            ),
             "page_draft": self.draft,
             "site_name": self.config.get(
                 "site.name", self.config.get("site_name", "Website Generator")

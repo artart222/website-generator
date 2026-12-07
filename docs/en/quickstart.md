@@ -54,10 +54,10 @@ We make handmade tea trays in Isfahan.
 `wg new page "About"` and `wg new post "Hello World"` create the file with
 the front matter filled in. Persian titles get Latin slugs automatically.
 
-Document pages show an estimate based on 200 words per minute, rounded up,
+Posts in a document layout show an estimate based on 200 words per minute, rounded up,
 for both English and Persian. Set a positive integer such as `reading_time: 8`
 in the front matter to override the estimate. Custom templates can use
-`page_reading_time` (minutes, or empty for a page without body text).
+`page_reading_time` (minutes, or empty for a non-post or a post without body text).
 
 ## Change the look
 

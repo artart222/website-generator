@@ -50,6 +50,7 @@ def test_reading_time_in_document(
     override = "۸ دقیقه مطالعه" if language == "fa" else "8 min read"
     assert override in read(root, "output/blog/override/index.html")
     assert 'class="page-reading-time"' not in read(root, "output/blog/empty/index.html")
+    assert 'class="page-reading-time"' not in read(root, "output/about/index.html")
 
 
 @pytest.mark.parametrize(

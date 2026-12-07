@@ -5,6 +5,7 @@
   "footer.generated_with": "Generated with",
   "page.not_found": "Page not found",
   "page.return_home": "Return home",
+  "page.reading_time": "{minutes} min read",
   "collection.view_details": "View details",
   "commerce.buy_now": "Buy now",
   "commerce.track_order": "Track an order",

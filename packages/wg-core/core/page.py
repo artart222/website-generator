@@ -13,10 +13,31 @@ from .headings import outline_body_headings
 from .l10n import make_slug, slug_style_from_config
 from .presentation import DEFAULT_SHARE_IMAGE, safe_image_url
 from .routing import build_output_path, to_abs_url, to_root_relative_url
+from .search import html_to_text
 from .urls import base_path_from_config, with_base_path
 
 if TYPE_CHECKING:
     from .site import Site
+
+
+WORDS_PER_MINUTE = 200
+
+
+def estimate_reading_time(body_html: str, override: object = None) -> int | None:
+    """Return minutes at 200 whitespace-separated words/minute, rounded up.
+
+    A positive integer front-matter override takes priority. Empty bodies
+    without an override have no estimate.
+    """
+    if isinstance(override, str):
+        try:
+            override = int(override)
+        except ValueError:
+            override = None
+    if isinstance(override, int) and not isinstance(override, bool) and override > 0:
+        return override
+    words = len(html_to_text(body_html).split())
+    return (words + WORDS_PER_MINUTE - 1) // WORDS_PER_MINUTE or None
 
 
 class Page:
@@ -48,6 +69,7 @@ class Page:
         self.tags: list[str] = []
         self.categories: list[str] = []
         self.date: str = ""
+        self.reading_time: int | None = None
         self.draft: bool = False
         self.image: str = ""
         self.collection: str | None = None
@@ -130,6 +152,9 @@ class Page:
         )
 
         self.title = str(self._first_value("title", default_title))
+        self.reading_time = estimate_reading_time(
+            self.processed_content, self._first_value("reading_time")
+        )
         if isinstance(self.processed_content, str) and self.processed_content:
             self.processed_content = outline_body_headings(
                 self.processed_content, self.title
@@ -253,6 +278,9 @@ class Page:
             else "Generated Page"
         )
         self.title = str(self._first_value("title", default_title))
+        self.reading_time = estimate_reading_time(
+            self.processed_content, self._first_value("reading_time")
+        )
 
     def set_page_type(self, page_type: str) -> None:
         self.page_type = page_type
@@ -294,6 +322,7 @@ class Page:
             "page_category_links": self.taxonomy_links.get("categories", []),
             "pagination": self.pagination.as_context() if self.pagination else None,
             "page_date": self.date,
+            "page_reading_time": self.reading_time,
             "page_draft": self.draft,
             "site_name": self.config.get(
                 "site.name", self.config.get("site_name", "Website Generator")

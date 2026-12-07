@@ -6,6 +6,7 @@
     <div class="zine-hero__meta">
       {% if page_type %}<span>{{ page_type }}</span>{% endif %}
       {% if page_date %}<span><time datetime="{{ page_date|iso_date }}">{% format_date page_date %}</time></span>{% endif %}
+      {% if page_reading_time %}<span class="page-reading-time">{% t "page.reading_time" minutes=page_reading_time %}</span>{% endif %}
       {% if collection %}<span>{{ collection }}</span>{% endif %}
     </div>
     <h1 class="zine-hero__title">{{ page_title }}</h1>

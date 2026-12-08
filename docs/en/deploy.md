@@ -61,7 +61,8 @@ wg deploy cloudflare
 ## Check before you publish
 
 `wg check` builds the site and scans the HTML it wrote, so a broken link never
-goes live. Add `--no-build` to scan the existing output folder instead.
+goes live. Add `--no-build` to scan the existing output folder instead. The
+full reference, with a sample report, is [Checking your site](checking.md).
 
 ```bash
 wg check

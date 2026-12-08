@@ -172,6 +172,7 @@ examples. Start at the [language index](docs/index.md).
 - [SEO](docs/en/seo.md) · [سئو](docs/fa/seo.md)
 - [Shop and runtime](docs/en/commerce.md) (cart, coupons, payments) · [فروشگاه و runtime](docs/fa/commerce.md)
 - [Deploy](docs/en/deploy.md) (including several sites and `assign_site_data`) · [انتشار](docs/fa/deploy.md)
+- [Checking your site](docs/en/checking.md) (`wg check`) · [بررسی سایت](docs/fa/checking.md)
 - [Docker Compose](docs/en/docker.md) · [داکر کامپوز](docs/fa/docker.md)
 - [Running in Iran](docs/en/iran.md) · [اجرا در ایران](docs/fa/iran.md)
 - [Studio](docs/en/studio.md) (roles, invites, activity log) · [استودیو](docs/fa/studio.md)

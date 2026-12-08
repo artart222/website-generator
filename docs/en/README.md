@@ -16,9 +16,10 @@ and an admin panel). It works offline, needs no CDN and has Persian
 5. [SEO](seo.md): meta tags, Open Graph, JSON-LD and `robots.txt`.
 6. [Shop and runtime](commerce.md): products, cart and stock, coupons, payments and the admin panel.
 7. [Deploy](deploy.md): `wg deploy` to your server, GitHub Pages or Cloudflare Pages, `wg check` for broken links before you publish, and several sites in one process (`WG_SITES_FILE`, `assign_site_data`).
-8. [Docker Compose](docker.md): the whole stack with one command, including Studio, and offline builds.
-9. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
-10. [Studio](studio.md): the Persian-first web panel for editing, building and publishing, with roles, invites and an activity log.
+8. [Checking your site](checking.md): `wg check` for broken links, anchors, missing images and alt text, its options, exit codes and use in CI.
+9. [Docker Compose](docker.md): the whole stack with one command, including Studio, and offline builds.
+10. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
+11. [Studio](studio.md): the Persian-first web panel for editing, building and publishing, with roles, invites and an activity log.
 
 A complete example site, the portfolio and blog
 [artart.dev](https://artart.dev), is in

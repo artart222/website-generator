@@ -48,12 +48,6 @@ media/
 *.sublime-workspace
 *.sublime-project
 
-# React app artifacts
-react-app/node_modules/
-react-app/.next/
-react-app/out/
-react-app/public/data/
-
 # Output artifacts
 output/
 output.zip

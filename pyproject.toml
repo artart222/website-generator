@@ -78,7 +78,6 @@ omit = [
   "main.py",
   "scripts/*",
   "docker/*",
-  "react-app/*",
   ".venv/*",
   "venv/*",
   "*/migrations/*",

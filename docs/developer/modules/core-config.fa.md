@@ -59,7 +59,7 @@
 - `runtime`: یکپارچگی با runtime
 - `integrations`: ارائه‌دهندگان پرداخت، اعلان و ارسال
 - `plugins`: فهرست منسوخ پلاگین‌ها (از `extensions.enabled` استفاده کنید)
-- `experimental`: React، Tailwind، خروجی داده
+- `experimental`: Tailwind، خروجی داده
 
 ## اعتبارسنجی
 

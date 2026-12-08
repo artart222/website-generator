@@ -182,13 +182,6 @@ def _blog_files() -> dict[Path, str]:
             enabled: false
             output_dir: ./output/data
             include_collections: []
-          react:
-            enabled: false
-            collection: ""
-            app_dir: ./react-app
-            export_subdir: ""
-            base_path: ""
-            asset_prefix: ""
           tailwind:
             enabled: false
             input: ./styles/tailwind.input.css
@@ -286,13 +279,6 @@ def _docs_files() -> dict[Path, str]:
             enabled: false
             output_dir: ./output/data
             include_collections: []
-          react:
-            enabled: false
-            collection: ""
-            app_dir: ./react-app
-            export_subdir: ""
-            base_path: ""
-            asset_prefix: ""
           tailwind:
             enabled: false
             input: ./styles/tailwind.input.css
@@ -350,13 +336,6 @@ def _portfolio_files() -> dict[Path, str]:
             enabled: false
             output_dir: ./output/data
             include_collections: []
-          react:
-            enabled: false
-            collection: ""
-            app_dir: ./react-app
-            export_subdir: ""
-            base_path: ""
-            asset_prefix: ""
           tailwind:
             enabled: false
             input: ./styles/tailwind.input.css

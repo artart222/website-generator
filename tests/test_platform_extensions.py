@@ -1,4 +1,5 @@
 import json
+import logging
 import tempfile
 from pathlib import Path
 from unittest.mock import Mock
@@ -6,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 from core.config import Config
 from core.extension_manager import ExtensionManager
+from core.frontend_manager import BUILTIN_TARGET_BUILDERS, FrontendManager
 from core.project import Project
 from utils.fs_manager import FileSystemManager
 
@@ -26,7 +28,7 @@ def _supports_python_dir_creation() -> bool:
         return False
 
 
-def test_v2_config_loads_platform_sections_and_synthesizes_react_target():
+def test_v2_config_loads_platform_sections():
     mock_fs = Mock()
     mock_fs.read_file.return_value = """
 version: 2
@@ -35,6 +37,19 @@ content:
     shop:
       path: ./source/shop
       type: product
+"""
+
+    config = Config(fs_manager=mock_fs)
+    config.load(Path("config.yaml"))
+
+    assert config.get("content.collections.shop.model") == "product"
+    assert config.get("frontend.targets") == []
+
+
+def test_removed_react_export_key_is_accepted_with_a_warning():
+    mock_fs = Mock()
+    mock_fs.read_file.return_value = """
+version: 2
 experimental:
   react:
     enabled: true
@@ -43,12 +58,47 @@ experimental:
 """
 
     config = Config(fs_manager=mock_fs)
+    config.load(Path("config.yaml"))  # no error: old configs keep loading
+
+    # The key is kept as written, but no React target is synthesized.
+    assert config.get("experimental.react.collection") == "shop"
+    assert config.get("frontend.targets") == []
+    react_warnings = [w for w in config.warnings if "experimental.react" in w]
+    assert len(react_warnings) == 1
+    assert "removed" in react_warnings[0]
+    assert "experimental.export_data" in react_warnings[0]
+    assert "custom_framework_target" in react_warnings[0]
+
+
+def test_disabled_removed_react_export_key_still_warns():
+    mock_fs = Mock()
+    mock_fs.read_file.return_value = """
+version: 2
+experimental:
+  react:
+    enabled: false
+"""
+
+    config = Config(fs_manager=mock_fs)
     config.load(Path("config.yaml"))
 
-    assert config.get("content.collections.shop.model") == "product"
-    frontend_targets = config.get("frontend.targets")
-    assert frontend_targets[0]["type"] == "spa_subtree"
-    assert frontend_targets[0]["collection"] == "shop"
+    assert any("experimental.react has been removed" in w for w in config.warnings)
+
+
+def test_config_without_react_key_has_no_react_warning():
+    mock_fs = Mock()
+    mock_fs.read_file.return_value = """
+version: 2
+experimental:
+  export_data:
+    enabled: true
+"""
+
+    config = Config(fs_manager=mock_fs)
+    config.load(Path("config.yaml"))
+
+    assert "react" not in config.get("experimental")
+    assert not any("react" in w.lower() for w in config.warnings)
 
 
 def test_extension_manager_loads_builtin_commerce_extension():
@@ -336,3 +386,23 @@ def test_init_store_ir_payments_scaffolds_platform_project():
         assert "store-ui" in config_text
         assert (target / "source" / "shop" / "sample-product.md").exists()
         assert (target / "source" / "pages" / "order-status.md").exists()
+
+
+def test_removed_spa_subtree_target_warns_and_is_skipped(caplog):
+    assert "spa_subtree" not in BUILTIN_TARGET_BUILDERS
+    assert {"static_islands_bundle", "custom_framework_target"} <= set(BUILTIN_TARGET_BUILDERS)
+
+    config = Config()
+    config.settings["frontend"]["targets"] = [
+        {"type": "spa_subtree", "name": "react-section", "framework": "next_static_export"}
+    ]
+    extension_manager = Mock()
+    extension_manager.frontend_target_registry.get.return_value = None
+    manager = FrontendManager(config, FileSystemManager(), extension_manager)
+
+    with caplog.at_level(logging.WARNING):
+        built = manager.build_targets()
+
+    assert built == []
+    assert "spa_subtree" in caplog.text
+    assert "custom_framework_target" in caplog.text

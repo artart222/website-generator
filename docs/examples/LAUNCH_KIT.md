@@ -18,7 +18,7 @@ It is not trying to be the biggest static site framework. Its appeal is that the
 
 Pick one:
 
-1. Developer-first static site generator in Python with themes, collections, plugins, and optional React export.
+1. Developer-first static site generator in Python with themes, collections, plugins, and no Node.js required.
 2. A Python static site generator with Markdown content, theme packages, project overrides, and hybrid frontend support.
 3. Build blogs, docs, and portfolio sites from Markdown using a Python generator with themes, plugins, and collections.
 
@@ -90,7 +90,7 @@ Short version:
 ```text
 I built a developer-first static site generator in Python.
 
-It uses Markdown, collections, themes, plugins, and can optionally export JSON or power a React section.
+It uses Markdown, collections, themes, plugins, and can optionally export JSON for a frontend of your own.
 
 I wanted something small enough to understand, but flexible enough to grow with.
 
@@ -107,7 +107,7 @@ Features:
 - collections and generated index pages
 - theme packages + local overrides
 - plugin hooks
-- optional JSON export / Tailwind / React section
+- optional JSON export / Tailwind / frontend islands
 
 Would love feedback:
 https://github.com/artart222/website-generator
@@ -118,7 +118,7 @@ https://github.com/artart222/website-generator
 ```text
 I've been working on a project that I'm excited to start sharing: a developer-first static site generator built in Python.
 
-The goal was to build something that feels practical, customizable, and easy to understand internally. It supports Markdown content, collection-based routing, theme packages, local theme overrides, plugins, and optional hybrid frontend workflows like JSON export and a React-powered section.
+The goal was to build something that feels practical, customizable, and easy to understand internally. It supports Markdown content, collection-based routing, theme packages, local theme overrides, plugins, and optional hybrid frontend workflows like JSON export and frontend islands.
 
 One thing I like about this project is that it is not just a demo repo. It reflects a lot of the software design decisions I wanted to practice more deeply: configuration design, plugin systems, routing, theme management, and keeping a codebase small enough to stay readable.
 
@@ -132,7 +132,7 @@ GitHub: https://github.com/artart222/website-generator
 ```text
 I built a static site generator in Python and would love feedback.
 
-It supports Markdown content, collection-based routing, theme packages, plugin hooks, local theme overrides, and optional JSON export / React integration.
+It supports Markdown content, collection-based routing, theme packages, plugin hooks, local theme overrides, and optional JSON export for a frontend of your own.
 
 I started it because I wanted to better understand how static site generators are structured internally while still ending up with something useful for my own portfolio/blog.
 
@@ -150,7 +150,7 @@ What started as a learning project became a real tool with:
 - collections for blogs, pages, and other content types
 - packaged themes and local theme overrides
 - plugin-based build hooks
-- optional JSON export and React section support
+- optional JSON export and frontend islands
 
 The part I care about most is that the architecture stays understandable. I wanted a project that was flexible without becoming a black box.
 ```

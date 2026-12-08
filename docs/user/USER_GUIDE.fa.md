@@ -10,7 +10,7 @@
 2. محتوای Markdown با front matter به زبان YAML
 3. مسیریابی بر پایهٔ مجموعه (collection) برای صفحه‌هایی مثل وبلاگ، مستندات یا کالاهای فروشگاه
 4. بسته‌های پوسته با امکان جایگزینی در سطح پروژه
-5. خروجی JSON، ساخت Tailwind و خروجی React برای یک مجموعه (همه اختیاری)
+5. خروجی JSON و ساخت Tailwind (اختیاری)، به‌همراه جزیره‌های frontend برای بخش‌های تعاملی
 
 ## مستندات
 
@@ -29,8 +29,8 @@ python scripts/install_editable.py
 
 این دستور `wg-contracts`، `wg-themes`، `wg-core`، `wg-commerce`، `wg-runtime`، `wg-studio` و خط فرمان `website-generator` در ریشه را نصب می‌کند. تا این بسته‌ها نصب نشده باشند `pip install -e .` به‌تنهایی کار نمی‌کند؛ آن‌ها در PyPI منتشر نشده‌اند.
 
-3. اختیاری برای Tailwind یا خروجی React:
-   Node.js و npm
+3. اختیاری برای ساخت Tailwind:
+   نسخهٔ مستقل خط فرمان Tailwind (بدون نیاز به Node.js)، یا Node.js و npm
 
 اگر نمی‌خواهید نقطهٔ ورود خط فرمان را نصب کنید، می‌توانید همین دستورها را با `python cli.py ...` اجرا کنید.
 
@@ -319,8 +319,6 @@ extensions:
 experimental:
   export_data:
     enabled: false
-  react:
-    enabled: false
   tailwind:
     enabled: false
     binary: ""          # path to the standalone tailwindcss executable
@@ -488,37 +486,36 @@ experimental:
 
 ساخت Tailwind را اجرا می‌کند و فایل کامپایل‌شده را در `styles/tailwind.css` می‌نویسد که سپس به خروجی نهایی کپی می‌شود.
 
-## خروجی React
+## آوردن frontend دلخواه
 
-یک مجموعه را می‌توان با برنامهٔ Next.js همراه در `react-app/` رندر کرد.
+برنامهٔ React/Next.js همراه (`react-app/`) حذف شده است. بخش‌های تعاملی سایت از جزیره‌های frontend داخلی استفاده می‌کنند که جاوااسکریپت ساده هستند و به Node.js نیاز ندارند: جست‌وجوی سمت کاربر، و جزیره‌های سبد خرید، پرداخت و وضعیت سفارش در فروشگاه.
 
-نمونه:
+اگر با این حال یک frontend جدا می‌خواهید (مثلاً برنامه‌ای با React، Vue یا Svelte که با ابزارهای خودش ساخته می‌شود)، ساخت دو قطعه در اختیارتان می‌گذارد:
+
+1. خروجی JSON (`experimental.export_data`) فایل `output/data/site.json` و یک `page.json` برای هر صفحه را می‌نویسد که frontend شما می‌تواند آن‌ها را بخواند.
+2. یک `custom_framework_target` در `frontend.targets` پوشه‌ای از فایل‌های از پیش ساخته‌شده را در زیرپوشه‌ای از سایت کپی می‌کند.
 
 ```yaml
 experimental:
   export_data:
     enabled: true
-  react:
-    enabled: true
-    collection: shop
-    app_dir: ./react-app
-    export_subdir: shop
-    base_path: /shop
-    asset_prefix: /shop
+    output_dir: ./output/data
+
+frontend:
+  targets:
+    - type: custom_framework_target
+      name: app
+      source_dir: ./my-frontend/dist   # built beforehand with your frontend's own tools
+      export_subdir: app               # copied to output/app/
 ```
 
-نکته‌های مهم:
-
-1. خروجی React به `experimental.export_data.enabled: true` نیاز دارد
-2. ساخت داده‌های JSON را در `react-app/public/data` کپی می‌کند
-3. `npm run build` درون `react-app` اجرا می‌شود
-4. خروجی استاتیک در `output/<export_subdir>/` کپی می‌شود
-
-پس از ساخت، بخش React معمولاً در این نشانی است:
+ابتدا frontend خود را بسازید و سپس `wg build` را اجرا کنید. فایل‌های کپی‌شده آنگاه در این نشانی در دسترس‌اند:
 
 ```text
-http://127.0.0.1:8000/shop/
+http://127.0.0.1:8000/app/
 ```
+
+پیکربندی‌های قدیمی که هنوز `experimental.react` دارند کار می‌کنند: این کلید نادیده گرفته می‌شود و ساخت هشداری ثبت می‌کند که به همین بخش ارجاع می‌دهد.
 
 ## روند کار پیشنهادی
 
@@ -541,8 +538,8 @@ http://127.0.0.1:8000/shop/
 3. سبک‌های Tailwind نیستند
    مطمئن شوید `experimental.tailwind.enabled: true` تنظیم شده و Node.js نصب است
 
-4. صفحه‌های React خطای ۴۰۴ می‌دهند
-   مطمئن شوید خروجی React و خروجی JSON فعال‌اند و `output/<export_subdir>/` پس از ساخت وجود دارد
+4. frontend دلخواه شما در خروجی نیست
+   بررسی کنید ورودی `custom_framework_target` یک `source_dir` موجود داشته باشد و پس از ساخت `output/<export_subdir>/` فایل‌های کپی‌شده را داشته باشد
 
 5. جایگزینی پوسته نادیده گرفته می‌شود
    بررسی کنید مسیر فایل جایگزین درون `site-theme/` دقیقاً با مسیر فایل پوسته یکی باشد

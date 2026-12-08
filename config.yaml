@@ -176,13 +176,6 @@ experimental:
     enabled: true
     output_dir: ./output/data
     include_collections: []
-  react:
-    enabled: false
-    collection: shop
-    app_dir: ./react-app
-    export_subdir: shop
-    base_path: /shop
-    asset_prefix: /shop
   tailwind:
     enabled: false
     input: ./styles/tailwind.input.css

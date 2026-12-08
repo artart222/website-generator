@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import shutil
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -309,65 +307,6 @@ __WG_EXTENSION_ISLANDS__
     }
 
 
-def build_spa_subtree(
-    *,
-    target: dict[str, Any],
-    config,
-    fs_manager: FileSystemManager,
-    output_dir: Path,
-    logger: logging.Logger,
-    runtime_public_config: dict[str, Any],
-) -> dict[str, Any]:
-    framework = str(target.get("framework", "next_static_export"))
-    app_dir = Path(target.get("app_dir", "./react-app"))
-    export_subdir = str(target.get("export_subdir") or target.get("name") or "app").strip("/\\")
-    dest_dir = check_subdirectory(output_dir, export_subdir)
-
-    export_data = config.get("experimental.export_data", {})
-    if not isinstance(export_data, dict):
-        export_data = {}
-    data_dir = Path(export_data.get("output_dir", "./output/data"))
-
-    if framework == "next_static_export":
-        if not app_dir.exists():
-            raise FileNotFoundError(f"Frontend app directory not found: {app_dir}")
-
-        public_data_dir = app_dir / "public" / "data"
-        if data_dir.exists():
-            if public_data_dir.exists():
-                shutil.rmtree(public_data_dir)
-            fs_manager.copy_directory(data_dir, public_data_dir, exist_ok=True)
-
-        if not target.get("skip_build", False):
-            npm = shutil.which("npm")
-            if npm is None:
-                raise RuntimeError("npm not found. Please install Node.js.")
-
-            env = os.environ.copy()
-            env["NEXT_PUBLIC_BASE_PATH"] = str(target.get("base_path", f"/{export_subdir}"))
-            env["NEXT_PUBLIC_ASSET_PREFIX"] = str(
-                target.get("asset_prefix", target.get("base_path", f"/{export_subdir}"))
-            )
-            env["NEXT_PUBLIC_COLLECTION"] = str(target.get("collection", ""))
-            env["NEXT_PUBLIC_DATA_URL"] = str(target.get("data_url", "/data"))
-            env["NEXT_PUBLIC_RUNTIME_CONFIG"] = json.dumps(runtime_public_config)
-            subprocess.run([npm, "run", "build"], cwd=str(app_dir), env=env, check=True)
-
-        export_dir = app_dir / "out"
-        if not export_dir.exists():
-            raise FileNotFoundError(f"Frontend export directory not found: {export_dir}")
-        if dest_dir.exists():
-            shutil.rmtree(dest_dir)
-        fs_manager.copy_directory(export_dir, dest_dir, exist_ok=True)
-
-    return {
-        "name": str(target.get("name", export_subdir)),
-        "type": "spa_subtree",
-        "framework": framework,
-        "output_subdir": export_subdir,
-    }
-
-
 def build_custom_framework_target(
     *,
     target: dict[str, Any],
@@ -403,7 +342,6 @@ def build_custom_framework_target(
 
 BUILTIN_TARGET_BUILDERS: dict[str, FrontendTargetBuilder] = {
     "static_islands_bundle": build_static_islands_bundle,
-    "spa_subtree": build_spa_subtree,
     "custom_framework_target": build_custom_framework_target,
 }
 
@@ -444,6 +382,15 @@ class FrontendManager:
             builder = self.extension_manager.frontend_target_registry.get(target_type)
             if builder is None:
                 builder = BUILTIN_TARGET_BUILDERS.get(target_type)
+            if builder is None and target_type == "spa_subtree":
+                self.logger.warning(
+                    "Frontend target '%s' has type 'spa_subtree', which has been removed "
+                    "with the bundled React app. Build your frontend with its own tools "
+                    "and copy the result with a 'custom_framework_target' entry "
+                    "(source_dir + export_subdir).",
+                    raw_target.get("name", target_type),
+                )
+                continue
             if builder is None:
                 self.logger.warning("Unknown frontend target type: %s", target_type)
                 continue

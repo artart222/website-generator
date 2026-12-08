@@ -16,7 +16,7 @@
 4. hookهای پلاگین در سراسر چرخهٔ ساخت
 5. خروجی JSON اختیاری
 6. ساخت Tailwind اختیاری
-7. خروجی React اختیاری برای یک مجموعه
+7. مقصدهای frontend: بستهٔ جزیره‌ها، یا frontendی که خودتان ساخته‌اید
 
 ## نقشهٔ مخزن
 
@@ -42,7 +42,7 @@
    بارگذاری پیکربندی، هماهنگی پروژه، مسیریابی، مدیریت پوسته، مدل سایت و مدل صفحه
 
 3. `packages/wg-core/processor/`
-   پردازشگرهای محتوا به‌همراه ابزارهای ساخت Tailwind و React
+   پردازشگرهای محتوا به‌همراه ابزار ساخت Tailwind
 
 4. `packages/wg-core/engines/`
    انتزاع موتور قالب و پیاده‌سازی جنگو
@@ -168,7 +168,7 @@ endpointهای ویترین عمومی می‌مانند (`AllowAny`): پردا�
 8. `after_routes_built`
 9. `_render_pages`
 10. `_export_json_data`
-11. `build_react_section`
+11. `build_frontend_targets`
 12. `_build_tailwind`
 13. `_copy_assets`
 14. `after_build`
@@ -176,7 +176,7 @@ endpointهای ویترین عمومی می‌مانند (`AllowAny`): پردا�
 این ترتیب مهم است. برای نمونه:
 
 1. صفحه‌های فهرست مجموعه پیش از دومین تخصیص مسیر ساخته می‌شوند
-2. خروجی JSON پیش از ساخت React اجرا می‌شود چون برنامهٔ React همان JSON را مصرف می‌کند
+2. خروجی JSON پیش از ساخت مقصدهای frontend اجرا می‌شود تا یک frontend سفارشی بتواند JSON خروجی را بخواند
 3. فایل‌های ایستای پوسته در `_copy_assets`، پس از پایان رندر صفحه‌ها، آماده می‌شوند
 
 ## پردازش محتوا
@@ -500,18 +500,18 @@ site.data["products"]["widget"]
 
 مسیر پیش‌فرض خروجی `styles/tailwind.css` است که بعداً در مرحلهٔ عادی کپی فایل‌های ایستا به سایت ساخته‌شده کپی می‌شود.
 
-## خروجی React / SPA
+## مقصدهای frontend و frontend دلخواه
 
-خروجی اختیاری React/Next.js را `core/frontend_manager.py` انجام می‌دهد (نه یک پردازشگر markdown جداگانه).
+`core/frontend_manager.py` ورودی‌های `frontend.targets` را می‌سازد. دو نوع داخلی وجود دارد:
 
-وقتی `experimental.react.enabled` و `experimental.export_data.enabled` هر دو درست باشند:
+1. `static_islands_bundle` فایل `wg-islands.js` را می‌نویسد؛ runtime جاوااسکریپت ساده برای جزیره‌های frontend (جست‌وجو، و جزیره‌های فروشگاه از `wg-commerce`). به Node.js نیاز ندارد.
+2. `custom_framework_target` پوشه‌ای از فایل‌های از پیش ساخته‌شده (`source_dir`) را در `output/<export_subdir>/` کپی می‌کند.
 
-1. ساخت دادهٔ JSON مجموعه‌های پیکربندی‌شده را خروجی می‌گیرد
-2. `FrontendManager` ساخت برنامهٔ React را راه می‌اندازد و خروجی را در درخت `output/` سایت کپی می‌کند
+افزونه‌ها می‌توانند با `register_frontend_targets` نوع‌های دیگری از مقصد ثبت کنند.
 
-برای مسیرها و متغیرهای محیطی، `experimental.react` و `frontend.targets` را در `config.yaml` ببینید. ساخت React در میان متغیرهای محیطی‌اش `NEXT_PUBLIC_COLLECTION` و `NEXT_PUBLIC_DATA_URL` را می‌گیرد.
+برنامهٔ React/Next.js همراه و مقصد `spa_subtree` آن (`framework: next_static_export`) حذف و در شاخهٔ `archive/react-app` بایگانی شده‌اند. پیکربندی قدیمی که هنوز `experimental.react` یا ورودی `spa_subtree` در `frontend.targets` دارد بارگذاری می‌شود: ساخت هشداری ثبت می‌کند که به خروجی JSON به‌همراه `custom_framework_target` ارجاع می‌دهد و بقیهٔ سایت را می‌سازد.
 
-این کار برنامهٔ React را به مصرف همان قرارداد JSON ساخته‌شده در زمان ساخت که بقیهٔ سامانه استفاده می‌کند وفادار نگه می‌دارد.
+برای استفاده از frontend دلخواه، `experimental.export_data` را فعال کنید تا ساخت `site.json` و یک `page.json` برای هر صفحه را بنویسد، frontend را با ابزارهای خودش بسازید و نتیجه را با `custom_framework_target` کپی کنید. این کار frontend جدا را به همان قرارداد JSON ساخته‌شده در زمان ساخت که بقیهٔ سامانه استفاده می‌کند وفادار نگه می‌دارد.
 
 ## کپی فایل‌های ایستا
 

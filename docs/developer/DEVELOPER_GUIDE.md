@@ -16,7 +16,7 @@ Main capabilities:
 4. Plugin hooks throughout the build lifecycle
 5. Optional JSON export
 6. Optional Tailwind build
-7. Optional React export for one collection
+7. Frontend targets: the islands bundle, or a frontend you built yourself
 
 ## Repository Map
 
@@ -42,7 +42,7 @@ Key areas of the repo:
    Config loading, project orchestration, routing, theme management, site model, and page model
 
 3. `packages/wg-core/processor/`
-   Content processors plus Tailwind and React build helpers
+   Content processors plus the Tailwind build helper
 
 4. `packages/wg-core/engines/`
    Template engine abstraction and Django implementation
@@ -168,7 +168,7 @@ The main orchestration happens in `core/project.py`.
 8. `after_routes_built`
 9. `_render_pages`
 10. `_export_json_data`
-11. `build_react_section`
+11. `build_frontend_targets`
 12. `_build_tailwind`
 13. `_copy_assets`
 14. `after_build`
@@ -176,7 +176,7 @@ The main orchestration happens in `core/project.py`.
 That order matters. For example:
 
 1. Collection index pages are generated before the second route assignment
-2. JSON export runs before the React build because the React app consumes that JSON
+2. JSON export runs before the frontend targets are built, so a custom frontend can read the exported JSON
 3. Theme assets are prepared during `_copy_assets`, after page rendering is complete
 
 ## Content Processing
@@ -500,18 +500,18 @@ passed only when the config file exists (Tailwind v4 needs none).
 
 The default output path is `styles/tailwind.css`, which later gets copied into the built site through the normal asset-copy step.
 
-## React / SPA export
+## Frontend targets and your own frontend
 
-Optional React/Next.js export is handled by `core/frontend_manager.py` (not a separate markdown processor).
+`core/frontend_manager.py` builds the entries in `frontend.targets`. There are two built-in types:
 
-When `experimental.react.enabled` is true and `experimental.export_data.enabled` is true:
+1. `static_islands_bundle` writes `wg-islands.js`, the plain-JavaScript runtime for frontend islands (search, and the shop islands from `wg-commerce`). It needs no Node.js.
+2. `custom_framework_target` copies a folder of already built files (`source_dir`) into `output/<export_subdir>/`.
 
-1. The build exports JSON data for configured collections
-2. `FrontendManager` wires the React app build and copies output into the site `output/` tree
+Extensions can register more target types with `register_frontend_targets`.
 
-See `config.yaml` `experimental.react` and `frontend.targets` for paths and env wiring. The React build receives `NEXT_PUBLIC_COLLECTION` and `NEXT_PUBLIC_DATA_URL` among its environment variables.
+The bundled React/Next.js app and its `spa_subtree` target (`framework: next_static_export`) have been removed; it is archived on the `archive/react-app` branch. An old config that still has `experimental.react`, or a `frontend.targets` entry of type `spa_subtree`, keeps loading: the build logs a warning that points to the JSON export plus `custom_framework_target`, and builds the rest of the site.
 
-This keeps the React app consuming the same build-generated JSON contract as the rest of the system.
+To use your own frontend, enable `experimental.export_data` so the build writes `site.json` and one `page.json` per page, build the frontend with its own tools, and copy the result with `custom_framework_target`. This keeps a separate frontend on the same build-generated JSON contract as the rest of the system.
 
 ## Asset Copying
 

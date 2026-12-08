@@ -99,14 +99,6 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "full_content": False,
     },
     "experimental": {
-        "react": {
-            "enabled": False,
-            "collection": "",
-            "app_dir": "./react-app",
-            "export_subdir": "",
-            "base_path": "",
-            "asset_prefix": "",
-        },
         "export_data": {
             "enabled": False,
             "output_dir": "./output/data",
@@ -241,7 +233,6 @@ class Config:
         "build.output_directory",
         "runtime.catalog_snapshot.output_dir",
         "experimental.export_data.output_dir",
-        "experimental.react.app_dir",
         "experimental.tailwind.input",
         "experimental.tailwind.output",
         "experimental.tailwind.config",
@@ -487,7 +478,7 @@ class Config:
         content.setdefault("models", {})
 
         self._normalize_collections(content)
-        self._synthesize_react_frontend_target(normalized)
+        self._warn_removed_react_export(normalized)
 
     def _normalize_collections(self, content: dict[str, Any]) -> None:
         collections = content.get("collections", {})
@@ -533,32 +524,19 @@ class Config:
                 index_cfg.setdefault("title", name.replace("-", " ").title())
             raw_cfg["index"] = index_cfg
 
-    def _synthesize_react_frontend_target(self, normalized: dict[str, Any]) -> None:
-        experimental = normalized.get("experimental", {})
-        frontend = normalized.get("frontend", {})
-        react_cfg = experimental.get("react", {}) if isinstance(experimental, dict) else {}
-        frontend_targets = frontend.get("targets", []) if isinstance(frontend, dict) else []
-        if not isinstance(frontend_targets, list):
-            frontend_targets = []
-
-        if isinstance(react_cfg, dict) and react_cfg.get("enabled", False):
-            frontend_targets.append(
-                {
-                    "type": "spa_subtree",
-                    "name": react_cfg.get("collection") or "react-section",
-                    "framework": "next_static_export",
-                    "collection": react_cfg.get("collection", ""),
-                    "app_dir": react_cfg.get("app_dir", "./react-app"),
-                    "export_subdir": react_cfg.get("export_subdir") or react_cfg.get("collection", ""),
-                    "base_path": react_cfg.get("base_path", ""),
-                    "asset_prefix": react_cfg.get("asset_prefix", ""),
-                }
-            )
-            self.warnings.append(
-                "experimental.react is deprecated; a frontend.targets entry was synthesized."
-            )
-        if isinstance(frontend, dict):
-            frontend["targets"] = frontend_targets
+    def _warn_removed_react_export(self, normalized: dict[str, Any]) -> None:
+        """The bundled React app is gone; old ``experimental.react`` keys are ignored."""
+        experimental = normalized.get("experimental")
+        if not isinstance(experimental, dict) or "react" not in experimental:
+            return
+        self.warnings.append(
+            "experimental.react has been removed and is ignored: the bundled React app "
+            "(react-app/) is no longer part of website-generator. To use your own "
+            "frontend, enable the JSON export (experimental.export_data.enabled: true) "
+            "and add a frontend.targets entry of type 'custom_framework_target' that "
+            "copies your built frontend into the site. See the user guide, "
+            "'Bring your own frontend'."
+        )
 
     def _infer_collection_model(self, name: str, raw_cfg: dict[str, Any]) -> str:
         collection_type = str(raw_cfg.get("type", name))

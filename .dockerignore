@@ -16,9 +16,6 @@ venv
 output
 build
 dist
-react-app/node_modules
-react-app/.next
-react-app/out
 node_modules
 docker/wheelhouse/*
 !docker/wheelhouse/README.md

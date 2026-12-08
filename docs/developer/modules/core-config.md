@@ -59,7 +59,7 @@ Nested v2 sections:
 - `runtime`: Runtime integration
 - `integrations`: Payment/notification/shipping providers
 - `plugins`: Deprecated plugin list (use `extensions.enabled`)
-- `experimental`: React, Tailwind, data export
+- `experimental`: Tailwind, data export
 
 ## Validation
 

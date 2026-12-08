@@ -10,7 +10,7 @@ This guide is for people using the generator to build a site. It focuses on the 
 2. Markdown content with YAML front matter
 3. Collection-based routing for pages like blogs, docs, or shop items
 4. Theme packages with project-level overrides
-5. Optional JSON export, Tailwind build, and React export for one collection
+5. Optional JSON export and Tailwind build, plus frontend islands for interactive parts
 
 ## Documentation
 
@@ -29,8 +29,8 @@ python scripts/install_editable.py
 
 This installs `wg-contracts`, `wg-themes`, `wg-core`, `wg-commerce`, `wg-runtime`, `wg-studio` and the root `website-generator` CLI. A plain `pip install -e .` will not work until those packages are installed; they are not published to PyPI.
 
-3. Optional for Tailwind or React export:
-   Node.js and npm
+3. Optional for the Tailwind build:
+   the standalone Tailwind CLI (no Node.js needed), or Node.js and npm
 
 If you do not want to install the CLI entry point, you can run the same commands with `python cli.py ...`.
 
@@ -319,8 +319,6 @@ extensions:
 experimental:
   export_data:
     enabled: false
-  react:
-    enabled: false
   tailwind:
     enabled: false
     binary: ""          # path to the standalone tailwindcss executable
@@ -489,37 +487,36 @@ experimental:
 
 The build runs Tailwind and writes the compiled file to `styles/tailwind.css`, which is then copied into the final output.
 
-## React Export
+## Bring your own frontend
 
-One collection can be rendered through the bundled Next.js app in `react-app/`.
+The bundled React/Next.js app (`react-app/`) has been removed. Interactive parts of a site use the built-in frontend islands, which are plain JavaScript and need no Node.js: client-side search, and the cart, checkout and order-status islands of the shop.
 
-Example:
+If you want a separate frontend anyway (for example a React, Vue or Svelte app built with its own tools), the build gives you two pieces:
+
+1. The JSON export (`experimental.export_data`) writes `output/data/site.json` and one `page.json` per page, which your frontend can read.
+2. A `custom_framework_target` in `frontend.targets` copies a folder of already built files into a subfolder of the site.
 
 ```yaml
 experimental:
   export_data:
     enabled: true
-  react:
-    enabled: true
-    collection: shop
-    app_dir: ./react-app
-    export_subdir: shop
-    base_path: /shop
-    asset_prefix: /shop
+    output_dir: ./output/data
+
+frontend:
+  targets:
+    - type: custom_framework_target
+      name: app
+      source_dir: ./my-frontend/dist   # built beforehand with your frontend's own tools
+      export_subdir: app               # copied to output/app/
 ```
 
-Important notes:
-
-1. React export requires `experimental.export_data.enabled: true`
-2. The build copies JSON data into `react-app/public/data`
-3. `npm run build` runs inside `react-app`
-4. The static export is copied into `output/<export_subdir>/`
-
-After build, the React section is typically available at:
+Build your frontend first, then run `wg build`. The copied files are then available at:
 
 ```text
-http://127.0.0.1:8000/shop/
+http://127.0.0.1:8000/app/
 ```
+
+Old configs that still contain `experimental.react` keep working: the key is ignored and the build logs a warning that points here.
 
 ## Recommended Workflow
 
@@ -542,8 +539,8 @@ http://127.0.0.1:8000/shop/
 3. Tailwind styles are missing
    Make sure `experimental.tailwind.enabled: true` is set and Node.js is installed
 
-4. React pages 404
-   Confirm React export is enabled, JSON export is enabled, and `output/<export_subdir>/` exists after the build
+4. Your own frontend is missing from the output
+   Check that the `custom_framework_target` entry has a `source_dir` that exists, and that `output/<export_subdir>/` contains the copied files after the build
 
 5. Theme override is ignored
    Check that the override file path inside `site-theme/` matches the theme file path exactly

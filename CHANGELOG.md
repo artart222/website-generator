@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may break).
 
+## [Unreleased]
+
+### Removed
+
+- The experimental React/Next.js app (`react-app/`) and its `spa_subtree` frontend target (`framework: next_static_export`). It was never shipped in the wheels, no CI job built it, and its Next.js 14 dependencies had known npm advisories; the built-in frontend islands (plain JavaScript, no Node.js) and the JSON export cover the same ground. It is archived on the [`archive/react-app`](https://github.com/artart222/website-generator/tree/archive/react-app) branch. Old configs keep loading: `experimental.react` is ignored with a warning, and a `frontend.targets` entry of type `spa_subtree` is skipped with a warning. Both warnings point to the replacement: enable the JSON export (`experimental.export_data`) and copy a frontend you built yourself with a `custom_framework_target` entry (see "Bring your own frontend" in the user guide). The disabled `experimental.react` block is gone from the starters and the sample `config.yaml`.
+
 ## [0.10.0] - 2026-12-04
 
 Phase 5: parallel page rendering, client-side search, external content

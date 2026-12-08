@@ -31,3 +31,4 @@ A complete example site, the portfolio and blog
 Every chapter exists in `docs/en/` and `docs/fa/` with the same file name
 and the same sections. A test (`tests/test_docs_parity.py`) fails when one
 side gets a chapter, a section or a code example the other lacks.
+To help, read [CONTRIBUTING](../../CONTRIBUTING.md).

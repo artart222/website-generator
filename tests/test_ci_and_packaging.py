@@ -43,6 +43,34 @@ def test_every_workflow_has_a_read_only_token():
             )
 
 
+def test_every_action_is_pinned_to_a_full_commit_sha_with_a_version_comment():
+    """A moved tag cannot change what runs, least of all in the deploy workflow."""
+    pinned = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$")
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            match = re.match(r"^\s*(?:- )?uses:\s*(\S.*)$", line)
+            if match and not match.group(1).startswith("./"):
+                assert pinned.match(match.group(1)), f"{path.name}: {line.strip()}"
+
+
+def test_checkouts_do_not_keep_the_token_in_git_config():
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        for job_name, job in _workflow(path.name)["jobs"].items():
+            for step in job["steps"]:
+                if str(step.get("uses", "")).startswith("actions/checkout@"):
+                    assert step.get("with", {}).get("persist-credentials") is False, (
+                        f"{path.name}:{job_name}"
+                    )
+
+
+def test_dependabot_keeps_the_pinned_actions_current():
+    config = yaml.safe_load(
+        (REPO_ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+    )
+    ecosystems = {update["package-ecosystem"] for update in config["updates"]}
+    assert "github-actions" in ecosystems
+
+
 # The artart.dev deploy workflow is the one place that reads repository
 # secrets: the key of a server user that can only rsync into the web root, the
 # server address and its pinned host key. Nothing else may use any secret.

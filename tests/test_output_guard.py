@@ -12,6 +12,7 @@ from core.output_guard import (
     check_output_directory,
     check_subdirectory,
     protected_input_paths,
+    resolve_safe_relative_path,
 )
 
 
@@ -113,3 +114,33 @@ def test_custom_framework_target_without_source_dir_copies_nothing(tmp_path, mon
     )
     assert result["output_subdir"] == "custom"
     assert not (output_dir / "custom").exists()
+
+
+# Tests for safe relative path validation.
+
+def test_safe_relative_path_is_allowed(tmp_path):
+    result = resolve_safe_relative_path(
+        tmp_path,
+        "content/posts.json",
+        label="test.path",
+    )
+    assert result == (tmp_path / "content" / "posts.json").resolve()
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "../secret.json",
+        "content/../../secret.json",
+        "/etc/passwd",
+        "C:\\Windows\\secret.txt",
+        "\\\\server\\share\\secret.txt",
+    ],
+)
+def test_unsafe_relative_paths_are_rejected(tmp_path, value):
+    with pytest.raises(UnsafeOutputDirectoryError):
+        resolve_safe_relative_path(
+            tmp_path,
+            value,
+            label="test.path",
+        )

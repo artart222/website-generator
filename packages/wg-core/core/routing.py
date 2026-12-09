@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 from .l10n import make_slug
+from .output_guard import resolve_safe_relative_path
 from .urls import absolute_url
 
 
@@ -35,8 +36,13 @@ def build_output_path(
 
     if is_collection_index:
         if index_output_path:
-            candidate = Path(index_output_path)
-            if candidate.suffix.lower() != ".html":
+            safe_candidate = resolve_safe_relative_path(
+                output_dir,
+                index_output_path,
+                label="content.collections.index.output_path",
+            )
+            candidate = Path(index_output_path.replace("\\", "/"))
+            if safe_candidate.suffix.lower() != ".html":
                 candidate = candidate / "index.html"
             return output_dir / candidate
         if route_prefix:

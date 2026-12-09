@@ -271,3 +271,20 @@ def test_the_port_is_a_protocol():
 
     assert isinstance(JsonContentSource(), ContentSourcePort)
     assert isinstance(FolderSource(), ContentSourcePort)
+
+
+@pytest.mark.parametrize(
+    "unsafe_path",
+    [
+        "../outside.json",
+        "cms/../../outside.json",
+        "/etc/passwd",
+        "C:\\\\Windows\\\\secret.txt",
+        "\\\\\\\\server\\\\share\\\\secret.txt",
+    ],
+)
+def test_json_source_rejects_unsafe_paths(tmp_path, unsafe_path):
+    from core.content_sources import ContentSourceError, read_json
+
+    with pytest.raises(ContentSourceError, match="source.path"):
+        read_json({"path": unsafe_path}, tmp_path)

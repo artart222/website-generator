@@ -228,11 +228,13 @@ You can support my work using any of the following cryptocurrencies:
 | **Bitcoin (BTC)** | Bitcoin | `bc1qvsxstkpxwwsvmfyu2qf5jtsycq8vzwmk5ppkph` |
 | **Ethereum (ETH)** | Ethereum Mainnet | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
 | **Tether (USDT)** | TRON (TRC20) | `TSf87iFL6tzMALAym24RGfTvt5n3Vd51zK` |
+| **USDT (BEP-20 / BSC)** | BNB Smart Chain (BEP-20) | `0x6EA724C78D52B1cA71966Bac7332F24FE3d62D39` |
 
 ### ⚠️ Important
 
 - Make sure to select the correct network before sending.
-- Only send USDT using the TRON (TRC20) network to the USDT address above.
+- Only send USDT using the TRON (TRC20) network to the TRON (TRC20) USDT address above.
+- Only send USDT (BEP-20 / BSC) on BNB Smart Chain (BEP-20) to the USDT (BEP-20 / BSC) address above. Do not send it on Ethereum Mainnet, even though that address matches the ETH address.
 - Double-check the receiving address before confirming a transaction.
 - Cryptocurrency transactions are irreversible.
 

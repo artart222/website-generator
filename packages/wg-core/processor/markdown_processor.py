@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+from html.parser import HTMLParser
+from pathlib import Path
 from typing import Any
 
 import markdown
@@ -120,3 +122,41 @@ class MarkdownProcessor(ContentProcessor):
         for key, value in front_matter.items():
             merged[key] = value
         return merged
+
+
+class _ImageAltChecker(HTMLParser):
+    def __init__(self, source_path: Path, logger: logging.Logger) -> None:
+        super().__init__()
+        self.source_path = source_path
+        self.logger = logger
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "img":
+            return
+        attributes = dict(attrs)
+        alt = (attributes.get("alt") or "").strip()
+        role = (attributes.get("role") or "").strip().lower()
+        if not alt and role not in {"none", "presentation"}:
+            self.logger.warning(
+                "%s: image %r has missing or empty alt text",
+                self.source_path,
+                attributes.get("src") or "<no src>",
+            )
+
+
+def process_source_content(
+    processor: ContentProcessor, raw_content: str, source_path: Path
+) -> str:
+    """Convert a source document and report accessibility warnings for Markdown."""
+    html = processor.process(raw_content)
+    if isinstance(processor, MarkdownProcessor) and "<img" in html.lower():
+        checker = _ImageAltChecker(source_path, processor.logger)
+        try:
+            checker.feed(html)
+            checker.close()
+        except AssertionError:
+            # Some Python versions reject unrecognized marked sections in raw HTML.
+            processor.logger.debug(
+                "Could not finish checking alt text in %s", source_path
+            )
+    return html

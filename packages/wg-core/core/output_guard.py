@@ -19,7 +19,7 @@ them):
 from __future__ import annotations
 
 from collections.abc import Iterable
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from .errors import BuildError
@@ -126,3 +126,40 @@ def check_subdirectory(parent: Path, name: Any, *, label: str = "export_subdir")
             f"{label} '{raw}' must stay inside the output directory {parent_resolved}."
         )
     return parent / raw
+
+
+def resolve_safe_relative_path(
+    base: Path,
+    value: str,
+    *,
+    label: str = "path",
+) -> Path:
+    """Resolve a relative path and ensure it stays inside the base directory."""
+    raw = str(value).strip()
+
+    if not raw:
+        raise UnsafeOutputDirectoryError(f"{label} must not be empty.")
+
+    windows_path = PureWindowsPath(raw)
+    normalized = raw.replace("\\", "/")
+
+    if (
+        Path(normalized).is_absolute()
+        or windows_path.is_absolute()
+        or windows_path.drive
+        or windows_path.root
+        or any(part == ".." for part in normalized.split("/"))
+    ):
+        raise UnsafeOutputDirectoryError(
+            f"{label} must be a safe relative path: {value!r}"
+        )
+
+    base_path = base.resolve()
+    candidate = (base_path / normalized).resolve()
+
+    if not candidate.is_relative_to(base_path):
+        raise UnsafeOutputDirectoryError(
+            f"{label} must stay inside {base_path}: {value!r}"
+        )
+
+    return candidate

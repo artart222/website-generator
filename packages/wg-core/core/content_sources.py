@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from .errors import BuildError
+from .output_guard import UnsafeOutputDirectoryError, resolve_safe_relative_path
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +92,14 @@ def read_json(settings: dict[str, Any], project_root: Path | None = None) -> Any
             "a json source needs exactly one of source.url or source.path"
         )
     if path:
-        file = Path(path)
-        if not file.is_absolute():
-            file = (project_root or Path.cwd()) / file
+        try:
+            file = resolve_safe_relative_path(
+                project_root or Path.cwd(),
+                path,
+                label="source.path",
+            )
+        except UnsafeOutputDirectoryError as exc:
+            raise ContentSourceError(str(exc)) from exc
         try:
             text = file.read_text(encoding="utf-8")
         except OSError as exc:

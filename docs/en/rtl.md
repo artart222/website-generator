@@ -27,9 +27,13 @@ just the inner `<span>`. Use these examples where inline HTML is supported.
 
 Mark a whole URL, path, or shortcut left to right rather than wrapping each
 piece. If a URL is also the link label, put the direction on the link
-itself. Wrap a multi-line shell example in a left-to-right block if it flows
-in the page direction. Do not wrap a Markdown fence in HTML; use the
-`<pre><code>` form below if you need explicit block direction.
+itself. Markdown backtick code spans cannot take a `dir` attribute; use
+`<code dir="ltr">` for code that needs an explicit direction.
+
+Fenced code blocks are already left to right when syntax highlighting is on
+(the default). If highlighting is off (`markdown.highlight.enabled: false`)
+and a shell block follows the page direction, use the
+`<pre dir="ltr"><code>` form below instead of a Markdown fence.
 
 ```html
 <p dir="rtl" lang="fa">

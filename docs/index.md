@@ -17,6 +17,7 @@ Choose a language. Both trees have the same chapters in the same order.
 | Checking your site · بررسی سایت | [en/checking.md](en/checking.md) | [fa/checking.md](fa/checking.md) |
 | Docker Compose · داکر کامپوز | [en/docker.md](en/docker.md) | [fa/docker.md](fa/docker.md) |
 | Running in Iran · اجرا در ایران | [en/iran.md](en/iran.md) | [fa/iran.md](fa/iran.md) |
+| Mix Persian and English · ترکیب فارسی و انگلیسی | [en/rtl.md](en/rtl.md) | [fa/rtl.md](fa/rtl.md) |
 | Studio · استودیو | [en/studio.md](en/studio.md) | [fa/studio.md](fa/studio.md) |
 
 ## Reference · مرجع

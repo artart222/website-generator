@@ -39,5 +39,7 @@ a VPS in Iran and point `public_base_url` at it.
 
 ## Persian content
 
+For inline code, links, and text in the opposite direction, see [Mix Persian and English](rtl.md).
+
 Set `site.language: fa` for right-to-left layout, Persian digits and Jalali
 dates. Slugs stay Latin so URLs are easy to share. Prices are stored in rial.

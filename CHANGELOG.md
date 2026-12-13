@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Mixed Persian and English (RTL/LTR) documentation guide (`docs/en/rtl.md` and `docs/fa/rtl.md`), covering page direction, inline `<span dir="ltr">` and `<code dir="ltr">` spans, fenced code blocks, and `<pre dir="ltr"><code>` when syntax highlighting is disabled. Thanks to @suirindo for this contribution (#23, closes #14).
+
 ### Removed
 
 - The experimental React/Next.js app (`react-app/`) and its `spa_subtree` frontend target (`framework: next_static_export`). It was never shipped in the wheels, no CI job built it, and its Next.js 14 dependencies had known npm advisories; the built-in frontend islands (plain JavaScript, no Node.js) and the JSON export cover the same ground. It is archived on the [`archive/react-app`](https://github.com/artart222/website-generator/tree/archive/react-app) branch. Old configs keep loading: `experimental.react` is ignored with a warning, and a `frontend.targets` entry of type `spa_subtree` is skipped with a warning. Both warnings point to the replacement: enable the JSON export (`experimental.export_data`) and copy a frontend you built yourself with a `custom_framework_target` entry (see "Bring your own frontend" in the user guide). The disabled `experimental.react` block is gone from the starters and the sample `config.yaml`.

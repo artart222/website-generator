@@ -132,11 +132,30 @@ search:
 
 Add `search: false` to a page's front matter to leave it out; pages with
 `noindex: true`, the 404 page, collection indexes and tag pages are never
-indexed. Matching ignores case and folds Persian and Arabic letter forms
-(`ك`/`ک`, `ي`/`ی`), diacritics, the zero-width non-joiner and Persian or
-Arabic digits, so `كتاب ۱۴۰۳` finds `کتاب 1403`. The box's texts come from the
-`search.*` keys of the site's language and can be changed in
-`site.translations`.
+indexed. The box's texts come from the `search.*` keys of the site's language
+and can be changed in `site.translations`.
+
+### Search normalization
+
+Search runs client-side in the browser over `search-index.json` and requires
+JavaScript (the search box stays hidden until `search.js` loads). Before
+matching, both the query and the indexed page text are normalized with the same
+rules in Python (`packages/wg-core/core/search.py`) and JavaScript
+(`packages/wg-core/core/static/search/search.js`):
+
+- **NFKC and case folding**: text is Unicode NFKC-normalized and lowercased.
+- **Arabic and Persian letter forms**: `ي` and `ى` fold to `ی`, `ك` folds to
+  `ک`, `ة` and `ۀ` fold to `ه`, `أ`/`إ`/`آ`/`ٱ` fold to `ا`, and `ؤ` folds to
+  `و` (so `مدرسة` matches `مدرسه` and `أحمد` matches `احمد`).
+- **Diacritics and tatweel**: Arabic/Persian vowel marks (harakat, superscript
+  alef) and tatweel (`ـ`) are stripped (so `كِتَابـ` matches `کتاب`).
+- **ZWNJ and direction marks**: the zero-width non-joiner (نیم‌فاصله, U+200C),
+  ZWJ, non-breaking space, and RTL/LTR marks become spaces and repeated spaces
+  collapse, so `می‌شود` and `می شود` match each other. A joined spelling
+  without a ZWNJ or space (such as `میشود`) does not match them yet (tracked
+  in #24).
+- **Digits**: Persian (`۰`–`۹`) and Arabic (`٠`–`٩`) digits convert to ASCII
+  digits (`0`–`9`), so `كتاب ۱۴۰۳` finds `کتاب 1403`.
 
 ## Code highlighting
 

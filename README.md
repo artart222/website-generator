@@ -222,6 +222,7 @@ Thanks to the people outside the project whose work has been merged:
 
 - [@friedman-max](https://github.com/friedman-max): reading time on posts ([#17](https://github.com/artart222/website-generator/pull/17)).
 - [@suirindo](https://github.com/suirindo): the guide to mixing Persian and English text ([#23](https://github.com/artart222/website-generator/pull/23)).
+- [@dheerajc8073](https://github.com/dheerajc8073): documentation of the Persian and Arabic search normalization rules ([#26](https://github.com/artart222/website-generator/pull/26)).
 
 Want to help? See [CONTRIBUTING](CONTRIBUTING.md) ([فارسی](CONTRIBUTING.fa.md)).
 

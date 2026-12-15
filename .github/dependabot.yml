@@ -10,6 +10,12 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    ignore:
+      # Celery 5.7.0 pins python-dateutil==2.9.0.post0 exactly, so newer
+      # releases cannot be installed (PR #10, the bump to 4.0.0, was closed
+      # for this reason).
+      - dependency-name: "python-dateutil"
+        versions: [">=3"]
     groups:
       django-stack:
         patterns:

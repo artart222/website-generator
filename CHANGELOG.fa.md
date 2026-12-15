@@ -10,6 +10,10 @@
 
 - راهنمای متن ترکیبی فارسی و انگلیسی (راست‌به‌چپ و چپ‌به‌راست) در `docs/fa/rtl.md` و `docs/en/rtl.md`؛ شامل جهت صفحه، عبارت‌های درون‌خطی با `<span dir="ltr">` و `<code dir="ltr">`، بلوک‌های کد و استفاده از `<pre dir="ltr"><code>` هنگام خاموش بودن رنگ‌آمیزی کد. با سپاس از @suirindo برای این مشارکت (#23، بستن #14).
 
+### امنیت
+
+- پیوندها و تصویرهای Markdown، HTML خام و بلوک‌های front matter دیگر نشانی‌ای را که می‌تواند اسکریپت اجرا کند نگه نمی‌دارند. Python-Markdown مقصد پیوند را بدون تغییر عبور می‌داد، پس `[x](javascript:alert(1))` به یک پیوند `javascript:` فعال تبدیل می‌شد. اکنون ساخت سایت نشانی‌های `javascript:`، `vbscript:`، `data:text/html` و `data:application/xhtml+xml` را در `href`، `src`، `action`، `formaction`، `poster` و `data` عنصر `<object>` با `#` جایگزین می‌کند. پیش از بررسی طرح نشانی (scheme)، ارجاع‌های نویسه‌ای رمزگشایی و همهٔ نویسه‌های تا U+0020 حذف می‌شوند، چون مرورگرها tab، خط جدید و نویسه‌های کنترلی درون scheme را نادیده می‌گیرند (`java\tscript:` یا `\x01` در ابتدا)؛ همان ترفندی که پشت GHSA-cr4m-55q6-j7x8 در Hugo بود. `data:image/...` و همهٔ نشانی‌های دیگر بدون تغییر می‌مانند.
+
 ### حذف‌شده‌ها
 
 - برنامهٔ آزمایشی React/Next.js (`react-app/`) و مقصد frontend آن یعنی `spa_subtree` (`framework: next_static_export`). این برنامه هرگز در wheelها عرضه نمی‌شد، هیچ job در CI آن را نمی‌ساخت و وابستگی‌های Next.js 14 آن هشدارهای امنیتی شناخته‌شدهٔ npm داشتند؛ جزیره‌های frontend داخلی (جاوااسکریپت ساده، بدون Node.js) و خروجی JSON همین نیازها را پوشش می‌دهند. این برنامه در شاخهٔ [`archive/react-app`](https://github.com/artart222/website-generator/tree/archive/react-app) بایگانی شده است. پیکربندی‌های قدیمی بارگذاری می‌شوند: `experimental.react` با یک هشدار نادیده گرفته می‌شود و ورودی `spa_subtree` در `frontend.targets` با یک هشدار رد می‌شود. هر دو هشدار به جایگزین آن ارجاع می‌دهند: خروجی JSON (`experimental.export_data`) را فعال کنید و frontendی را که خودتان ساخته‌اید با یک ورودی `custom_framework_target` کپی کنید (بخش «آوردن frontend دلخواه» در راهنمای کاربر را ببینید). بلوک غیرفعال `experimental.react` از قالب‌های آغازین و `config.yaml` نمونه حذف شد.

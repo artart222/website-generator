@@ -22,6 +22,7 @@ from .errors import BuildError, TemplateError
 from .feeds import feed_links
 from .l10n import iso_date, locale_settings_from_config
 from .page import Page
+from .safe_urls import neutralize_dangerous_urls
 from .search import script_url, search_box_html, search_enabled, stylesheet_url
 from .urls import base_path_from_config, rewrite_root_relative_urls, with_base_path
 
@@ -313,7 +314,9 @@ class PageRenderer:
         """The HTML of one page (no hooks, no writing)."""
         context = self.context_builder.build(page, header, navigation_items)
         template_name = self.template_resolver.resolve(page)
-        return str(self.ctx.template_engine.render(template_name, context))
+        html = str(self.ctx.template_engine.render(template_name, context))
+        # Blocks from front matter and raw HTML in content can carry URLs too.
+        return neutralize_dangerous_urls(html)
 
     def _write(self, page: Page, output_path: Any, html: str) -> None:
         self.ctx.fs_manager.write_file(output_path, html)

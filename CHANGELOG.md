@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
 
 - Mixed Persian and English (RTL/LTR) documentation guide (`docs/en/rtl.md` and `docs/fa/rtl.md`), covering page direction, inline `<span dir="ltr">` and `<code dir="ltr">` spans, fenced code blocks, and `<pre dir="ltr"><code>` when syntax highlighting is disabled. Thanks to @suirindo for this contribution (#23, closes #14).
 
+### Security
+
+- Links and images in Markdown, raw HTML and front-matter blocks no longer keep a script-capable URL. Python-Markdown passed destinations through unchanged, so `[x](javascript:alert(1))` became a live `javascript:` link. The build now replaces `javascript:`, `vbscript:`, `data:text/html` and `data:application/xhtml+xml` URLs in `href`, `src`, `action`, `formaction`, `poster` and `<object data>` with `#`. Before checking the scheme it decodes character references and removes every character up to U+0020, because browsers ignore tabs, newlines and control characters inside a scheme (`java\tscript:`, a leading `\x01`), the trick behind Hugo's GHSA-cr4m-55q6-j7x8. `data:image/...` and all other URLs are unchanged.
+
 ### Removed
 
 - The experimental React/Next.js app (`react-app/`) and its `spa_subtree` frontend target (`framework: next_static_export`). It was never shipped in the wheels, no CI job built it, and its Next.js 14 dependencies had known npm advisories; the built-in frontend islands (plain JavaScript, no Node.js) and the JSON export cover the same ground. It is archived on the [`archive/react-app`](https://github.com/artart222/website-generator/tree/archive/react-app) branch. Old configs keep loading: `experimental.react` is ignored with a warning, and a `frontend.targets` entry of type `spa_subtree` is skipped with a warning. Both warnings point to the replacement: enable the JSON export (`experimental.export_data`) and copy a frontend you built yourself with a `custom_framework_target` entry (see "Bring your own frontend" in the user guide). The disabled `experimental.react` block is gone from the starters and the sample `config.yaml`.

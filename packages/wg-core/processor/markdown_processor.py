@@ -5,6 +5,7 @@ from typing import Any
 
 import markdown
 import yaml
+from core.safe_urls import neutralize_dangerous_urls
 
 from .base_processor import ContentProcessor
 
@@ -60,7 +61,9 @@ class MarkdownProcessor(ContentProcessor):
 
             # The reset() method clears metadata from the previous run
             self._converter.reset()
-            html_string = self._converter.convert(markdown_body)
+            html_string = neutralize_dangerous_urls(
+                self._converter.convert(markdown_body)
+            )
             # Populate metadata if the extension is enabled
             if "meta" in self.extensions:
                 self.meta = getattr(self._converter, "Meta", {})

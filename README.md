@@ -213,6 +213,15 @@ on existing files; `ruff check` is enough.
 
 -----------------------------------------------------------------------------------------
 
+## Contributors
+
+Thanks to the people outside the project whose work has been merged:
+
+- [@friedman-max](https://github.com/friedman-max): reading time on posts ([#17](https://github.com/artart222/website-generator/pull/17)).
+- [@suirindo](https://github.com/suirindo): the guide to mixing Persian and English text ([#23](https://github.com/artart222/website-generator/pull/23)).
+
+Want to help? See [CONTRIBUTING](CONTRIBUTING.md) ([فارسی](CONTRIBUTING.fa.md)).
+
 ## ☕ Support My Work
 
 If you find my projects useful, consider supporting their development. Your support helps me dedicate more time to building, maintaining, and improving open-source software.

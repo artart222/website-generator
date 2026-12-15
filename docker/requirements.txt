@@ -24,12 +24,12 @@ markdown==3.11.4
 markupsafe==3.0.4
 packaging==26.4
 prompt-toolkit==3.0.53
-psycopg==3.3.9
-psycopg-binary==3.3.9
+psycopg==3.3.10
+psycopg-binary==3.3.10
 pygments==2.21.0
 pyjwt==2.15.1
 python-dateutil==2.9.0.post0
-python-slugify==9.2.0
+python-slugify==9.2.1
 pyyaml==6.0.4
 redis==8.2.0
 ruamel-yaml==0.19.1

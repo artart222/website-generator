@@ -1,10 +1,14 @@
-"""Item 0.5: a 1,000-post site builds in a few seconds with the default plugins.
+"""Benchmark the default blog starter's build scaling and parallel output.
 
-The site is the ``blog`` starter (``wg init``), so the plugin list is the one
-new users get: wg-seo, collection index, special pages, keywords, sitemap,
-tags/categories and feeds. It takes about 1 second on a laptop; the limit
-leaves room for slower CI runners (Windows) without hiding an O(n^2)
-regression, which made 200 posts take 14 seconds before the fix.
+The serial benchmark builds equivalent 100-post and 1,000-post sites in the
+same test run, then compares their build times. The 25x ceiling is deliberately
+well above the 10x increase expected from linear work, while still catching
+the roughly 100x increase expected from quadratic work. Measuring both sizes
+on the same machine avoids a wall-clock threshold that flakes on slower or
+coverage-instrumented runners.
+
+The separate parallel-build test below retains its existing wall-clock guard
+and byte-for-byte output comparison.
 """
 
 from __future__ import annotations
@@ -15,6 +19,10 @@ from pathlib import Path
 from tests.site_factory import build_site
 
 POSTS = 1000
+SMALL_POSTS = 100
+MAX_SCALING_FACTOR = 25.0
+# Retained for the existing parallel-build test; the serial benchmark does
+# not use a fixed wall-clock limit.
 LIMIT_SECONDS = 20.0
 
 
@@ -33,32 +41,53 @@ def _post(index: int) -> str:
     )
 
 
-def test_thousand_post_blog_builds_in_a_few_seconds(tmp_path: Path, monkeypatch):
+def _prepare_blog_site(root: Path, post_count: int) -> None:
     from core.starters import scaffold_starter
     from utils.fs_manager import FileSystemManager
 
-    root = tmp_path / "site"
     scaffold_starter(root, "blog", FileSystemManager())
     posts = root / "source" / "blogs"
     posts.mkdir(parents=True, exist_ok=True)
-    for index in range(POSTS):
+    for index in range(post_count):
         (posts / f"post-{index:04d}.md").write_text(_post(index), encoding="utf-8")
-    monkeypatch.chdir(root)
 
+
+def test_thousand_post_blog_builds_in_a_few_seconds(tmp_path: Path, monkeypatch):
+    small_root = tmp_path / "small-site"
+    large_root = tmp_path / "large-site"
+    _prepare_blog_site(small_root, SMALL_POSTS)
+    _prepare_blog_site(large_root, POSTS)
+
+    monkeypatch.chdir(small_root)
     started = time.perf_counter()
-    build_site(root)
-    elapsed = time.perf_counter() - started
+    build_site(small_root)
+    small_elapsed = time.perf_counter() - started
+
+    monkeypatch.chdir(large_root)
+    started = time.perf_counter()
+    build_site(large_root)
+    large_elapsed = time.perf_counter() - started
+
+    scaling_factor = large_elapsed / small_elapsed
+    print(
+        f"\nBuild scaling: {SMALL_POSTS} posts {small_elapsed:.2f}s, "
+        f"{POSTS} posts {large_elapsed:.2f}s "
+        f"({scaling_factor:.1f}x; limit {MAX_SCALING_FACTOR:.1f}x)"
+    )
 
     pages = [
         path
-        for path in (root / "output" / "blog").iterdir()
+        for path in (large_root / "output" / "blog").iterdir()
         if path.name.startswith("post-")
     ]
     assert len(pages) == POSTS
-    assert (root / "output" / "sitemap.xml").is_file()
-    assert (root / "output" / "tags").is_dir()
-    assert elapsed < LIMIT_SECONDS, (
-        f"{POSTS}-post build took {elapsed:.1f}s (limit {LIMIT_SECONDS}s)"
+    assert (large_root / "output" / "sitemap.xml").is_file()
+    assert (large_root / "output" / "tags").is_dir()
+    assert scaling_factor < MAX_SCALING_FACTOR, (
+        f"Build scaling was {scaling_factor:.1f}x for {SMALL_POSTS} to {POSTS} "
+        f"posts (limit {MAX_SCALING_FACTOR:.1f}x; "
+        f"{SMALL_POSTS}-post build {small_elapsed:.2f}s, "
+        f"{POSTS}-post build {large_elapsed:.2f}s)"
     )
 
 

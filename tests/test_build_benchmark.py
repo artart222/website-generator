@@ -28,16 +28,16 @@ LIMIT_SECONDS = 20.0
 
 def _post(index: int) -> str:
     return (
-        "---\\n"
-        f"title: Post {index}\\n"
-        f"date: 2026-01-{1 + index % 28:02d}\\n"
-        f"tags: [tag{index % 20}, common]\\n"
-        f"categories: [cat{index % 5}]\\n"
-        f"summary: Summary of post {index}.\\n"
-        "---\\n\\n"
-        f"# Heading {index}\\n\\n"
-        f"Some **bold {index}** text with a [link](https://example.com/{index}).\\n\\n"
-        "## Section\\n\\n- one\\n- two\\n"
+        "---\n"
+        f"title: Post {index}\n"
+        f"date: 2026-01-{1 + index % 28:02d}\n"
+        f"tags: [tag{index % 20}, common]\n"
+        f"categories: [cat{index % 5}]\n"
+        f"summary: Summary of post {index}.\n"
+        "---\n\n"
+        f"# Heading {index}\n\n"
+        f"Some **bold {index}** text with a [link](https://example.com/{index}).\n\n"
+        "## Section\n\n- one\n- two\n"
     )
 
 
@@ -70,7 +70,7 @@ def test_thousand_post_blog_builds_in_a_few_seconds(tmp_path: Path, monkeypatch)
 
     scaling_factor = large_elapsed / small_elapsed
     print(
-        f"\\nBuild scaling: {SMALL_POSTS} posts {small_elapsed:.2f}s, "
+        f"\nBuild scaling: {SMALL_POSTS} posts {small_elapsed:.2f}s, "
         f"{POSTS} posts {large_elapsed:.2f}s "
         f"({scaling_factor:.1f}x; limit {MAX_SCALING_FACTOR:.1f}x)"
     )
@@ -127,6 +127,6 @@ def test_thousand_post_blog_builds_in_parallel_with_the_same_output(
 
     serial_time, serial = build(1)
     parallel_time, parallel = build(4)
-    print(f"\\n{POSTS} posts: serial {serial_time:.2f}s, 4 workers {parallel_time:.2f}s")
+    print(f"\n{POSTS} posts: serial {serial_time:.2f}s, 4 workers {parallel_time:.2f}s")
     assert serial == parallel
     assert parallel_time < LIMIT_SECONDS

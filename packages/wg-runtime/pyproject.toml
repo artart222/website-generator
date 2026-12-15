@@ -25,7 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # PostgreSQL driver (the Docker Compose default database).
-postgres = ["psycopg[binary]==3.3.9"]
+postgres = ["psycopg[binary]==3.3.10"]
 # Production WSGI server used by the Docker image.
 server = ["gunicorn==27.0.1"]
 

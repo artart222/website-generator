@@ -20,7 +20,7 @@ dependencies = [
   "Jinja2==3.1.6",
   "Markdown==3.11.4",
   "Pygments==2.21.0",
-  "python-slugify==9.2.0",
+  "python-slugify==9.2.1",
   "PyYAML==6.0.4",
 ]
 

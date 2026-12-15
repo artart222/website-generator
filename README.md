@@ -176,6 +176,9 @@ examples. Start at the [language index](docs/index.md).
 - [Docker Compose](docs/en/docker.md) · [داکر کامپوز](docs/fa/docker.md)
 - [Running in Iran](docs/en/iran.md) · [اجرا در ایران](docs/fa/iran.md)
 - [Studio](docs/en/studio.md) (roles, invites, activity log) · [استودیو](docs/fa/studio.md)
+- [Mix Persian and English](docs/en/rtl.md) · [ترکیب فارسی و انگلیسی](docs/fa/rtl.md)
+- [Upgrading & deprecation policy](docs/en/upgrading.md) · [سیاست ارتقا و کنارگذاری](docs/fa/upgrading.md)
+- [Deploy to GitHub Pages](docs/en/github-pages.md) · [انتشار روی GitHub Pages](docs/fa/github-pages.md)
 
 ### Reference (each English file has a Persian twin)
 

@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 
 - Mixed Persian and English (RTL/LTR) documentation guide (`docs/en/rtl.md` and `docs/fa/rtl.md`), covering page direction, inline `<span dir="ltr">` and `<code dir="ltr">` spans, fenced code blocks, and `<pre dir="ltr"><code>` when syntax highlighting is disabled. Thanks to @suirindo for this contribution (#23, closes #14).
 
+- Two documentation chapters in English and Persian: "Upgrading & deprecation policy" (`docs/en/upgrading.md`), on versions before 1.0, warnings for deprecated settings and how the changelog marks breaking changes, and "Deploy to GitHub Pages" (`docs/en/github-pages.md`), on the `wg build` output, `site.base_path` for project sites, a GitHub Actions workflow with `actions/upload-pages-artifact` and `actions/deploy-pages`, and the fact that client-side search needs JavaScript.
+
 ### Security
 
 - Links and images in Markdown, raw HTML and front-matter blocks no longer keep a script-capable URL. Python-Markdown passed destinations through unchanged, so `[x](javascript:alert(1))` became a live `javascript:` link. The build now replaces `javascript:`, `vbscript:`, `data:text/html` and `data:application/xhtml+xml` URLs in `href`, `src`, `action`, `formaction`, `poster` and `<object data>` with `#`. Before checking the scheme it decodes character references and removes every character up to U+0020, because browsers ignore tabs, newlines and control characters inside a scheme (`java\tscript:`, a leading `\x01`), the trick behind Hugo's GHSA-cr4m-55q6-j7x8. `data:image/...` and all other URLs are unchanged.

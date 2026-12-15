@@ -19,6 +19,8 @@ Choose a language. Both trees have the same chapters in the same order.
 | Running in Iran · اجرا در ایران | [en/iran.md](en/iran.md) | [fa/iran.md](fa/iran.md) |
 | Studio · استودیو | [en/studio.md](en/studio.md) | [fa/studio.md](fa/studio.md) |
 | Mix Persian and English · ترکیب فارسی و انگلیسی | [en/rtl.md](en/rtl.md) | [fa/rtl.md](fa/rtl.md) |
+| Upgrading & deprecation policy · سیاست ارتقا و کنارگذاری | [en/upgrading.md](en/upgrading.md) | [fa/upgrading.md](fa/upgrading.md) |
+| Deploy to GitHub Pages · انتشار روی GitHub Pages | [en/github-pages.md](en/github-pages.md) | [fa/github-pages.md](fa/github-pages.md) |
 
 ## Reference · مرجع
 

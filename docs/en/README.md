@@ -21,6 +21,8 @@ and an admin panel). It works offline, needs no CDN and has Persian
 10. [Running in Iran](iran.md): what works without PyPI, CDNs or GitHub.
 11. [Studio](studio.md): the Persian-first web panel for editing, building and publishing, with roles, invites and an activity log.
 12. [Mix Persian and English](rtl.md): keep links, code and numbers readable when directions mix.
+13. [Upgrading & deprecation policy](upgrading.md): versions before 1.0, warnings for deprecated settings and how the changelog marks breaking changes.
+14. [Deploy to GitHub Pages](github-pages.md): `wg build` output, `site.base_path` for project sites, a GitHub Actions workflow and how search works without JavaScript.
 
 A complete example site, the portfolio and blog
 [artart.dev](https://artart.dev), is in

@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows
 
 - A "Search normalization" section under Search in `docs/en/configuration.md` and `docs/fa/configuration.md`, describing how search runs in the browser and the normalization rules shared by the Python index builder and the JavaScript search: NFKC and lowercasing, Arabic and Persian letter forms, diacritics and tatweel, the zero-width non-joiner and direction marks, and Persian and Arabic digits, with examples and the current joined-word limitation (#24). Thanks to @dheerajc8073 for this contribution (#26, closes #25).
 
+### Changed
+
+- The serial 1,000-post build benchmark no longer uses a fixed 20-second wall-clock limit. It builds equivalent 100-post and 1,000-post blog sites in the same run and fails if the larger build takes 25 times as long or more, so the result no longer depends on machine speed or coverage instrumentation while a quadratic slowdown is still caught. The 1,000-post correctness checks and the parallel-build test are unchanged. Thanks to @sameershaik22 for this contribution (#33, closes #20).
+
 ### Security
 
 - Links and images in Markdown, raw HTML and front-matter blocks no longer keep a script-capable URL. Python-Markdown passed destinations through unchanged, so `[x](javascript:alert(1))` became a live `javascript:` link. The build now replaces `javascript:`, `vbscript:`, `data:text/html` and `data:application/xhtml+xml` URLs in `href`, `src`, `action`, `formaction`, `poster` and `<object data>` with `#`. Before checking the scheme it decodes character references and removes every character up to U+0020, because browsers ignore tabs, newlines and control characters inside a scheme (`java\tscript:`, a leading `\x01`), the trick behind Hugo's GHSA-cr4m-55q6-j7x8. `data:image/...` and all other URLs are unchanged.

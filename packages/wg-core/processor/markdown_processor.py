@@ -7,6 +7,7 @@ from typing import Any
 
 import markdown
 import yaml
+from core.accessibility import image_needs_alt_warning
 from core.safe_urls import neutralize_dangerous_urls
 
 from .base_processor import ContentProcessor
@@ -134,17 +135,15 @@ class _ImageAltChecker(HTMLParser):
         self.logger = logger
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag != "img":
+        if tag != "img" or not image_needs_alt_warning(attrs):
             return
-        attributes = dict(attrs)
-        alt = (attributes.get("alt") or "").strip()
-        role = (attributes.get("role") or "").strip().lower()
-        if not alt and role not in {"none", "presentation"}:
-            self.logger.warning(
-                "%s: image %r has missing or empty alt text",
-                self.source_path,
-                attributes.get("src") or "<no src>",
-            )
+        line, _column = self.getpos()
+        self.logger.warning(
+            '%s:%d: image %r has no alt attribute (use alt="" for a decorative image)',
+            self.source_path,
+            line,
+            dict(attrs).get("src") or "<no src>",
+        )
 
 
 def process_source_content(

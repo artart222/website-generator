@@ -132,9 +132,14 @@ Content is usually written as Markdown with YAML front matter.
 
 Use descriptive alt text for meaningful images, for example
 `![Wind speed across the site](wind-map.png)`. While converting Markdown,
-`wg build` reports the source path and image URL when alt text is missing
-or blank. The warning does not stop the build. For an intentionally
-decorative image, use `<img src="divider.svg" alt="" role="presentation">`.
+`wg build` warns about each raw HTML `<img>` tag that has no `alt`
+attribute, giving the source path, the line in the converted HTML and the
+image URL. The warning does not stop the build, and `wg check` applies the
+same rule to the built site. An empty `alt=""` marks an image as decorative
+on purpose, so it stays quiet, and so do `role="presentation"` and
+`role="none"`. Markdown image syntax always produces an `alt` attribute
+(`![](divider.svg)` becomes `alt=""`), so use `alt=""` only for images
+that really are decorative.
 
 Example page:
 

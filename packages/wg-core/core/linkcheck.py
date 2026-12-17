@@ -39,6 +39,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from .accessibility import image_needs_alt_warning
+
 ERROR = "error"
 WARNING = "warning"
 
@@ -183,10 +185,7 @@ class _PageParser(HTMLParser):
             if rels & _RESOURCE_RELS:
                 add("resource", values["href"])
         elif tag == "img":
-            if "alt" not in has and values.get("role", "").lower() not in {
-                "presentation",
-                "none",
-            }:
+            if image_needs_alt_warning(attrs):
                 page.images_without_alt.append(
                     (line, column + 1, element, values.get("src", ""))
                 )

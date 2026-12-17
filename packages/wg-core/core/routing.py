@@ -41,8 +41,11 @@ def build_output_path(
                 index_output_path,
                 label="content.collections.index.output_path",
             )
-            candidate = Path(index_output_path.replace("\\", "/"))
-            if safe_candidate.suffix.lower() != ".html":
+            # Build the result from the path that was checked (whitespace
+            # stripped, separators and "." segments normalized), kept
+            # relative to output_dir so output_dir keeps its original form.
+            candidate = safe_candidate.relative_to(Path(output_dir).resolve())
+            if candidate.suffix.lower() != ".html":
                 candidate = candidate / "index.html"
             return output_dir / candidate
         if route_prefix:

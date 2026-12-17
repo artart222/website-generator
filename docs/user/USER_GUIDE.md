@@ -349,6 +349,7 @@ Recommendations:
 2. Prefer the v1 nested keys above for new projects
 3. Keep pages and posts in separate collections once the site grows
 4. Keep `build.output_directory` inside the project. A full build empties that folder first, so the build refuses an empty value, the project root or any of its parents, your home folder, `/`, and any folder that overlaps an input (`source`, themes, assets, `.git`). A folder outside the project is only accepted with `wg build --force` (also `wg serve --build-first --force` and `wg watch --force`).
+5. `content.collections.<name>.index.output_path` and the `source.path` of an external content source must be relative paths. `index.output_path` is resolved inside the output folder and `source.path` inside the project. Values with `..`, absolute paths, and Windows drive or UNC paths are rejected, with an error that names the setting. An absolute `source.path` is always rejected, even when it points inside the project, so write it relative to the project instead. `--force` only allows a `build.output_directory` outside the project; it does not let `index.output_path` or `source.path` leave the output folder or the project.
 
 ## Navigation
 

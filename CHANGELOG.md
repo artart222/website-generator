@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Security
 
+- `content.collections.<name>.index.output_path` and the `source.path` of a JSON content source are now checked against the output folder and the project. Values with `..`, absolute paths (POSIX, Windows drive or UNC) and paths that resolve outside through a symlink are rejected with an error that names the setting, so a configured path can no longer make a build write or read outside those folders. An absolute `source.path` is rejected even when it points inside the project. The returned index path is built from the validated value, so surrounding spaces are dropped. Documented in the English and Persian user guides. Thanks to @rithik2812 for this contribution (#21, closes #19).
+
 - Links and images in Markdown, raw HTML and front-matter blocks no longer keep a script-capable URL. Python-Markdown passed destinations through unchanged, so `[x](javascript:alert(1))` became a live `javascript:` link. The build now replaces `javascript:`, `vbscript:`, `data:text/html` and `data:application/xhtml+xml` URLs in `href`, `src`, `action`, `formaction`, `poster` and `<object data>` with `#`. Before checking the scheme it decodes character references and removes every character up to U+0020, because browsers ignore tabs, newlines and control characters inside a scheme (`java\tscript:`, a leading `\x01`), the trick behind Hugo's GHSA-cr4m-55q6-j7x8. `data:image/...` and all other URLs are unchanged.
 
 ### Removed

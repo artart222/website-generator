@@ -225,6 +225,7 @@ Thanks to the people outside the project whose work has been merged:
 - [@dheerajc8073](https://github.com/dheerajc8073): documentation of the Persian and Arabic search normalization rules ([#26](https://github.com/artart222/website-generator/pull/26)).
 - [@sameershaik22](https://github.com/sameershaik22): machine-independent build benchmark ([#33](https://github.com/artart222/website-generator/pull/33)).
 - [@maoji-y](https://github.com/maoji-y): build-time warning for Markdown images without alt text ([#15](https://github.com/artart222/website-generator/pull/15)).
+- [@rithik2812](https://github.com/rithik2812): path guard for configured output and content-source paths ([#21](https://github.com/artart222/website-generator/pull/21)).
 
 Want to help? See [CONTRIBUTING](CONTRIBUTING.md) ([فارسی](CONTRIBUTING.fa.md)).
 

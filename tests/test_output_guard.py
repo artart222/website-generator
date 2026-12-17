@@ -144,3 +144,86 @@ def test_unsafe_relative_paths_are_rejected(tmp_path, value):
             value,
             label="test.path",
         )
+
+
+# Tests for the index.output_path call site (build_output_path).
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "../evil.html",
+        "blog/../../evil.html",
+        "/etc/evil.html",
+        "C:\\Windows\\evil.html",
+        "\\\\server\\share\\evil.html",
+    ],
+)
+def test_collection_index_output_path_rejects_unsafe_paths(tmp_path, value):
+    from core.routing import build_output_path
+
+    with pytest.raises(UnsafeOutputDirectoryError, match="output_path"):
+        build_output_path(
+            tmp_path / "output",
+            is_collection_index=True,
+            index_output_path=value,
+        )
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("blog/index.html", "blog/index.html"),
+        ("blog", "blog/index.html"),
+        ("  blog.html  ", "blog.html"),
+        ("blog\\list.html", "blog/list.html"),
+    ],
+)
+def test_collection_index_output_path_uses_the_validated_path(
+    tmp_path, value, expected
+):
+    from core.routing import build_output_path
+
+    output_dir = tmp_path / "output"
+    result = build_output_path(
+        output_dir,
+        is_collection_index=True,
+        index_output_path=value,
+    )
+    assert result == output_dir / expected
+    assert result.resolve().is_relative_to(output_dir.resolve())
+
+
+def test_build_with_unsafe_collection_index_output_path_fails(tmp_path, monkeypatch):
+    from site_factory import build_site, make_site
+
+    site = make_site(
+        tmp_path / "site",
+        {
+            "content": {
+                "collections": {"blog": {"index": {"output_path": "../evil.html"}}}
+            }
+        },
+    )
+    monkeypatch.chdir(site)
+    # The plugin manager wraps the error, which still names the setting.
+    with pytest.raises(Exception, match="output_path must be a safe relative path"):
+        build_site(site)
+    assert not (tmp_path / "evil.html").exists()
+    assert not (site / "evil.html").exists()
+
+
+def test_build_with_custom_collection_index_output_path(tmp_path, monkeypatch):
+    from site_factory import build_site, make_site
+
+    site = make_site(
+        tmp_path / "site",
+        {
+            "content": {
+                "collections": {"blog": {"index": {"output_path": "  blog/all.html  "}}}
+            }
+        },
+    )
+    monkeypatch.chdir(site)
+    build_site(site)
+    assert (site / "output" / "blog" / "all.html").exists()

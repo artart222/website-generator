@@ -23,6 +23,7 @@ and an admin panel). It works offline, needs no CDN and has Persian
 12. [Mix Persian and English](rtl.md): keep links, code and numbers readable when directions mix.
 13. [Upgrading & deprecation policy](upgrading.md): versions before 1.0, warnings for deprecated settings and how the changelog marks breaking changes.
 14. [Deploy to GitHub Pages](github-pages.md): `wg build` output, `site.base_path` for project sites, a GitHub Actions workflow and how search works without JavaScript.
+15. [Theme gallery](themes.md): the five bundled themes, how they look, when to pick each one, and how to switch and customize them.
 
 A complete example site, the portfolio and blog
 [artart.dev](https://artart.dev), is in

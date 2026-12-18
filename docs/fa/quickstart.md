@@ -68,4 +68,5 @@ We make handmade tea trays in Isfahan.
 و فونت‌ها در `theme.settings.yaml` هستند. این قالب‌ها همراه بستهٔ `wg-themes`
 نصب می‌شوند، پس پروژه به پوشهٔ `themes/` نیازی ندارد؛ قالبی که در
 `themes/<name>/` بگذارید بر قالب همراه با همان نام مقدم است. برای تغییر یک قالب، آن را با
-`wg theme eject partials/header.html` به `site-theme/` کپی و نسخهٔ کپی را ویرایش کنید.
+`wg theme eject partials/header.html` به `site-theme/` کپی و نسخهٔ کپی را ویرایش کنید. برای دیدن ظاهر هر قالب و
+زمان انتخاب آن، [گالری قالب‌ها](themes.md) را ببینید.

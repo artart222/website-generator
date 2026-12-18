@@ -67,4 +67,5 @@ and fonts live in `theme.settings.yaml`. These themes come with the
 `wg-themes` package, so the project needs no `themes/` folder; a theme you
 put in `themes/<name>/` wins over the bundled one. To change one template,
 copy it into `site-theme/` with `wg theme eject partials/header.html` and
-edit the copy.
+edit the copy. For what each theme looks like and when to
+pick it, see the [theme gallery](themes.md).

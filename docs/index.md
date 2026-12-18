@@ -21,6 +21,7 @@ Choose a language. Both trees have the same chapters in the same order.
 | Mix Persian and English · ترکیب فارسی و انگلیسی | [en/rtl.md](en/rtl.md) | [fa/rtl.md](fa/rtl.md) |
 | Upgrading & deprecation policy · سیاست ارتقا و کنارگذاری | [en/upgrading.md](en/upgrading.md) | [fa/upgrading.md](fa/upgrading.md) |
 | Deploy to GitHub Pages · انتشار روی GitHub Pages | [en/github-pages.md](en/github-pages.md) | [fa/github-pages.md](fa/github-pages.md) |
+| Theme gallery · گالری قالب‌ها | [en/themes.md](en/themes.md) | [fa/themes.md](fa/themes.md) |
 
 ## Reference · مرجع
 

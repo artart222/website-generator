@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- A bilingual "Theme gallery" chapter (`docs/en/themes.md` and `docs/fa/themes.md`) describing the five bundled themes, with a comparison table, when to pick each theme, how to enable it with `theme.name` and customize it in `theme.settings.yaml`, and a note that the `tokens` in the `theme.settings.yaml` created by `wg init` override each theme's own palette. Linked from the docs indexes, the quickstart and the `wg-themes` README (#11).
+- A bilingual "Theme gallery" chapter (`docs/en/themes.md` and `docs/fa/themes.md`) describing the five bundled themes, with a comparison table, when to pick each theme, how to enable it with `theme.name` and customize it in `theme.settings.yaml`. Linked from the docs indexes, the quickstart and the `wg-themes` README (#11).
 
 - Optional `llms.txt` and `llms-full.txt` output for AI agents and coding assistants (`llms.enabled` and `llms.full_output`, both off by default). `llms.txt` lists the searchable pages grouped by collection, with absolute URLs and each page's summary or description; `llms-full.txt` adds the Markdown of the same pages without front matter, plus the readable text of front-matter `blocks` and the product details of product pages. Documented in the English and Persian user guides (#18).
 
@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - The serial 1,000-post build benchmark no longer uses a fixed 20-second wall-clock limit. It builds equivalent 100-post and 1,000-post blog sites in the same run and fails if the larger build takes 25 times as long or more, so the result no longer depends on machine speed or coverage instrumentation while a quadratic slowdown is still caught. The 1,000-post correctness checks and the parallel-build test are unchanged. Thanks to @sameershaik22 for this contribution (#33, closes #20).
+
+### Fixed
+
+- The `theme.settings.yaml` written by `wg init` no longer overrides the chosen theme. It used to set its own colours and fonts under `tokens`, so every bundled theme was built with the same light palette instead of its own, and component entries such as `header: default` under `presets` that the theme does not define, which produced 4 to 6 "Ignoring incompatible theme preset override" warnings on every build. The starter file now contains only `preset: default`, an empty `presets` map, empty `stylesheets` and `scripts` lists, and commented-out `tokens` examples, so switching `theme.name` shows that theme's own palette and typography without warnings. This applies to all starters, including the shop starters.
 
 ### Security
 

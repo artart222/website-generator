@@ -24,25 +24,20 @@ class StarterUnavailable(LookupError):
 
 THEME_SETTINGS = dedent(
     """\
+    # Theme settings for this project. The theme chosen by theme.name in
+    # config.yaml supplies its own colours, fonts and component variants.
+    # Uncomment and change only what you want to override.
     preset: default
-    presets:
-      header: default
-      footer: default
-      cards: default
-      blog_index: default
-      post: default
-      buttons: default
-    tokens:
-      colors:
-        bg: "#f8fafc"
-        surface: "#ffffff"
-        text: "#0f172a"
-        muted: "#475569"
-        accent: "#0f766e"
-        border: "#dbe4ee"
-      typography:
-        body-family: "'Segoe UI', sans-serif"
-        heading-family: "'Georgia', serif"
+
+    presets: {}
+
+    # tokens:
+    #   colors:
+    #     accent: "#0f766e"
+    #   typography:
+    #     body-family: "'Segoe UI', sans-serif"
+    #     heading-family: "'Georgia', serif"
+
     stylesheets: []
     scripts: []
     """

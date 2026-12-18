@@ -36,9 +36,10 @@ theme with the same name. The example site
 | `sunlit-notes` | Cream background with ruled notebook lines, rust accent, serif headings | Personal notes, journals and build logs |
 | `docs-basic` | Light blue background with a faint grid, blue accent, sidebar beside each page | Developer blogs, changelogs and documentation-style posts |
 
-The colours above are the ones in each theme's `theme.yaml`. See
-[Customizing colours and fonts](#customizing-colours-and-fonts) if your
-project's `theme.settings.yaml` replaces them.
+The colours above are the ones in each theme's `theme.yaml`. A project
+created with `wg init` uses them as they are; see
+[Customizing colours and fonts](#customizing-colours-and-fonts) to change
+them.
 
 ## minimal-blog
 
@@ -199,15 +200,11 @@ tokens:
     heading-family: "'Georgia', serif"
 ```
 
-The `theme.settings.yaml` that `wg init` creates already sets its own
-colours (a light grey background, `#f8fafc`, and a teal accent,
-`#0f766e`) and fonts. Because project tokens win, every theme then uses
-those colours and fonts instead of its own palette. To see a theme's own
-colours and fonts, delete the `tokens` block or change the values you want
-to keep. The starter file also sets component variants such as
-`header: default` under `presets`. When a theme does not
-define a variant named `default` for a component, the build ignores that
-entry with a warning and uses the theme's own variant.
+The `theme.settings.yaml` that `wg init` creates sets no tokens and no
+component variants; it only contains `preset: default` and commented-out
+examples. So when you change `theme.name` in `config.yaml`, the new
+theme appears with its own colours, fonts and layout right away. Add a
+`tokens` block only when you want to override something on purpose.
 
 Each theme also picks code highlighting colours that suit its palette; see
 [Configuration](configuration.md) to change them.

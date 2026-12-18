@@ -513,6 +513,13 @@ with the same pages in the same order. Each page starts with a `## title`
 heading and its absolute URL, followed by the page's Markdown without its
 front matter.
 
+Pages built from front-matter `blocks` (product pages and block-driven
+landing pages) also include the readable text of each block, such as
+headings, paragraphs, FAQ questions and answers, and action links. Product
+pages add the details their layout shows: price, availability, SKU,
+description, variants, highlights, shipping, lead time and specifications.
+Block HTML is turned into plain text, so no raw HTML tags are written.
+
 ## Tailwind CSS
 
 Tailwind support is optional and requires Node.js.

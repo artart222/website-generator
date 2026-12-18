@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format follows
 
 - A bilingual "Theme gallery" chapter (`docs/en/themes.md` and `docs/fa/themes.md`) describing the five bundled themes, with a comparison table, when to pick each theme, how to enable it with `theme.name` and customize it in `theme.settings.yaml`, and a note that the `tokens` in the `theme.settings.yaml` created by `wg init` override each theme's own palette. Linked from the docs indexes, the quickstart and the `wg-themes` README (#11).
 
-- Optional `llms.txt` and `llms-full.txt` output for AI agents and coding assistants (`llms.enabled` and `llms.full_output`, both off by default). `llms.txt` lists the searchable pages grouped by collection, with absolute URLs and each page's summary or description; `llms-full.txt` adds the Markdown of the same pages without front matter. Documented in the English and Persian user guides (#18).
+- Optional `llms.txt` and `llms-full.txt` output for AI agents and coding assistants (`llms.enabled` and `llms.full_output`, both off by default). `llms.txt` lists the searchable pages grouped by collection, with absolute URLs and each page's summary or description; `llms-full.txt` adds the Markdown of the same pages without front matter, plus the readable text of front-matter `blocks` and the product details of product pages. Documented in the English and Persian user guides (#18).
 
 - Mixed Persian and English (RTL/LTR) documentation guide (`docs/en/rtl.md` and `docs/fa/rtl.md`), covering page direction, inline `<span dir="ltr">` and `<code dir="ltr">` spans, fenced code blocks, and `<pre dir="ltr"><code>` when syntax highlighting is disabled. Thanks to @suirindo for this contribution (#23, closes #14).
 

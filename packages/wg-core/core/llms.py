@@ -19,6 +19,7 @@ front matter. Links are absolute and percent-encoded exactly like
 from __future__ import annotations
 
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -163,11 +164,33 @@ def strip_front_matter(raw: str) -> str:
     return text
 
 
-def _page_body(page: Any) -> str:
+def _markdown_body(page: Any) -> str:
     raw = str(getattr(page, "raw_content", "") or "")
     if raw.strip():
         return strip_front_matter(raw).strip()
     return html_to_text(getattr(page, "processed_content", "") or "")
+
+
+def _page_body(page: Any) -> str:
+    """The page text for ``llms-full.txt``.
+
+    Regular Markdown pages give their Markdown body. Pages with front-matter
+    ``blocks`` (product pages, block-driven landing pages) also get the product
+    details their layout shows and the readable text of each block, in the
+    order the page renders them: blocks before the body on document layouts,
+    the body before the blocks on product layouts.
+    """
+    body = _markdown_body(page)
+    blocks = _blocks_of(page)
+    if not blocks:
+        return body
+    block_texts = [text for text in (block_to_text(block) for block in blocks) if text]
+    details = product_details_text(page)
+    if details:
+        parts = [details, body, *block_texts]
+    else:
+        parts = [*block_texts, body]
+    return "\n\n".join(part for part in parts if part)
 
 
 def build_llms_full_txt(pages: list[Any], config: Any) -> str:
@@ -203,3 +226,262 @@ def write_llms(
         fs_manager.write_file(full_target, build_llms_full_txt(pages, config))
         written.append(full_target)
     return written
+
+
+_BLOCK_TAGS = frozenset(
+    {
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "dd",
+        "div",
+        "dl",
+        "dt",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "tbody",
+        "td",
+        "th",
+        "thead",
+        "tr",
+        "ul",
+    }
+)
+_HEADING_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
+_SKIP_TAGS = frozenset({"script", "style", "template", "noscript", "svg"})
+_INLINE_SPACE = re.compile(r"[^\S\n]+")
+_MANY_NEWLINES = re.compile(r"\n{3,}")
+
+
+class _MarkdownTextExtractor(HTMLParser):
+    """Turn an HTML fragment into readable text that keeps its line structure."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+        self._links: list[str] = []
+
+    def _break(self, text: str = "\n\n") -> None:
+        self.parts.append(text)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _SKIP_TAGS:
+            self._skip += 1
+            return
+        if self._skip:
+            return
+        if tag == "br":
+            self._break("\n")
+        elif tag in _HEADING_TAGS:
+            self._break()
+            self.parts.append("#" * int(tag[1]) + " ")
+        elif tag == "li":
+            self._break("\n- ")
+        elif tag in _BLOCK_TAGS:
+            self._break()
+        if tag == "a":
+            href = dict(attrs).get("href") or ""
+            self._links.append(href)
+            self.parts.append("[")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"br", "hr"} and not self._skip:
+            self._break("\n" if tag == "br" else "\n\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _SKIP_TAGS:
+            if self._skip:
+                self._skip -= 1
+            return
+        if self._skip:
+            return
+        if tag == "a":
+            href = self._links.pop() if self._links else ""
+            self.parts.append(f"]({href})" if href else "]")
+        elif tag in _BLOCK_TAGS or tag in _HEADING_TAGS:
+            self._break("\n" if tag in {"li", "dt", "dd"} else "\n\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip:
+            self.parts.append(data.replace("\n", " "))
+
+
+def html_to_markdown_text(html: str) -> str:
+    """Readable text of an HTML fragment: headings, lists and links kept."""
+    parser = _MarkdownTextExtractor()
+    parser.feed(str(html or ""))
+    parser.close()
+    lines = [
+        _INLINE_SPACE.sub(" ", line).strip()
+        for line in "".join(parser.parts).split("\n")
+    ]
+    text = "\n".join(lines)
+    text = re.sub(r"\[\]\([^)]*\)", "", text)
+    return _MANY_NEWLINES.sub("\n\n", text).strip()
+
+
+def _text(value: Any) -> str:
+    """A block field as text; HTML fragments become readable text."""
+    if value is None or isinstance(value, bool):
+        return ""
+    raw = str(value).strip()
+    if "<" in raw and ">" in raw:
+        return html_to_markdown_text(raw)
+    return raw
+
+
+def _blocks_of(page: Any) -> list[dict[str, Any]]:
+    blocks = getattr(page, "blocks", None) or []
+    if not isinstance(blocks, list):
+        return []
+    return [block for block in blocks if isinstance(block, dict)]
+
+
+def _action_text(action: Any) -> str:
+    if not isinstance(action, dict):
+        return ""
+    label = _one_line(action.get("label") or action.get("text") or "")
+    url = _one_line(action.get("url") or action.get("href") or "")
+    if label and url:
+        return f"[{label}]({url})"
+    return label or url
+
+
+def block_to_text(block: dict[str, Any]) -> str:
+    """Readable text of one front-matter block (hero, rich_text, faq, ...)."""
+    content = block.get("content")
+    content = content if isinstance(content, dict) else {}
+    parts: list[str] = []
+    eyebrow = _one_line(content.get("eyebrow"))
+    if eyebrow:
+        parts.append(eyebrow)
+    title = _one_line(content.get("title"))
+    if title:
+        parts.append(f"### {title}")
+    for key in ("text", "html", "body"):
+        text = _text(content.get(key))
+        if text:
+            parts.append(text)
+    items = block.get("items", content.get("items"))
+    if isinstance(items, list):
+        for item in items:
+            if isinstance(item, dict):
+                question = _one_line(
+                    item.get("question") or item.get("title") or item.get("label")
+                )
+                answer = _text(
+                    item.get("answer") or item.get("text") or item.get("html")
+                )
+                if question:
+                    parts.append(f"**{question}**")
+                if answer:
+                    parts.append(answer)
+            else:
+                text = _text(item)
+                if text:
+                    parts.append(f"- {text}")
+    actions = content.get("actions")
+    links = [_action_text(a) for a in actions] if isinstance(actions, list) else []
+    links.append(_action_text(content.get("action")))
+    links = [link for link in links if link]
+    if links:
+        parts.append(" | ".join(links))
+    return "\n\n".join(parts)
+
+
+def _money(value: Any, currency: Any) -> str:
+    if value in (None, ""):
+        return ""
+    try:
+        amount = (
+            f"{float(value):,.0f}"
+            if float(value).is_integer()
+            else f"{float(value):,.2f}"
+        )
+    except (TypeError, ValueError):
+        amount = str(value)
+    code = str(currency or "").strip()
+    return f"{code} {amount}" if code else amount
+
+
+def _variant_lines(data: dict[str, Any], currency: Any) -> list[str]:
+    variants = data.get("variants")
+    if not isinstance(variants, list) or not variants:
+        return []
+    lines = [f"- {_one_line(data.get('variant_name')) or 'Options'}:"]
+    for variant in variants:
+        if not isinstance(variant, dict):
+            continue
+        label = _one_line(variant.get("label") or variant.get("name") or "")
+        vprice = _money(variant.get("price"), currency)
+        note = _one_line(variant.get("note"))
+        item = label + (f" ({vprice})" if vprice else "")
+        lines.append(f"  - {item}" + (f": {note}" if note else ""))
+    return lines
+
+
+def product_details_text(page: Any) -> str:
+    """Price, description, variants and specs a product layout shows, as text."""
+    data = getattr(page, "model_data", None) or getattr(page, "metadata", None) or {}
+    if not isinstance(data, dict):
+        return ""
+    is_product = str(getattr(page, "layout", "") or "") == "product" or any(
+        key in data for key in ("price", "sku", "attributes")
+    )
+    if not is_product:
+        return ""
+    lines: list[str] = []
+    currency = data.get("currency", "")
+    price = _money(data.get("price"), currency)
+    if price:
+        compare = _money(data.get("price_compare_at"), currency)
+        lines.append(f"- Price: {price}" + (f" (was {compare})" if compare else ""))
+    for key, label in (
+        ("availability", "Availability"),
+        ("sku", "SKU"),
+        ("description", "Description"),
+    ):
+        value = _one_line(data.get(key))
+        if value and not (key == "description" and value == _one_line(page.summary)):
+            lines.append(
+                f"- {label}: {value.replace('_', ' ') if key == 'availability' else value}"
+            )
+    lines += _variant_lines(data, currency)
+    highlights = data.get("highlights")
+    if isinstance(highlights, list) and highlights:
+        lines.append("- Highlights:")
+        lines += [f"  - {_one_line(h)}" for h in highlights if _one_line(h)]
+    for key, label in (("shipping_note", "Shipping"), ("lead_time", "Lead time")):
+        value = _one_line(data.get(key))
+        if value:
+            lines.append(f"- {label}: {value}")
+    attributes = data.get("attributes")
+    if isinstance(attributes, dict) and attributes:
+        lines.append("- Details:")
+        lines += [
+            f"  - {_one_line(k)}: {_one_line(v)}"
+            for k, v in attributes.items()
+            if _one_line(v)
+        ]
+    return "\n".join(lines)

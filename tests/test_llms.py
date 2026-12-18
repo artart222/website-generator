@@ -219,3 +219,123 @@ def test_strip_front_matter_matches_the_processor():
     assert strip_front_matter("---\ntitle: A\n---\n\nBody\n") == "\nBody"
     assert strip_front_matter("Body only\n") == "Body only\n"
     assert strip_front_matter("---\nunterminated\n") == "---\nunterminated\n"
+
+
+PRODUCT = """---
+title: Copper Tray
+summary: A hammered tray.
+description: A hand-hammered copper tray for tea.
+sku: TRAY-01
+price: 3290000
+price_compare_at: 3560000
+currency: IRR
+availability: in_stock
+highlights:
+  - Hammered finish.
+variants:
+  - label: 34 cm tray
+    price: 3290000
+    note: Fits four glasses.
+variant_name: Diameter
+attributes:
+  Finish: hammered copper
+layout: product
+blocks:
+  - type: rich_text
+    content:
+      title: Hammered by hand
+      html: <p>Shaped in <strong>Isfahan</strong>.</p>
+  - type: faq
+    content:
+      title: Care
+    items:
+      - question: Does it darken?
+        answer: Yes, slowly.
+---
+
+Wash by hand.
+"""
+
+PERSIAN_LANDING = """---
+title: صفحهٔ فرود
+blocks:
+  - type: hero
+    content:
+      title: خوش آمدید
+      text: متن <em>فارسی</em> بلوک
+      actions:
+        - label: فروشگاه
+          url: /shop/
+---
+
+بدنهٔ صفحه.
+"""
+
+
+def _section(full: str, title: str) -> str:
+    for chunk in full.split("\n---\n"):
+        if chunk.lstrip().startswith(f"## {title}\n"):
+            return chunk
+    raise AssertionError(f"no section for {title!r}")
+
+
+def test_block_based_pages_include_their_blocks_and_product_details(
+    tmp_path, monkeypatch
+):
+    files = {
+        "source/shop/tray.md": PRODUCT,
+        "source/pages/landing.md": PERSIAN_LANDING,
+    }
+    root = _build(
+        tmp_path,
+        monkeypatch,
+        {
+            **FULL,
+            "content": {
+                "collections": {
+                    "shop": {
+                        "path": "./source/shop",
+                        "type": "product",
+                        "model": "product",
+                        "route": {"prefix": "shop"},
+                        "layout": "product",
+                    }
+                }
+            },
+        },
+        files=files,
+    )
+    full = read(root, "output/llms-full.txt")
+
+    tray = _section(full, "Copper Tray")
+    for expected in (
+        "- Price: IRR 3,290,000 (was IRR 3,560,000)",
+        "- Description: A hand-hammered copper tray for tea.",
+        "  - 34 cm tray (IRR 3,290,000): Fits four glasses.",
+        "  - Hammered finish.",
+        "  - Finish: hammered copper",
+        "Wash by hand.",
+        "### Hammered by hand",
+        "Shaped in Isfahan.",
+        "**Does it darken?**",
+        "Yes, slowly.",
+    ):
+        assert expected in tray, expected
+    assert tray.index("Wash by hand.") < tray.index("### Hammered by hand")
+
+    landing = _section(full, "صفحهٔ فرود")
+    assert "### خوش آمدید" in landing
+    assert "متن فارسی بلوک" in landing
+    assert "[فروشگاه](/shop/)" in landing
+    assert "بدنهٔ صفحه." in landing
+    assert landing.index("### خوش آمدید") < landing.index("بدنهٔ صفحه.")
+
+    for chunk in (tray, landing):
+        assert "<" not in chunk and ">" not in chunk.replace("->", "")
+        for yaml_key in ("blocks:", "sku:", "price:", "content:", "type:"):
+            assert yaml_key not in chunk, yaml_key
+
+    # A regular Markdown page still emits its Markdown body unchanged.
+    post = _section(full, "First Post")
+    assert post.rstrip().endswith("See [about](/about/).")
+    assert "###" not in post

@@ -481,6 +481,38 @@ This writes:
 
 If `include_collections` is non-empty, only those collections are exported.
 
+## llms.txt for AI Agents
+
+AI agents and coding assistants can read a site more easily from a short Markdown
+index. Turn on the optional `llms.txt` output (see <https://llmstxt.org/>):
+
+```yaml
+llms:
+  enabled: true        # writes llms.txt
+  full_output: false   # also writes llms-full.txt
+```
+
+Both options are off by default, so existing builds do not change.
+
+With `llms.enabled: true`, the build writes `llms.txt` to the output folder:
+
+1. `# ` followed by `site.name` (or `Website Generator` if it is empty)
+2. `> ` followed by `site.description` (left out if it is empty)
+3. One `## ` section per collection, in `content.collections` order, titled with
+   the collection index's `title` when there is one
+4. One `- [title](absolute URL): summary` line per page, using `description`
+   when the page has no `summary` and leaving out `: ...` when it has neither
+
+The pages are the same ones the search index lists: drafts, the 404 page,
+collection indexes, tag and category pages, and pages with `search: false` or
+`noindex: true` are left out. Links are absolute and percent-encoded like
+`sitemap.xml`, and respect `site.base_url` and `site.base_path`.
+
+With `llms.full_output: true` as well, the build also writes `llms-full.txt`
+with the same pages in the same order. Each page starts with a `## title`
+heading and its absolute URL, followed by the page's Markdown without its
+front matter.
+
 ## Tailwind CSS
 
 Tailwind support is optional and requires Node.js.

@@ -31,6 +31,7 @@ from .build_context import BuildContext
 from .content_models import ContentModelError
 from .discovery import ContentDiscoverer
 from .exporting import JsonExporter
+from .llms import write_llms
 from .rendering import PageRenderer
 from .search import search_enabled, write_index
 from .urls import base_path_from_config
@@ -78,6 +79,7 @@ class BuildPipeline:
             BuildStep("render_pages", self.renderer.render_all),
             BuildStep("export_json", self._export_json),
             BuildStep("build_search_index", self._build_search_index),
+            BuildStep("write_llms", self._write_llms),
             BuildStep("write_highlight_css", self._write_highlight_css),
             BuildStep("build_frontend_targets", self._build_frontend_targets),
             BuildStep("emit_runtime_manifest", self._emit_runtime_manifest),
@@ -140,6 +142,20 @@ class BuildPipeline:
             if cache is not None:
                 cache.record_output(path)
         self.logger.info("Wrote the search index (%s).", written[0])
+
+    def _write_llms(self) -> None:
+        """Write ``llms.txt`` and optionally ``llms-full.txt`` (``llms.enabled``)."""
+        ctx = self.ctx
+        output_dir = Path(ctx.config.get("build.output_directory"))
+        written = write_llms(
+            list(ctx.site.pages), ctx.config, output_dir, ctx.fs_manager
+        )
+        cache = ctx.build_cache if ctx.incremental else None
+        for path in written:
+            if cache is not None:
+                cache.record_output(path)
+        if written:
+            self.logger.info("Wrote %s.", ", ".join(str(path) for path in written))
 
     def _write_highlight_css(self) -> None:
         """Write the Pygments stylesheet for ``markdown.highlight`` (skipped when disabled)."""

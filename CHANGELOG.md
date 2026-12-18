@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Optional `llms.txt` and `llms-full.txt` output for AI agents and coding assistants (`llms.enabled` and `llms.full_output`, both off by default). `llms.txt` lists the searchable pages grouped by collection, with absolute URLs and each page's summary or description; `llms-full.txt` adds the Markdown of the same pages without front matter. Documented in the English and Persian user guides (#18).
+
 - Mixed Persian and English (RTL/LTR) documentation guide (`docs/en/rtl.md` and `docs/fa/rtl.md`), covering page direction, inline `<span dir="ltr">` and `<code dir="ltr">` spans, fenced code blocks, and `<pre dir="ltr"><code>` when syntax highlighting is disabled. Thanks to @suirindo for this contribution (#23, closes #14).
 
 - Two documentation chapters in English and Persian: "Upgrading & deprecation policy" (`docs/en/upgrading.md`), on versions before 1.0, warnings for deprecated settings and how the changelog marks breaking changes, and "Deploy to GitHub Pages" (`docs/en/github-pages.md`), on the `wg build` output, `site.base_path` for project sites, a GitHub Actions workflow with `actions/upload-pages-artifact` and `actions/deploy-pages`, and the fact that client-side search needs JavaScript.

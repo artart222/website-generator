@@ -98,6 +98,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "collections": [],
         "full_content": False,
     },
+    "llms": {
+        "enabled": False,
+        "full_output": False,
+    },
     "experimental": {
         "export_data": {
             "enabled": False,

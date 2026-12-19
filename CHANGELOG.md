@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `wg serve` and `wg watch` no longer miss an edit saved while a rebuild triggered by a config change is running: the watcher is now recreated before the rebuild instead of after it, so a second quick edit to the site config also rebuilds. A `theme.settings.yaml` created after the dev server started is now watched too, so its tokens apply without a restart. New regression tests cover editing `site.name` and `theme.name` in the config and token overrides in `theme.settings.yaml` during a live session.
+
 - The `theme.settings.yaml` written by `wg init` no longer overrides the chosen theme. It used to set its own colours and fonts under `tokens`, so every bundled theme was built with the same light palette instead of its own, and component entries such as `header: default` under `presets` that the theme does not define, which produced 4 to 6 "Ignoring incompatible theme preset override" warnings on every build. The starter file now contains only `preset: default`, an empty `presets` map, empty `stylesheets` and `scripts` lists, and commented-out `tokens` examples, so switching `theme.name` shows that theme's own palette and typography without warnings. This applies to all starters, including the shop starters.
 
 ### Security

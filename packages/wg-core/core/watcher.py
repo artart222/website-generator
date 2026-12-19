@@ -159,7 +159,9 @@ class EventWatcher:
         watched_dirs: set[Path] = set()
         self._files: set[Path] = set()
         for path in self.paths:
-            if path.is_file():
+            if path.is_file() or (not path.exists() and path.parent.is_dir()):
+                # A missing file (e.g. theme.settings.yaml not written yet) is
+                # watched through its folder so creating it triggers a rebuild.
                 self._files.add(path)
                 directory = path.parent
                 recursive = False

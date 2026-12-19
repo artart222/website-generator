@@ -211,6 +211,11 @@ def _watch_and_rebuild(
 
     def rebuild(changed: set[Path]) -> None:
         nonlocal watcher
+        if config_path.resolve() in changed:
+            # The config may point at other folders now. Swap the watcher
+            # before building so edits saved during the build are not lost.
+            watcher.close()
+            watcher = make_watcher()
         config = bootstrap(args.config)
         if incremental:
             config.settings["build"]["incremental"] = True
@@ -219,10 +224,6 @@ def _watch_and_rebuild(
         logger.info("Rebuilt in %.2fs.", time.monotonic() - started)
         if on_rebuilt is not None:
             on_rebuilt()
-        if config_path.resolve() in changed:
-            # The config may point at other folders now.
-            watcher.close()
-            watcher = make_watcher()
 
     class _Current:
         def wait_for_changes(self, timeout=None):
@@ -651,6 +652,13 @@ def _collect_watch_paths(config, config_path: Path) -> list[Path]:
         if isinstance(collection, dict) and collection.get("path"):
             candidates.append(collection["path"])
     paths = [config_path.resolve()]
+    settings = Path(config.get("theme.settings", "./theme.settings.yaml"))
+    if not settings.is_absolute():
+        settings = Path(root) / settings
+    if not settings.exists() and settings.parent.is_dir():
+        # Watch the theme settings file even before it exists, so creating it
+        # while the dev server runs applies its tokens.
+        paths.append(settings.resolve())
     for candidate in candidates:
         path = Path(candidate)
         if not path.is_absolute():

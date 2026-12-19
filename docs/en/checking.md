@@ -68,6 +68,11 @@ second line says what is wrong. The last line is a summary.
 - **Outside `site.base_path`**: a root-relative URL such as `/about/` on a site
   published under `/repo/` that does not start with the base path. It would
   work on your laptop and break on GitHub Pages.
+- **llms files**: only when `llms.enabled` is true, `llms.txt` (and
+  `llms-full.txt` when `llms.full_output` is also true) must be in the
+  output, hold some text, be valid UTF-8 and start with a `# ` heading with
+  the site name. Reported as *Missing llms file*, *Empty llms file* or
+  *Malformed llms file*. With the option off nothing is checked.
 
 **Warnings** (the exit code stays 0 unless you pass `--strict`):
 

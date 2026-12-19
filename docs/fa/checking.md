@@ -66,6 +66,11 @@ Checked 4 pages, 51 internal links: 4 errors, 1 warning (1 broken-link, 2 broken
 - **بیرون از `site.base_path`**: نشانی نسبت‌به‌ریشه مثل `/about/` در سایتی که
   زیر `/repo/` منتشر می‌شود و با مسیر پایه شروع نمی‌شود. روی لپ‌تاپ شما کار می‌کند
   و روی GitHub Pages می‌شکند.
+- **فایل‌های llms**: فقط وقتی `llms.enabled` روشن است، `llms.txt` (و اگر
+  `llms.full_output` هم روشن باشد `llms-full.txt`) باید در خروجی باشد، متنی
+  داشته باشد، UTF-8 معتبر باشد و با سرتیتر `# ` شامل نام سایت شروع شود. با
+  عنوان‌های *Missing llms file*، *Empty llms file* یا *Malformed llms file*
+  گزارش می‌شود. وقتی این گزینه خاموش است چیزی بررسی نمی‌شود.
 
 **هشدارها** (کد خروج 0 می‌ماند مگر با `--strict`):
 

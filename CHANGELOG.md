@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `wg check` now validates the `llms` output when `llms.enabled` is true: `llms.txt`, and `llms-full.txt` when `llms.full_output` is also true, must exist in the output, be non-empty, be valid UTF-8 and start with a `# ` heading. Problems are errors (`missing-llms`, `empty-llms`, `malformed-llms`); nothing is checked when the option is off. Documented in the English and Persian checking guides.
+
 - A bilingual "Theme gallery" chapter (`docs/en/themes.md` and `docs/fa/themes.md`) describing the five bundled themes, with a comparison table, when to pick each theme, how to enable it with `theme.name` and customize it in `theme.settings.yaml`. Linked from the docs indexes, the quickstart and the `wg-themes` README (#11).
 
 - Optional `llms.txt` and `llms-full.txt` output for AI agents and coding assistants (`llms.enabled` and `llms.full_output`, both off by default). `llms.txt` lists the searchable pages grouped by collection, with absolute URLs and each page's summary or description; `llms-full.txt` adds the Markdown of the same pages without front matter, plus the readable text of front-matter `blocks` and the product details of product pages. Documented in the English and Persian user guides (#18).

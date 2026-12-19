@@ -51,7 +51,13 @@ RULES: dict[str, tuple[str, str]] = {
     "missing-image": (ERROR, "Missing image"),
     "missing-alt": (WARNING, "Image without alt attribute"),
     "external-link": (WARNING, "External link did not answer"),
+    "missing-llms": (ERROR, "Missing llms file"),
+    "empty-llms": (ERROR, "Empty llms file"),
+    "malformed-llms": (ERROR, "Malformed llms file"),
 }
+
+LLMS_FILE = "llms.txt"
+LLMS_FULL_FILE = "llms-full.txt"
 
 # <link rel="..."> values that load a resource; other relations (canonical,
 # alternate, preconnect, ...) are metadata and are not followed.
@@ -326,8 +332,13 @@ def check_output(
     base_url: str = "",
     external: bool = False,
     timeout: float = 10.0,
+    llms: dict[str, bool] | None = None,
 ) -> CheckReport:
-    """Check every HTML page in ``output_dir``."""
+    """Check every HTML page in ``output_dir``.
+
+    ``llms`` is the resolved ``llms`` setting (``enabled``, ``full_output``);
+    when enabled, the matching ``llms.txt`` / ``llms-full.txt`` files are checked.
+    """
     root = Path(output_dir)
     site = _Site(root)
     pages: dict[str, _Page] = {}
@@ -393,6 +404,7 @@ def check_output(
                     f'no element with id "{fragment}" on {place}',
                 )
 
+    report.problems.extend(check_llms_files(root, llms))
     report.external = len(external_urls)
     if external and external_urls:
         _check_external(report, external_urls, timeout)
@@ -400,6 +412,59 @@ def check_output(
         key=lambda p: (p.severity != ERROR, p.rule, p.file, p.line, p.column)
     )
     return report
+
+
+def check_llms_files(
+    output_dir: str | Path, llms: dict[str, bool] | None
+) -> list[Problem]:
+    """Check the enabled ``llms.txt`` / ``llms-full.txt`` files in ``output_dir``.
+
+    Each enabled file must exist, hold some text, be valid UTF-8 and start
+    with a ``# `` heading (the site name). Nothing is checked when the
+    option is off.
+    """
+    settings = llms or {}
+    if not settings.get("enabled"):
+        return []
+    names = [LLMS_FILE]
+    if settings.get("full_output"):
+        names.append(LLMS_FULL_FILE)
+    root = Path(output_dir)
+    problems: list[Problem] = []
+
+    def add(rule: str, name: str, line: int, message: str) -> None:
+        problems.append(Problem(RULES[rule][0], rule, name, line, 0, "", name, message))
+
+    for name in names:
+        path = root / name
+        if not path.is_file():
+            add(
+                "missing-llms",
+                name,
+                0,
+                f"{name} is enabled in llms but not in the output",
+            )
+            continue
+        try:
+            text = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            add("malformed-llms", name, 0, f"{name} is not valid UTF-8")
+            continue
+        text = text.lstrip("﻿")
+        if not text.strip():
+            add("empty-llms", name, 0, f"{name} is empty")
+            continue
+        lines = text.splitlines()
+        first = next(i for i, line in enumerate(lines) if line.strip())
+        heading = lines[first]
+        if not heading.startswith("# ") or not heading[2:].strip():
+            add(
+                "malformed-llms",
+                name,
+                first + 1,
+                f'{name} must start with a "# " heading with the site name',
+            )
+    return problems
 
 
 def _fetch_status(url: str, timeout: float) -> str | None:

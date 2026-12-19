@@ -240,6 +240,7 @@ def _watch_and_rebuild(
 
 def cmd_check(args: argparse.Namespace) -> int:
     from core.linkcheck import check_output, format_json, format_text
+    from core.llms import llms_settings
     from core.urls import base_path_from_config
 
     config = bootstrap(args.config)
@@ -255,6 +256,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         base_url=str(config.get("site.base_url", "") or ""),
         external=args.external,
         timeout=args.timeout,
+        llms=llms_settings(config),
     )
     if not report.pages:
         logger.error("No HTML pages found in %s", output_dir)

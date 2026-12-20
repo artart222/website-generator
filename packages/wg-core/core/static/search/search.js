@@ -24,12 +24,26 @@
     return value.replace(/\s+/g, " ").trim();
   }
 
+  function compactNormalized(normalized) {
+    return normalized
+      .replace(/(^| )\u0628\u0647 (?=[\u0621-\u064A\u0671-\u06D3])/g, "$1\u0628")
+      .replace(/([\u0621-\u064A\u0671-\u06D3]) +(?=[\u0621-\u064A\u0671-\u06D3])/g, "$1");
+  }
+
+  function compact(text) {
+    return compactNormalized(normalize(text));
+  }
+
   function prepare(pages) {
     return pages.map(function (page) {
+      var title = normalize(page.t);
+      var text = normalize([page.s || "", (page.k || []).join(" "), page.x || ""].join(" "));
       return {
         page: page,
-        title: normalize(page.t),
-        text: normalize([page.s || "", (page.k || []).join(" "), page.x || ""].join(" "))
+        title: title,
+        text: text,
+        compactTitle: compactNormalized(title),
+        compactText: compactNormalized(text)
       };
     });
   }
@@ -41,11 +55,23 @@
     entries.forEach(function (entry, position) {
       var score = 0;
       for (var i = 0; i < terms.length; i++) {
-        var inTitle = entry.title.indexOf(terms[i]) !== -1;
-        var inText = entry.text.indexOf(terms[i]) !== -1;
+        var term = terms[i];
+        var weight = 1;
+        var inTitle = entry.title.indexOf(term) !== -1 || entry.compactTitle.indexOf(term) !== -1;
+        var inText = entry.text.indexOf(term) !== -1 || entry.compactText.indexOf(term) !== -1;
+        if (!inTitle && !inText && term === "\u0628\u0647" && i + 1 < terms.length && /^[\u0621-\u064A\u0671-\u06D3]/.test(terms[i + 1])) {
+          var contracted = "\u0628" + terms[i + 1];
+          inTitle = entry.compactTitle.indexOf(contracted) !== -1;
+          inText = entry.compactText.indexOf(contracted) !== -1;
+          if (inTitle || inText) {
+            term = contracted;
+            weight = 2;
+            i += 1;
+          }
+        }
         if (!inTitle && !inText) { return; }
-        score += (inTitle ? 10 : 0) + (inText ? 1 : 0);
-        if (entry.title.indexOf(terms[i]) === 0) { score += 5; }
+        score += weight * ((inTitle ? 10 : 0) + (inText ? 1 : 0));
+        if (entry.title.indexOf(term) === 0 || entry.compactTitle.indexOf(term) === 0) { score += 5; }
       }
       found.push({ entry: entry, score: score, position: position });
     });
@@ -136,7 +162,7 @@
     box.hidden = false;
   }
 
-  var api = { normalize: normalize, search: search, prepare: prepare };
+  var api = { normalize: normalize, compact: compact, search: search, prepare: prepare };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   if (typeof document === "undefined") { return; }
   function start() {

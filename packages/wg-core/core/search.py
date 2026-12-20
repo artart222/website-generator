@@ -50,6 +50,9 @@ LETTER_MAP = {
 _MARKS = re.compile("[\u064b-\u065f\u0670\u0640]")  # harakat, superscript alef, tatweel
 _JOINERS = re.compile("[\u200c\u200d\u00a0\u200f\u200e]")
 _SPACES = re.compile(r"\s+")
+_PERSIAN_LETTER = r"[\u0621-\u064a\u0671-\u06d3]"
+_STANDALONE_BEH = re.compile(rf"(^| )\u0628\u0647 (?={_PERSIAN_LETTER})")
+_PERSIAN_SPACE = re.compile(f"({_PERSIAN_LETTER}) +(?={_PERSIAN_LETTER})")
 
 
 def _digit(match: re.Match[str]) -> str:
@@ -66,6 +69,12 @@ def normalize(text: Any) -> str:
     value = re.sub("[\u06f0-\u06f9\u0660-\u0669]", _digit, value)
     value = "".join(LETTER_MAP.get(char, char) for char in value)
     return _SPACES.sub(" ", value).strip()
+
+
+def compact(text: Any) -> str:
+    """Fold ``text`` and collapse spaces between Persian/Arabic letters."""
+    value = _STANDALONE_BEH.sub(r"\1" + "\u0628", normalize(text))
+    return _PERSIAN_SPACE.sub(r"\1", value)
 
 
 class _TextExtractor(HTMLParser):

@@ -153,7 +153,7 @@ def test_normalize(text, expected):
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_the_browser_normalizes_like_the_build():
-    from core.search import normalize
+    from core.search import compact, normalize
 
     samples = [
         "كتاب",
@@ -166,6 +166,8 @@ def test_the_browser_normalizes_like_the_build():
         "ﻛﺘﺎﺏ",
         "Ünïcode ÇA",
         "کـــتاب",
+        "کتاب\u200cهای تازه",
+        "به\u200cموقع و شبه علم",
     ]
     script = (
         f"const s = require({json.dumps(str(SEARCH_JS))});"
@@ -176,13 +178,57 @@ def test_the_browser_normalizes_like_the_build():
         "{t: 'Coffee', x: 'no match'}]);"
         "const hits = s.search(entries, 'TEA کتاب 1403').map(h => h.entry.page.t);"
         "const order = s.search(entries, 'tea').map(h => h.entry.page.t);"
-        "console.log(JSON.stringify({n: samples.map(s.normalize), hits, order}));"
+        "console.log(JSON.stringify({n: samples.map(s.normalize), c: samples.map(s.compact), hits, order}));"
     )
     result = run_node("node", script, check=True)
     data = json.loads(result.stdout)
     assert data["n"] == [normalize(sample) for sample in samples]
+    assert data["c"] == [compact(sample) for sample in samples]
     assert data["hits"] == ["Persian tea"]
     assert data["order"] == [
         "Tea set",
         "Persian tea",
     ]  # title starting with the word first
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_search_matches_persian_zwnj_space_and_joined_forms():
+    script = (
+        f"const s = require({json.dumps(str(SEARCH_JS))});"
+        "const entries = s.prepare(["
+        "{t: 'Post A', x: 'این کار هر روز به\\u200cموقع انجام می\\u200cشود.'},"
+        "{t: 'Post B', x: 'برنامه جدید فردا بموقع منتشر میشود.'},"
+        "{t: 'Post C', x: 'درخواست شما به موقع بررسی می شود.'},"
+        "{t: 'Post D', x: 'کتاب\\u200cهای تازه در قفسه کتاب\\u200cها چیده شده\\u200cاند.'},"
+        "{t: 'Post E', x: 'امروز چند کتابها را خریدم.'},"
+        "{t: 'Post F', x: 'کتاب ها در کتابخانه محله امانت داده می شوند.'},"
+        "{t: 'Post G', x: 'hello world 123'},"
+        "]);"
+        "const find = q => s.search(entries, q).map(h => h.entry.page.t);"
+        "console.log(JSON.stringify({"
+        "zwnj: find('می\\u200cشود'),"
+        "space: find('می شود'),"
+        "joined: find('میشود'),"
+        "beh_zwnj: find('به\\u200cموقع'),"
+        "beh_space: find('به موقع'),"
+        "beh_joined: find('بموقع'),"
+        "plurals_zwnj: find('کتاب\\u200cها'),"
+        "plurals_space: find('کتاب ها'),"
+        "plurals_joined: find('کتابها'),"
+        "arabic_joined: find('كتابها'),"
+        "ascii_not_joined: find('helloworld'),"
+        "}));"
+    )
+    result = run_node("node", script, check=True)
+    data = json.loads(result.stdout)
+    assert data["zwnj"] == ["Post A", "Post B", "Post C"]
+    assert data["space"] == ["Post A", "Post B", "Post C"]
+    assert data["joined"] == ["Post A", "Post B", "Post C"]
+    assert data["beh_zwnj"] == ["Post A", "Post B", "Post C"]
+    assert data["beh_space"] == ["Post A", "Post B", "Post C"]
+    assert data["beh_joined"] == ["Post A", "Post B", "Post C"]
+    assert data["plurals_zwnj"] == ["Post D", "Post E", "Post F"]
+    assert data["plurals_space"] == ["Post D", "Post E", "Post F"]
+    assert data["plurals_joined"] == ["Post D", "Post E", "Post F"]
+    assert data["arabic_joined"] == ["Post D", "Post E", "Post F"]
+    assert data["ascii_not_joined"] == []

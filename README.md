@@ -55,6 +55,26 @@ built with Website Generator; its source is in
 Python 3.12 or newer is required. The supported config format is
 `config.yaml` with `version: 2`.
 
+## Choosing it over Pelican
+
+[Pelican](https://getpelican.com) is a mature Python static site generator
+with a large plugin and theme ecosystem, and it is a great fit for many blogs.
+Website Generator is also Python-only and Markdown-first, but aims at people
+who want more built in from the first build:
+
+- **Persian and right-to-left by default**: RTL layouts, Jalali dates, rial
+  prices, Persian-aware client-side search and bilingual (English/Persian)
+  docs, without extra plugins.
+- **Five bundled themes** in `wg-themes`, switchable with one setting.
+- **An optional store**: the Django-based `wg-commerce` and `wg-runtime`
+  add products, cart, coupons and checkout when you need them, and stay out
+  of the way when you don't.
+- **Post-build auditing** with `wg check` for links, anchors, images and
+  alt text, plus opt-in `llms.txt` and `llms-full.txt` output.
+
+If you only need a classic blog and rely on Pelican's plugins, Pelican
+remains a solid choice.
+
 ## Install
 
 ```bash

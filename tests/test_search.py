@@ -167,6 +167,7 @@ def test_the_browser_normalizes_like_the_build():
         "Ünïcode ÇA",
         "کـــتاب",
         "کتاب\u200cهای تازه",
+        "به\u200cموقع و شبه علم",
     ]
     script = (
         f"const s = require({json.dumps(str(SEARCH_JS))});"
@@ -196,8 +197,8 @@ def test_search_matches_persian_zwnj_space_and_joined_forms():
         f"const s = require({json.dumps(str(SEARCH_JS))});"
         "const entries = s.prepare(["
         "{t: 'Post A', x: 'این کار هر روز به\\u200cموقع انجام می\\u200cشود.'},"
-        "{t: 'Post B', x: 'برنامه جدید فردا منتشر میشود.'},"
-        "{t: 'Post C', x: 'درخواست شما بررسی می شود.'},"
+        "{t: 'Post B', x: 'برنامه جدید فردا بموقع منتشر میشود.'},"
+        "{t: 'Post C', x: 'درخواست شما به موقع بررسی می شود.'},"
         "{t: 'Post D', x: 'کتاب\\u200cهای تازه در قفسه کتاب\\u200cها چیده شده\\u200cاند.'},"
         "{t: 'Post E', x: 'امروز چند کتابها را خریدم.'},"
         "{t: 'Post F', x: 'کتاب ها در کتابخانه محله امانت داده می شوند.'},"
@@ -208,9 +209,13 @@ def test_search_matches_persian_zwnj_space_and_joined_forms():
         "zwnj: find('می\\u200cشود'),"
         "space: find('می شود'),"
         "joined: find('میشود'),"
+        "beh_zwnj: find('به\\u200cموقع'),"
+        "beh_space: find('به موقع'),"
+        "beh_joined: find('بموقع'),"
         "plurals_zwnj: find('کتاب\\u200cها'),"
         "plurals_space: find('کتاب ها'),"
         "plurals_joined: find('کتابها'),"
+        "arabic_joined: find('كتابها'),"
         "ascii_not_joined: find('helloworld'),"
         "}));"
     )
@@ -219,7 +224,11 @@ def test_search_matches_persian_zwnj_space_and_joined_forms():
     assert data["zwnj"] == ["Post A", "Post B", "Post C"]
     assert data["space"] == ["Post A", "Post B", "Post C"]
     assert data["joined"] == ["Post A", "Post B", "Post C"]
+    assert data["beh_zwnj"] == ["Post A", "Post B", "Post C"]
+    assert data["beh_space"] == ["Post A", "Post B", "Post C"]
+    assert data["beh_joined"] == ["Post A", "Post B", "Post C"]
     assert data["plurals_zwnj"] == ["Post D", "Post E", "Post F"]
     assert data["plurals_space"] == ["Post D", "Post E", "Post F"]
     assert data["plurals_joined"] == ["Post D", "Post E", "Post F"]
+    assert data["arabic_joined"] == ["Post D", "Post E", "Post F"]
     assert data["ascii_not_joined"] == []

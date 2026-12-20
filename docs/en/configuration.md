@@ -151,9 +151,11 @@ rules in Python (`packages/wg-core/core/search.py`) and JavaScript
   alef) and tatweel (`ـ`) are stripped (so `كِتَابـ` matches `کتاب`).
 - **ZWNJ and direction marks**: the zero-width non-joiner (نیم‌فاصله, U+200C),
   ZWJ, non-breaking space, and RTL/LTR marks become spaces and repeated spaces
-  collapse, so `می‌شود` and `می شود` match each other. A joined spelling
-  without a ZWNJ or space (such as `میشود`) does not match them yet (tracked
-  in #24).
+  collapse, so `می‌شود` and `می شود` match each other. Client-side search also
+  indexes a compact form with spaces collapsed between Persian/Arabic letters
+  (and standalone `به` contracted to `ب`), so joined queries such as `میشود`,
+  `کتابها`, and `بموقع` match both ZWNJ and spaced forms (`می‌شود`, `می شود`,
+  `کتاب‌ها`, `کتاب ها`, `به‌موقع`, `به موقع`) in both directions.
 - **Digits**: Persian (`۰`–`۹`) and Arabic (`٠`–`٩`) digits convert to ASCII
   digits (`0`–`9`), so `كتاب ۱۴۰۳` finds `کتاب 1403`.
 

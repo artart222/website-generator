@@ -275,6 +275,44 @@ def cmd_check(args: argparse.Namespace) -> int:
     return report.exit_code(strict=args.strict)
 
 
+
+def cmd_backup(args: argparse.Namespace) -> int:
+    import json
+
+    from core.backup import create_backup
+    from core.output_guard import UnsafeOutputDirectoryError
+
+    config = bootstrap(args.config)
+    try:
+        result = create_backup(
+            config,
+            config_path=args.config,
+            output=args.output,
+            allow_outside_project=bool(args.force),
+        )
+    except UnsafeOutputDirectoryError as exc:
+        logger.error("%s", exc)
+        return 1
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "archive": str(result.archive),
+                    "file_count": len(result.files),
+                    "skipped_count": len(result.skipped),
+                    "files": result.files,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+    else:
+        print(
+            f"Created backup: {result.archive} "
+            f"({len(result.files)} files, {len(result.skipped)} skipped)"
+        )
+    return 0
+
 def cmd_deploy(args: argparse.Namespace) -> int:
     from core.deploy import DeployError, deploy, list_targets
 
@@ -820,6 +858,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Allow build.output_directory outside the project folder.",
     )
     check_parser.set_defaults(func=cmd_check)
+
+    backup_parser = subparsers.add_parser(
+        "backup",
+        help="Bundle config, content, theme settings and assets into a secret-free archive",
+    )
+    backup_parser.add_argument("--config", default="config.yaml")
+    backup_parser.add_argument(
+        "-o",
+        "--output",
+        default=None,
+        help="Archive file path or folder (default: backups/wg-backup-<timestamp>.tar.gz).",
+    )
+    backup_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Allow writing the backup archive outside the project folder.",
+    )
+    backup_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print a JSON summary of the created backup.",
+    )
+    backup_parser.set_defaults(func=cmd_backup)
 
     deploy_parser = subparsers.add_parser(
         "deploy", help="Build and publish the site to a deploy target"

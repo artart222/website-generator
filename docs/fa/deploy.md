@@ -160,3 +160,20 @@ python wg_runtime/manage.py assign_site_data tea          # نشان می‌ده
 python wg_runtime/manage.py assign_site_data tea --apply  # جابه‌جا می‌کند، در یک تراکنش
 python wg_runtime/manage.py check --database default      # تا وقتی ردیف بی‌سایت هست هشدار می‌دهد
 ```
+
+## پشتیبان‌گیری از سایت
+
+`wg backup` پیکربندی سایت (`config.yaml`)، محتوا، فایل‌های داده،
+`theme.settings.yaml`، بازنویسی‌های پوستهٔ سایت و دارایی‌ها را در یک بایگانی قابل
+حمل `.tar.gz` بسته‌بندی می‌کند تا جابه‌جایی میزبان در یک مرحله انجام شود. رازها
+(`.env`، `.env.*`، کلیدها، گواهی‌ها و فایل‌های اعتبارنامه)، پوشه‌های کنترل نسخه
+(`.git`)، محیط مجازی، کش‌ها، پشتیبان‌های قبلی و پوشهٔ خروجی ساخت همیشه کنار
+گذاشته می‌شوند.
+
+```bash
+wg backup
+wg backup --output ./backups/before-move.tar.gz
+wg backup --output /tmp/site-backup.tar.gz --force
+```
+
+نوشتن بایگانی بیرون از پوشهٔ پروژه نیازمند گزینهٔ `--force` است.

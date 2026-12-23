@@ -163,3 +163,19 @@ python wg_runtime/manage.py assign_site_data tea          # shows what would mov
 python wg_runtime/manage.py assign_site_data tea --apply  # moves it, in one transaction
 python wg_runtime/manage.py check --database default      # warns while rows have no site
 ```
+
+## Back up your site
+
+`wg backup` packs your site configuration (`config.yaml`), content, data files,
+`theme.settings.yaml`, site theme overrides and assets into a portable `.tar.gz`
+archive so moving hosts takes one step. Secrets (`.env`, `.env.*`, keys, certificates
+and credential files), VCS folders (`.git`), virtualenvs, caches, previous backups
+and the build output folder are always excluded.
+
+```bash
+wg backup
+wg backup --output ./backups/before-move.tar.gz
+wg backup --output /tmp/site-backup.tar.gz --force
+```
+
+Writing the archive outside the project folder requires `--force`.

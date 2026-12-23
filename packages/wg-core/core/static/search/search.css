@@ -16,3 +16,19 @@
 .wg-search__result a { font-weight: 600; }
 .wg-search__result a:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 .wg-search__result p { margin: .25rem 0 0; font-size: .875rem; }
+.wg-search__filters {
+  display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .5rem;
+}
+.wg-search__filters[hidden] { display: none; }
+.wg-search__filter { display: flex; flex-direction: column; gap: .125rem; min-inline-size: 0; }
+.wg-search__filter[hidden] { display: none; }
+.wg-search__filter-label { font-size: .75rem; }
+.wg-search__select, .wg-search__price {
+  font: inherit; font-size: .875rem; color: inherit; background: transparent;
+  padding: .25rem .5rem; border: 1px solid currentColor; border-radius: .375rem;
+}
+.wg-search__price { inline-size: 7.5rem; }
+.wg-search__select:focus-visible, .wg-search__price:focus-visible {
+  outline: 3px solid currentColor; outline-offset: 2px;
+}
+.wg-search__meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .25rem; font-size: .75rem; opacity: .85; }

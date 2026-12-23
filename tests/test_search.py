@@ -315,3 +315,140 @@ def test_search_rejects_cross_word_boundary_compact_false_positives():
     assert set(data["miravam"]) == {"کتاب\u200cخانه", "میروم"}
     assert set(data["mi_ravam_zwnj"]) == {"کتاب\u200cخانه", "میروم"}
     assert data["besuy"] == ["کتاب\u200cخانه"]
+
+
+def test_index_includes_optional_tags_categories_jalali_date_and_rial_price(
+    tmp_path, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from core.search import build_index
+
+    def make_page(**kwargs):
+        defaults = {
+            "title": "Item",
+            "summary": "",
+            "description": "",
+            "processed_content": "<p>Body</p>",
+            "collection": "blog",
+            "tags": [],
+            "categories": [],
+            "date": "",
+            "draft": False,
+            "is_collection_index": False,
+            "page_type": "page",
+            "layout": "",
+            "model_name": None,
+            "model_data": {},
+            "metadata": {},
+            "get_root_rel_url": lambda: "/item/",
+            "is_not_found_page": lambda: False,
+            "get_output_path": lambda: tmp_path / "item" / "index.html",
+        }
+        defaults.update(kwargs)
+        return SimpleNamespace(**defaults)
+
+    post = make_page(
+        title="Autumn Tea",
+        collection="blog",
+        tags=["drinks", "tea"],
+        categories=["guides", "guides"],
+        date="2026-01-03",
+        get_root_rel_url=lambda: "/blog/autumn-tea/",
+    )
+    product_rial = make_page(
+        title="Samovar",
+        collection="shop",
+        layout="product",
+        model_name="product",
+        categories=["kitchen"],
+        model_data={"price": "3,290,000", "currency": "IRR", "sku": "SMV-1"},
+        get_root_rel_url=lambda: "/shop/samovar/",
+    )
+    product_toman = make_page(
+        title="Teapot",
+        collection="shop",
+        page_type="product",
+        model_data={"price": 250000, "currency": "IRT"},
+        get_root_rel_url=lambda: "/shop/teapot/",
+    )
+    product_usd = make_page(
+        title="Export Mug",
+        collection="shop",
+        page_type="product",
+        model_data={"price": 15, "currency": "USD"},
+        get_root_rel_url=lambda: "/shop/export-mug/",
+    )
+    plain = make_page(title="Plain", collection="", get_root_rel_url=lambda: "/plain/")
+
+    index = build_index(
+        [post, product_rial, product_toman, product_usd, plain],
+        {"site": {"language": "fa"}},
+        "",
+    )
+    by_title = {item["t"]: item for item in index["pages"]}
+    assert by_title["Autumn Tea"]["k"] == ["drinks", "tea"]
+    assert by_title["Autumn Tea"]["cat"] == ["guides"]
+    assert by_title["Autumn Tea"]["jd"] == "1404-10-13"
+    assert "p" not in by_title["Autumn Tea"]
+
+    assert by_title["Samovar"]["cat"] == ["kitchen"]
+    assert by_title["Samovar"]["p"] == 3290000
+    assert by_title["Teapot"]["p"] == 2500000
+    assert "p" not in by_title["Export Mug"]
+
+    for optional in ("k", "cat", "jd", "p", "c"):
+        assert optional not in by_title["Plain"]
+
+
+def test_search_box_renders_accessible_filter_controls(tmp_path, monkeypatch):
+    root = make_site(tmp_path / "site", {"site": {"language": "fa"}})
+    monkeypatch.chdir(root)
+    build_site(root)
+    html = read(root, "output/about/index.html")
+    assert "data-wg-filters" in html
+    assert 'data-wg-filter="tag"' in html
+    assert 'data-wg-filter="category"' in html
+    assert 'data-wg-filter="date"' in html
+    assert 'data-wg-filter="minPrice"' in html
+    assert 'data-wg-filter="maxPrice"' in html
+    assert "برچسب" in html and "دسته" in html and "سال (شمسی)" in html
+    assert "حداقل قیمت (ریال)" in html and "حداکثر قیمت (ریال)" in html
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_search_js_filters_by_facets_and_price():
+    script = (
+        f"const s = require({json.dumps(str(SEARCH_JS))});"
+        "const pages = ["
+        "{t: 'Post 1404', x: 'tea guide', k: ['tea'], cat: ['guides'], jd: '1404-10-13'},"
+        "{t: 'Post 1405', x: 'tea news', k: ['tea', 'news'], cat: ['news'], jd: '1405-01-02'},"
+        "{t: 'Cheap Cup', x: 'ceramic tea cup', k: ['tea'], cat: ['cups'], p: 500000},"
+        "{t: 'Gold Samovar', x: 'brass samovar', k: ['tea'], cat: ['samovar'], p: 3290000},"
+        "];"
+        "const entries = s.prepare(pages);"
+        "const titles = (q, f) => s.search(entries, q, f).map(h => h.entry.page.t);"
+        "console.log(JSON.stringify({"
+        "facets: s.facets(pages),"
+        "by_tag: titles('', {tag: 'news'}),"
+        "by_cat: titles('', {category: 'guides'}),"
+        "by_year: titles('', {date: '1404'}),"
+        "by_price: titles('', {minPrice: 400000, maxPrice: 1000000}),"
+        "combined: titles('tea', {tag: 'tea', minPrice: 1000000}),"
+        "empty_no_filter: titles('', {}),"
+        "}));"
+    )
+    result = run_node("node", script, check=True)
+    data = json.loads(result.stdout)
+    assert data["facets"] == {
+        "tags": ["news", "tea"],
+        "categories": ["cups", "guides", "news", "samovar"],
+        "dates": ["1405", "1404"],
+        "hasPrices": True,
+    }
+    assert data["by_tag"] == ["Post 1405"]
+    assert data["by_cat"] == ["Post 1404"]
+    assert data["by_year"] == ["Post 1404"]
+    assert data["by_price"] == ["Cheap Cup"]
+    assert data["combined"] == ["Gold Samovar"]
+    assert data["empty_no_filter"] == []

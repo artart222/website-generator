@@ -161,6 +161,24 @@ rules in Python (`packages/wg-core/core/search.py`) and JavaScript
 - **Digits**: Persian (`۰`–`۹`) and Arabic (`٠`–`٩`) digits convert to ASCII
   digits (`0`–`9`), so `كتاب ۱۴۰۳` finds `کتاب 1403`.
 
+### Search index metadata and filters
+
+Each page entry in `search-index.json` carries core fields (`t` title, `u` URL, `s` summary,
+`x` plain text excerpt, and optional `c` collection) plus optional filter metadata
+when available:
+
+- `k`: tags list from front matter.
+- `cat`: categories list from front matter or model data.
+- `jd`: Jalali (Solar Hijri) date (`YYYY-MM-DD` in ASCII digits) derived from the page's
+  publication date.
+- `p`: product price normalized to Rial for commerce items (`IRR` kept as-is, `IRT` / Toman
+  multiplied by 10; non-Rial currencies and non-numeric prices are omitted).
+
+After loading the index, the search island reveals only the filter controls
+that have values in the built site (tag, category, Jalali year, and min/max
+Rial price), so blogs without products stay uncluttered. Visitors can also
+filter without typing a search query.
+
 ## Code highlighting
 
 Fenced code blocks in Markdown are highlighted at build time with Pygments.

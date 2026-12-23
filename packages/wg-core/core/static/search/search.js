@@ -80,16 +80,76 @@
     return compactWithStartsNormalized(normalize(text)).text;
   }
 
+  function normalizeList(items) {
+    if (!Array.isArray(items)) { return []; }
+    return items.map(normalize).filter(Boolean);
+  }
+
+  function hasNumber(value) {
+    return typeof value === "number" && isFinite(value);
+  }
+
+  function parseFilterNumber(value) {
+    if (value === null || value === undefined || value === "") { return null; }
+    var num = Number(value);
+    return isFinite(num) ? num : null;
+  }
+
+  function hasActiveFilters(filters) {
+    if (!filters) { return false; }
+    return Boolean(
+      normalize(filters.tag) ||
+      normalize(filters.category) ||
+      normalize(filters.date) ||
+      parseFilterNumber(filters.minPrice) !== null ||
+      parseFilterNumber(filters.maxPrice) !== null
+    );
+  }
+
+  function facets(pages) {
+    var tagSet = Object.create(null);
+    var catSet = Object.create(null);
+    var yearSet = Object.create(null);
+    var hasPrices = false;
+    (pages || []).forEach(function (page) {
+      (page.k || []).forEach(function (tag) {
+        var clean = String(tag || "").trim();
+        if (clean) { tagSet[clean] = true; }
+      });
+      (page.cat || []).forEach(function (cat) {
+        var clean = String(cat || "").trim();
+        if (clean) { catSet[clean] = true; }
+      });
+      if (page.jd) {
+        var year = String(page.jd).slice(0, 4);
+        if (/^\d{4}$/.test(year)) { yearSet[year] = true; }
+      }
+      if (hasNumber(page.p)) { hasPrices = true; }
+    });
+    return {
+      tags: Object.keys(tagSet).sort(),
+      categories: Object.keys(catSet).sort(),
+      dates: Object.keys(yearSet).sort().reverse(),
+      hasPrices: hasPrices
+    };
+  }
+
   function prepare(pages) {
     return pages.map(function (page) {
       var title = normalize(page.t);
-      var text = normalize([page.s || "", (page.k || []).join(" "), page.x || ""].join(" "));
+      var tags = normalizeList(page.k);
+      var categories = normalizeList(page.cat);
+      var text = normalize([page.s || "", tags.join(" "), categories.join(" "), page.x || ""].join(" "));
       var compactTitle = compactWithStartsNormalized(title);
       var compactText = compactWithStartsNormalized(text);
       return {
         page: page,
         title: title,
         text: text,
+        tags: tags,
+        categories: categories,
+        jalaliDate: normalize(page.jd || ""),
+        price: hasNumber(page.p) ? page.p : null,
         compactTitle: compactTitle.text,
         titleStarts: compactTitle.starts,
         compactText: compactText.text,
@@ -98,11 +158,34 @@
     });
   }
 
-  function search(entries, query) {
+  function filterEntries(entries, filters) {
+    if (!hasActiveFilters(filters)) { return entries.slice(); }
+    var wantTag = normalize(filters.tag);
+    var wantCat = normalize(filters.category);
+    var wantDate = normalize(filters.date);
+    var minPrice = parseFilterNumber(filters.minPrice);
+    var maxPrice = parseFilterNumber(filters.maxPrice);
+    return entries.filter(function (entry) {
+      if (wantTag && entry.tags.indexOf(wantTag) === -1) { return false; }
+      if (wantCat && entry.categories.indexOf(wantCat) === -1) { return false; }
+      if (wantDate && entry.jalaliDate.indexOf(wantDate) !== 0) { return false; }
+      if (minPrice !== null && (entry.price === null || entry.price < minPrice)) { return false; }
+      if (maxPrice !== null && (entry.price === null || entry.price > maxPrice)) { return false; }
+      return true;
+    });
+  }
+
+  function search(entries, query, filters) {
+    var pool = filterEntries(entries, filters);
     var terms = normalize(query).split(" ").filter(Boolean);
-    if (!terms.length) { return []; }
+    if (!terms.length) {
+      if (!hasActiveFilters(filters)) { return []; }
+      return pool.map(function (entry, position) {
+        return { entry: entry, score: 0, position: position };
+      });
+    }
     var found = [];
-    entries.forEach(function (entry, position) {
+    pool.forEach(function (entry, position) {
       var score = 0;
       for (var i = 0; i < terms.length; i++) {
         var term = terms[i];
@@ -161,11 +244,70 @@
     var input = box.querySelector("input[type=search]");
     var status = box.querySelector("[role=status]");
     var list = box.querySelector("ul");
+    var filtersBox = box.querySelector("[data-wg-filters]");
+    var tagSelect = box.querySelector("[data-wg-filter=tag]");
+    var catSelect = box.querySelector("[data-wg-filter=category]");
+    var dateSelect = box.querySelector("[data-wg-filter=date]");
+    var minPriceInput = box.querySelector("[data-wg-filter=minPrice]");
+    var maxPriceInput = box.querySelector("[data-wg-filter=maxPrice]");
     var lang = document.documentElement.lang || "en";
+    var isFa = lang.toLowerCase().indexOf("fa") === 0;
     var numbers = window.Intl ? new Intl.NumberFormat(lang) : { format: String };
+    var plainNumbers = window.Intl ? new Intl.NumberFormat(lang, { useGrouping: false }) : { format: String };
     var entries = null;
     var loading = null;
     var timer = null;
+
+    function fillSelect(select, values, labelFn) {
+      if (!select) { return; }
+      var allLabel = box.getAttribute("data-label-all") || "All";
+      select.textContent = "";
+      var allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = allLabel;
+      select.appendChild(allOpt);
+      values.forEach(function (val) {
+        var opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = labelFn ? labelFn(val) : val;
+        select.appendChild(opt);
+      });
+    }
+
+    function populateFacets(pages) {
+      if (!filtersBox) { return; }
+      var info = facets(pages);
+      var any = false;
+      var groups = {
+        tag: info.tags.length > 0,
+        category: info.categories.length > 0,
+        date: info.dates.length > 0,
+        price: info.hasPrices
+      };
+      if (groups.tag) { fillSelect(tagSelect, info.tags); }
+      if (groups.category) { fillSelect(catSelect, info.categories); }
+      if (groups.date) {
+        fillSelect(dateSelect, info.dates, function (year) {
+          return plainNumbers.format(Number(year));
+        });
+      }
+      Object.keys(groups).forEach(function (name) {
+        var el = box.querySelector("[data-wg-filter-group=" + name + "]");
+        if (el) { el.hidden = !groups[name]; }
+        if (groups[name]) { any = true; }
+      });
+      filtersBox.hidden = !any;
+    }
+
+    function currentFilters() {
+      return {
+        tag: tagSelect ? tagSelect.value : "",
+        category: catSelect ? catSelect.value : "",
+        date: dateSelect ? dateSelect.value : "",
+        minPrice: minPriceInput ? minPriceInput.value : "",
+        maxPrice: maxPriceInput ? maxPriceInput.value : ""
+      };
+    }
 
     function load() {
       if (!loading) {
@@ -175,20 +317,47 @@
             if (!response.ok) { throw new Error(String(response.status)); }
             return response.json();
           })
-          .then(function (index) { entries = prepare(index.pages || []); status.textContent = ""; })
+          .then(function (index) {
+            var pages = index.pages || [];
+            entries = prepare(pages);
+            populateFacets(pages);
+            status.textContent = "";
+          })
           .catch(function () { loading = null; status.textContent = box.getAttribute("data-msg-error") || ""; });
       }
       return loading;
     }
 
+    function renderMeta(page) {
+      var parts = [];
+      if (page.jd) {
+        parts.push(String(page.jd).split("-").map(function (seg) {
+          return plainNumbers.format(Number(seg));
+        }).join("/"));
+      }
+      if (hasNumber(page.p)) {
+        parts.push(numbers.format(page.p) + (isFa ? " ریال" : " Rial"));
+      }
+      if (!parts.length) { return null; }
+      var meta = document.createElement("p");
+      meta.className = "wg-search__meta";
+      meta.textContent = parts.join(" · ");
+      return meta;
+    }
+
     function show() {
       var query = input.value.trim();
+      var filters = currentFilters();
+      var filtered = hasActiveFilters(filters);
       list.textContent = "";
-      if (!query) { list.hidden = true; status.textContent = ""; return; }
+      if (!query && !filtered) { list.hidden = true; status.textContent = ""; return; }
       if (!entries) { load().then(function () { if (entries) { show(); } }); return; }
-      var found = search(entries, query);
+      var found = search(entries, query, filters);
       var values = { query: query, count: numbers.format(found.length) };
-      status.textContent = format(box.getAttribute(found.length ? "data-msg-count" : "data-msg-none"), values);
+      var key = query
+        ? (found.length ? "data-msg-count" : "data-msg-none")
+        : (found.length ? "data-msg-count-filtered" : "data-msg-none-filtered");
+      status.textContent = format(box.getAttribute(key), values);
       found.slice(0, MAX_RESULTS).forEach(function (hit) {
         var page = hit.entry.page;
         var item = document.createElement("li");
@@ -197,6 +366,8 @@
         link.href = page.u;
         link.textContent = page.t;
         item.appendChild(link);
+        var meta = renderMeta(page);
+        if (meta) { item.appendChild(meta); }
         var text = snippet(page, query);
         if (text) {
           var p = document.createElement("p");
@@ -213,6 +384,17 @@
       window.clearTimeout(timer);
       timer = window.setTimeout(show, 120);
     });
+    [tagSelect, catSelect, dateSelect].forEach(function (el) {
+      if (el) { el.addEventListener("change", show); }
+    });
+    [minPriceInput, maxPriceInput].forEach(function (el) {
+      if (el) {
+        el.addEventListener("input", function () {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(show, 120);
+        });
+      }
+    });
     input.addEventListener("keydown", function (event) {
       if (event.key === "Escape") { input.value = ""; show(); }
       if (event.key === "Enter") {
@@ -224,7 +406,14 @@
     box.hidden = false;
   }
 
-  var api = { normalize: normalize, compact: compact, search: search, prepare: prepare };
+  var api = {
+    normalize: normalize,
+    compact: compact,
+    search: search,
+    prepare: prepare,
+    facets: facets,
+    filterEntries: filterEntries
+  };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   if (typeof document === "undefined") { return; }
   function start() {

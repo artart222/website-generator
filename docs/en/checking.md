@@ -73,6 +73,13 @@ second line says what is wrong. The last line is a summary.
   output, hold some text, be valid UTF-8 and start with a `# ` heading with
   the site name. Reported as *Missing llms file*, *Empty llms file* or
   *Malformed llms file*. With the option off nothing is checked.
+- **Published products**: every published product (not `draft: true`,
+  `published: false` or `status: draft`/`unpublished`/`archived`) must define at
+  least one image (`image` or `images`), a non-empty `sku` (or first variant SKU),
+  and a valid positive numeric price (Rial by default). Reported as
+  *Published product missing image*, *Published product missing SKU* or
+  *Published product missing or invalid Rial price* so incomplete products stay
+  out of `sitemap.xml` and `llms.txt`.
 
 **Warnings** (the exit code stays 0 unless you pass `--strict`):
 

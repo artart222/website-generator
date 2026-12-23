@@ -71,6 +71,12 @@ Checked 4 pages, 51 internal links: 4 errors, 1 warning (1 broken-link, 2 broken
   داشته باشد، UTF-8 معتبر باشد و با سرتیتر `# ` شامل نام سایت شروع شود. با
   عنوان‌های *Missing llms file*، *Empty llms file* یا *Malformed llms file*
   گزارش می‌شود. وقتی این گزینه خاموش است چیزی بررسی نمی‌شود.
+- **محصولات منتشرشده**: هر محصول منتشرشده (نه `draft: true`، `published: false` یا
+  `status: draft`/`unpublished`/`archived`) باید دست‌کم یک تصویر (`image` یا
+  `images`)، یک `sku` غیرخالی (یا SKU نخستین تنوع) و یک قیمت عددی مثبت معتبر
+  (به‌طور پیش‌فرض ریال) داشته باشد. با عنوان‌های *Published product missing image*،
+  *Published product missing SKU* یا *Published product missing or invalid Rial price*
+  گزارش می‌شود تا محصولات ناقص وارد `sitemap.xml` و `llms.txt` نشوند.
 
 **هشدارها** (کد خروج 0 می‌ماند مگر با `--strict`):
 

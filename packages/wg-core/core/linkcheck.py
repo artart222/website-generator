@@ -28,18 +28,23 @@ link that works on macOS or Windows but not on a Linux server is reported.
 from __future__ import annotations
 
 import json
+import math
 import posixpath
 import unicodedata
 import urllib.error
 import urllib.request
 from collections import Counter
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from .accessibility import image_needs_alt_warning
+from .content_files import split_front_matter
+from .l10n import to_latin_digits
 
 ERROR = "error"
 WARNING = "warning"
@@ -54,6 +59,9 @@ RULES: dict[str, tuple[str, str]] = {
     "missing-llms": (ERROR, "Missing llms file"),
     "empty-llms": (ERROR, "Empty llms file"),
     "malformed-llms": (ERROR, "Malformed llms file"),
+    "product-missing-image": (ERROR, "Published product missing image"),
+    "product-missing-sku": (ERROR, "Published product missing SKU"),
+    "product-invalid-price": (ERROR, "Published product missing or invalid Rial price"),
 }
 
 LLMS_FILE = "llms.txt"
@@ -333,11 +341,14 @@ def check_output(
     external: bool = False,
     timeout: float = 10.0,
     llms: dict[str, bool] | None = None,
+    products: Iterable[Any] | None = None,
 ) -> CheckReport:
     """Check every HTML page in ``output_dir``.
 
     ``llms`` is the resolved ``llms`` setting (``enabled``, ``full_output``);
     when enabled, the matching ``llms.txt`` / ``llms-full.txt`` files are checked.
+    ``products`` is an optional iterable of page objects or product metadata dicts
+    to validate published commerce items (image, SKU, valid positive price).
     """
     root = Path(output_dir)
     site = _Site(root)
@@ -405,6 +416,7 @@ def check_output(
                 )
 
     report.problems.extend(check_llms_files(root, llms))
+    report.problems.extend(check_products(products))
     report.external = len(external_urls)
     if external and external_urls:
         _check_external(report, external_urls, timeout)
@@ -412,6 +424,229 @@ def check_output(
         key=lambda p: (p.severity != ERROR, p.rule, p.file, p.line, p.column)
     )
     return report
+
+
+_RIAL_CURRENCIES = frozenset({"", "IRR", "RIAL", "IRT", "TOMAN"})
+_UNPUBLISHED_STATUSES = frozenset({"draft", "unpublished", "archived"})
+
+
+def _is_truthy(value: Any) -> bool:
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(value)
+
+
+def _is_falsey_flag(value: Any) -> bool:
+    if isinstance(value, str):
+        return value.strip().lower() in {"0", "false", "no", "off"}
+    return value is False
+
+
+def _mapping(obj: Any, attr: str) -> dict[str, Any]:
+    value = getattr(obj, attr, None)
+    return value if isinstance(value, dict) else {}
+
+
+def _product_data(item: Any) -> tuple[str, str, dict[str, Any], bool]:
+    """Return ``(label, file_name, data, is_product)`` for a page or dict."""
+    if isinstance(item, dict):
+        data = dict(item)
+        file_name = str(data.get("_file") or data.get("source_filepath") or data.get("slug") or data.get("title") or "product")
+        title = str(data.get("title") or data.get("name") or file_name)
+        is_product = any(
+            str(data.get(key, "") or "").strip().lower() == "product"
+            for key in ("layout", "model", "type")
+        ) or bool(data.get("_is_product"))
+        return title, file_name, data, is_product
+
+    metadata = _mapping(item, "metadata")
+    model_data = _mapping(item, "model_data")
+    data = {**metadata, **model_data}
+    if getattr(item, "draft", False) and "draft" not in data:
+        data["draft"] = True
+    if getattr(item, "image", "") and not data.get("image"):
+        data["image"] = item.image
+    source_path = getattr(item, "source_filepath", None)
+    file_name = str(source_path or getattr(item, "slug", "") or getattr(item, "title", "") or "product")
+    title = str(getattr(item, "title", "") or data.get("title") or file_name)
+    collection_cfg = _mapping(item, "collection_config")
+    if (
+        getattr(item, "is_collection_index", False)
+        or getattr(item, "is_taxonomy_page", False)
+        or (callable(getattr(item, "is_not_found_page", None)) and item.is_not_found_page())
+    ):
+        return title, file_name, data, False
+    is_product = (
+        str(getattr(item, "layout", "") or "").strip().lower() == "product"
+        or str(getattr(item, "model_name", "") or "").strip().lower() == "product"
+        or str(getattr(item, "page_type", "") or "").strip().lower() == "product"
+        or str(collection_cfg.get("model", "") or "").strip().lower() == "product"
+        or str(collection_cfg.get("layout", "") or "").strip().lower() == "product"
+        or str(collection_cfg.get("type", "") or "").strip().lower() == "product"
+    )
+    return title, file_name, data, is_product
+
+
+def _is_unpublished_product(data: dict[str, Any]) -> bool:
+    if _is_truthy(data.get("draft")):
+        return True
+    if "published" in data and _is_falsey_flag(data.get("published")):
+        return True
+    status = str(data.get("status", "") or "").strip().lower()
+    return status in _UNPUBLISHED_STATUSES
+
+
+def _has_product_image(data: dict[str, Any]) -> bool:
+    image = data.get("image")
+    if isinstance(image, str) and image.strip():
+        return True
+    images = data.get("images")
+    if isinstance(images, list):
+        return any(isinstance(entry, str) and entry.strip() for entry in images)
+    return False
+
+
+def _first_variant(data: dict[str, Any]) -> dict[str, Any]:
+    variants = data.get("variants")
+    if isinstance(variants, list):
+        for variant in variants:
+            if isinstance(variant, dict):
+                return variant
+    return {}
+
+
+def _parse_positive_price(value: Any) -> float | None:
+    if value is None or value == "" or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        num = float(value)
+    elif isinstance(value, str):
+        cleaned = to_latin_digits(value).replace(",", "").replace("٬", "").strip()
+        if not cleaned:
+            return None
+        try:
+            num = float(cleaned)
+        except ValueError:
+            return None
+    else:
+        return None
+    if not math.isfinite(num) or num <= 0:
+        return None
+    return num
+
+
+def check_products(products: Iterable[Any] | None) -> list[Problem]:
+    """Validate published commerce products for image, SKU, and positive price.
+
+    Draft/unpublished products are skipped so incomplete items can stay out of
+    ``sitemap.xml`` and ``llms.txt`` without failing ``wg check``.
+    """
+    if not products:
+        return []
+    problems: list[Problem] = []
+    for item in products:
+        title, file_name, data, is_product = _product_data(item)
+        if not is_product or _is_unpublished_product(data):
+            continue
+        variant = _first_variant(data)
+        if not _has_product_image(data):
+            problems.append(
+                Problem(
+                    RULES["product-missing-image"][0],
+                    "product-missing-image",
+                    file_name,
+                    0,
+                    0,
+                    title,
+                    "image",
+                    f'Published product "{title}" has no image (set image or images, or mark draft: true)',
+                )
+            )
+        sku = str(data.get("sku") or variant.get("sku") or "").strip()
+        if not sku:
+            problems.append(
+                Problem(
+                    RULES["product-missing-sku"][0],
+                    "product-missing-sku",
+                    file_name,
+                    0,
+                    0,
+                    title,
+                    "sku",
+                    f'Published product "{title}" has no SKU (set sku, or mark draft: true)',
+                )
+            )
+        raw_price = data.get("price")
+        if raw_price is None or raw_price == "":
+            raw_price = variant.get("price")
+        currency = str(data.get("currency") or variant.get("currency") or "").strip().upper()
+        if _parse_positive_price(raw_price) is None:
+            unit = "Rial price" if currency in _RIAL_CURRENCIES else f"price ({currency})"
+            problems.append(
+                Problem(
+                    RULES["product-invalid-price"][0],
+                    "product-invalid-price",
+                    file_name,
+                    0,
+                    0,
+                    title,
+                    "price",
+                    f'Published product "{title}" needs a valid positive {unit} (or mark draft: true)',
+                )
+            )
+    return problems
+
+
+def load_source_products(config: Any, base_dir: Path | None = None) -> list[dict[str, Any]]:
+    """Read product Markdown entries from ``content.collections`` for ``wg check``."""
+    collections = config.get("content.collections", {})
+    if not isinstance(collections, dict):
+        return []
+    root = base_dir.resolve() if base_dir is not None else Path.cwd().resolve()
+    items: list[dict[str, Any]] = []
+    seen: set[Path] = set()
+    for cfg in collections.values():
+        if not isinstance(cfg, dict):
+            continue
+        collection_is_product = any(
+            str(cfg.get(key, "") or "").strip().lower() == "product"
+            for key in ("type", "model", "layout")
+        )
+        raw_path = cfg.get("path")
+        if not raw_path:
+            continue
+        folder = Path(str(raw_path))
+        if not folder.is_absolute():
+            folder = (root / folder).resolve()
+        if not folder.is_dir():
+            continue
+        for md_path in sorted(folder.rglob("*.md")):
+            if md_path.name.startswith("_"):
+                continue
+            resolved = md_path.resolve()
+            if resolved in seen:
+                continue
+            meta, _body = split_front_matter(md_path.read_text(encoding="utf-8", errors="replace"))
+            if not isinstance(meta, dict):
+                continue
+            if _is_truthy(meta.get("is_collection_index")):
+                continue
+            is_product = collection_is_product or any(
+                str(meta.get(key, "") or "").strip().lower() == "product"
+                for key in ("type", "model", "layout")
+            )
+            if not is_product:
+                continue
+            record = dict(meta)
+            try:
+                rel = md_path.resolve().relative_to(root).as_posix()
+            except ValueError:
+                rel = md_path.as_posix()
+            record["_file"] = rel
+            record["_is_product"] = True
+            seen.add(resolved)
+            items.append(record)
+    return items
 
 
 def check_llms_files(

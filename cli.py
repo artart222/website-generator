@@ -239,7 +239,12 @@ def _watch_and_rebuild(
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    from core.linkcheck import check_output, format_json, format_text
+    from core.linkcheck import (
+        check_output,
+        format_json,
+        format_text,
+        load_source_products,
+    )
     from core.llms import llms_settings
     from core.urls import base_path_from_config
 
@@ -250,6 +255,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     if not output_dir.is_dir():
         logger.error("Output folder not found: %s (run `wg build` first, or drop --no-build)", output_dir)
         return 2
+    config_dir = Path(args.config).resolve().parent
     report = check_output(
         output_dir,
         base_path=base_path_from_config(config),
@@ -257,6 +263,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         external=args.external,
         timeout=args.timeout,
         llms=llms_settings(config),
+        products=load_source_products(config, base_dir=config_dir),
     )
     if not report.pages:
         logger.error("No HTML pages found in %s", output_dir)

@@ -24,26 +24,76 @@
     return value.replace(/\s+/g, " ").trim();
   }
 
-  function compactNormalized(normalized) {
-    return normalized
-      .replace(/(^| )\u0628\u0647 (?=[\u0621-\u064A\u0671-\u06D3])/g, "$1\u0628")
-      .replace(/([\u0621-\u064A\u0671-\u06D3]) +(?=[\u0621-\u064A\u0671-\u06D3])/g, "$1");
+  var PERSIAN_LETTER = /[ء-يٱ-ۓ]/;
+  var LATIN_OR_DIGIT = /[a-z0-9]/;
+
+  function compactWithStartsNormalized(normalized) {
+    var value = normalized.replace(
+      /(^| )به (?=[ء-يٱ-ۓ])/g,
+      "$1ب"
+    );
+    var out = "";
+    var starts = Object.create(null);
+    var afterBreak = true;
+    for (var i = 0; i < value.length; i++) {
+      var ch = value.charAt(i);
+      if (ch === " ") {
+        var prevPersian = i > 0 && PERSIAN_LETTER.test(value.charAt(i - 1));
+        var j = i;
+        while (j < value.length && value.charAt(j) === " ") { j++; }
+        var nextPersian = j < value.length && PERSIAN_LETTER.test(value.charAt(j));
+        afterBreak = true;
+        if (prevPersian && nextPersian) {
+          i = j - 1;
+          continue;
+        }
+        out += ch;
+        continue;
+      }
+      if (afterBreak) {
+        if (PERSIAN_LETTER.test(ch)) {
+          starts[out.length] = true;
+          afterBreak = false;
+        } else {
+          afterBreak = !LATIN_OR_DIGIT.test(ch);
+        }
+      }
+      out += ch;
+    }
+    return { text: out, starts: starts };
+  }
+
+  function hasCompactWordMatch(compactText, starts, needle) {
+    if (!needle) { return false; }
+    var from = 0;
+    var limit = compactText.length - needle.length;
+    while (from <= limit) {
+      var at = compactText.indexOf(needle, from);
+      if (at === -1) { return false; }
+      if (starts[at]) { return true; }
+      from = at + 1;
+    }
+    return false;
   }
 
   function compact(text) {
-    return compactNormalized(normalize(text));
+    return compactWithStartsNormalized(normalize(text)).text;
   }
 
   function prepare(pages) {
     return pages.map(function (page) {
       var title = normalize(page.t);
       var text = normalize([page.s || "", (page.k || []).join(" "), page.x || ""].join(" "));
+      var compactTitle = compactWithStartsNormalized(title);
+      var compactText = compactWithStartsNormalized(text);
       return {
         page: page,
         title: title,
         text: text,
-        compactTitle: compactNormalized(title),
-        compactText: compactNormalized(text)
+        compactTitle: compactTitle.text,
+        titleStarts: compactTitle.starts,
+        compactText: compactText.text,
+        textStarts: compactText.starts
       };
     });
   }
@@ -57,12 +107,22 @@
       for (var i = 0; i < terms.length; i++) {
         var term = terms[i];
         var weight = 1;
-        var inTitle = entry.title.indexOf(term) !== -1 || entry.compactTitle.indexOf(term) !== -1;
-        var inText = entry.text.indexOf(term) !== -1 || entry.compactText.indexOf(term) !== -1;
-        if (!inTitle && !inText && term === "\u0628\u0647" && i + 1 < terms.length && /^[\u0621-\u064A\u0671-\u06D3]/.test(terms[i + 1])) {
-          var contracted = "\u0628" + terms[i + 1];
-          inTitle = entry.compactTitle.indexOf(contracted) !== -1;
-          inText = entry.compactText.indexOf(contracted) !== -1;
+        var inTitle = entry.title.indexOf(term) !== -1;
+        var inText = entry.text.indexOf(term) !== -1;
+        var compactTitleHit = false;
+        if (!inTitle && !inText) {
+          compactTitleHit = hasCompactWordMatch(entry.compactTitle, entry.titleStarts, term);
+          inTitle = compactTitleHit;
+          inText = hasCompactWordMatch(entry.compactText, entry.textStarts, term);
+        } else if (!inTitle) {
+          compactTitleHit = hasCompactWordMatch(entry.compactTitle, entry.titleStarts, term);
+          inTitle = compactTitleHit;
+        }
+        if (!inTitle && !inText && term === "به" && i + 1 < terms.length && PERSIAN_LETTER.test(terms[i + 1].charAt(0))) {
+          var contracted = "ب" + terms[i + 1];
+          compactTitleHit = hasCompactWordMatch(entry.compactTitle, entry.titleStarts, contracted);
+          inTitle = compactTitleHit;
+          inText = hasCompactWordMatch(entry.compactText, entry.textStarts, contracted);
           if (inTitle || inText) {
             term = contracted;
             weight = 2;
@@ -71,7 +131,9 @@
         }
         if (!inTitle && !inText) { return; }
         score += weight * ((inTitle ? 10 : 0) + (inText ? 1 : 0));
-        if (entry.title.indexOf(term) === 0 || entry.compactTitle.indexOf(term) === 0) { score += 5; }
+        if (entry.title.indexOf(term) === 0 || (compactTitleHit && entry.compactTitle.indexOf(term) === 0)) {
+          score += 5;
+        }
       }
       found.push({ entry: entry, score: score, position: position });
     });

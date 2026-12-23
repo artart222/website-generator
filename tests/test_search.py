@@ -232,3 +232,86 @@ def test_search_matches_persian_zwnj_space_and_joined_forms():
     assert data["plurals_joined"] == ["Post D", "Post E", "Post F"]
     assert data["arabic_joined"] == ["Post D", "Post E", "Post F"]
     assert data["ascii_not_joined"] == []
+
+
+def test_compact_keeps_word_end_beh_and_tracks_word_starts():
+    from core.search import compact, compact_with_starts, has_compact_word_match
+
+    # Standalone به contracts to ب, but word-final به in تجربه/کعبه must not.
+    assert compact("تجربه") == "تجربه"
+    assert compact("کعبه") == "کعبه"
+    assert compact("تجربه کار") == "تجربهکار"
+    assert compact("به موقع") == "بموقع"
+    assert compact("به\u200cموقع") == "بموقع"
+
+    text, starts = compact_with_starts("این امروز")
+    assert text == "اینامروز"
+    assert starts == [0, 3]
+    assert not has_compact_word_match(text, starts, "نام")
+    assert not has_compact_word_match(text, starts, "ینام")
+
+    text, starts = compact_with_starts("این امروز نام دارد")
+    assert has_compact_word_match(text, starts, "نام")
+
+    text, starts = compact_with_starts("کتاب\u200cخانه شهر")
+    assert has_compact_word_match(text, starts, "کتابخانه")
+    assert not has_compact_word_match(text, starts, "تابخ")
+
+    text, starts = compact_with_starts("انجام می\u200cشود")
+    assert has_compact_word_match(text, starts, "میشود")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_search_rejects_cross_word_boundary_compact_false_positives():
+    script = (
+        f"const s = require({json.dumps(str(SEARCH_JS))});"
+        "const entries = s.prepare(["
+        "{t: 'این امروز', x: 'متن کوتاه درباره روز'},"
+        "{t: 'تجربه تازه', x: 'تجربه کار در کعبه و سفر'},"
+        "{t: 'کتاب\\u200cخانه', x: 'من به\\u200cسوی خانه می\\u200cروم.'},"
+        "{t: 'میروم', x: 'کتابخانه نزدیک به موقع باز می شود.'},"
+        "{t: 'نام کاربری', x: 'راهنمای انتخاب نام'},"
+        "{t: 'خوب کار', x: 'شروع کار تازه'},"
+        "]);"
+        "const find = q => s.search(entries, q).map(h => h.entry.page.t);"
+        "console.log(JSON.stringify({"
+        "cross_nam: find('نام'),"
+        "cross_inam: find('ینام'),"
+        "cross_tabkh: find('تابخ'),"
+        "cross_omb: find('ومب'),"
+        "cross_beh_word: find('ببسیار'),"
+        "tajrobeh_joined: find('بکار'),"
+        "beh_kar_in_khub: find('به کار'),"
+        "tajrobeh: find('تجربه'),"
+        "kabeh: find('کعبه'),"
+        "ketabkhaneh: find('کتابخانه'),"
+        "ketab_khaneh_zwnj: find('کتاب\\u200cخانه'),"
+        "miravam: find('میروم'),"
+        "mi_ravam_zwnj: find('می\\u200cروم'),"
+        "besuy: find('بسوی'),"
+        "}));"
+    )
+    result = run_node("node", script, check=True)
+    data = json.loads(result.stdout)
+    # نام must match only real occurrences (normal match), never این امروز.
+    assert data["cross_nam"] == ["نام کاربری"]
+    assert data["cross_inam"] == []
+    # کتاب‌خانه must not match تابخ across the ZWNJ break; only the
+    # joined word کتابخانه inside the میروم entry matches normally.
+    assert data["cross_tabkh"] == ["میروم"]
+    assert data["cross_omb"] == []
+    assert data["cross_beh_word"] == []
+    # Standalone به must not contract inside تجربه/کعبه, and contracted بکار
+    # must not match across خوب کار at a non-word-start offset.
+    assert data["tajrobeh_joined"] == []
+    # خوب کار must not match به کار via contracted بکار inside خوبکار;
+    # only تجربه تازه matches because its text contains به and کار as substrings.
+    assert data["beh_kar_in_khub"] == ["تجربه تازه"]
+    assert data["tajrobeh"] == ["تجربه تازه"]
+    assert data["kabeh"] == ["تجربه تازه"]
+    # Intended ZWNJ-aware and joined-word matches remain intact.
+    assert set(data["ketabkhaneh"]) == {"کتاب\u200cخانه", "میروم"}
+    assert set(data["ketab_khaneh_zwnj"]) == {"کتاب\u200cخانه", "میروم"}
+    assert set(data["miravam"]) == {"کتاب\u200cخانه", "میروم"}
+    assert set(data["mi_ravam_zwnj"]) == {"کتاب\u200cخانه", "میروم"}
+    assert data["besuy"] == ["کتاب\u200cخانه"]

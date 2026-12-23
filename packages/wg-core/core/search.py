@@ -71,10 +71,71 @@ def normalize(text: Any) -> str:
     return _SPACES.sub(" ", value).strip()
 
 
+_PERSIAN_CHAR = re.compile(_PERSIAN_LETTER)
+_LATIN_OR_DIGIT = re.compile(r"[a-z0-9]")
+
+
 def compact(text: Any) -> str:
     """Fold ``text`` and collapse spaces between Persian/Arabic letters."""
     value = _STANDALONE_BEH.sub(r"\1" + "\u0628", normalize(text))
     return _PERSIAN_SPACE.sub(r"\1", value)
+
+
+def compact_with_starts(text: Any) -> tuple[str, list[int]]:
+    """Return ``(compact_text, word_start_offsets)`` for anchored matching.
+
+    Collapses spaces between Persian/Arabic letters (with standalone ``به``
+    contracted to ``ب``) while recording every offset where a Persian word
+    originally began, so joined queries cannot match across arbitrary word
+    boundaries (e.g. ``نام`` must not match ``این امروز``).
+    """
+    value = _STANDALONE_BEH.sub(r"\1" + "\u0628", normalize(text))
+    out: list[str] = []
+    starts: list[int] = []
+    after_break = True
+    i = 0
+    length = len(value)
+    while i < length:
+        ch = value[i]
+        if ch == " ":
+            prev_persian = i > 0 and bool(_PERSIAN_CHAR.match(value[i - 1]))
+            j = i
+            while j < length and value[j] == " ":
+                j += 1
+            next_persian = j < length and bool(_PERSIAN_CHAR.match(value[j]))
+            after_break = True
+            if prev_persian and next_persian:
+                i = j
+                continue
+            out.append(ch)
+            i += 1
+            continue
+        if after_break:
+            if _PERSIAN_CHAR.match(ch):
+                starts.append(len(out))
+                after_break = False
+            else:
+                after_break = not _LATIN_OR_DIGIT.match(ch)
+        out.append(ch)
+        i += 1
+    return "".join(out), starts
+
+
+def has_compact_word_match(compact_text: str, starts: list[int], needle: str) -> bool:
+    """Return True if ``needle`` occurs in ``compact_text`` at a recorded word start."""
+    if not needle:
+        return False
+    start_set = set(starts)
+    offset = 0
+    limit = len(compact_text) - len(needle)
+    while offset <= limit:
+        at = compact_text.find(needle, offset)
+        if at == -1:
+            return False
+        if at in start_set:
+            return True
+        offset = at + 1
+    return False
 
 
 class _TextExtractor(HTMLParser):

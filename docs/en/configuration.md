@@ -179,6 +179,27 @@ that have values in the built site (tag, category, Jalali year, and min/max
 Rial price), so blogs without products stay uncluttered. Visitors can also
 filter without typing a search query.
 
+### Persian search benchmark (vs. Hugo)
+
+Measured on 24 December 2026 against a 25-post mixed corpus (12 Persian,
+8 English, 5 mixed) with 32 queries, running each engine's real browser search
+module in Node.js (exact match with the expected post set):
+
+| Engine | Version | Exact match | All expected found |
+|---|---|---|---|
+| Website Generator | `b2b372b` (word-start compact fallback) | **32/32** | **32/32** |
+| Website Generator (previous) | `a07a917` (15 Dec 2026) | 29/32 | 29/32 |
+| Hugo (built-in search) | `v0.173.0` (`persian:snowball-3.1.0:v1`) | 22/32 | 23/32 |
+
+- **Joined ZWNJ queries (`میشود`, `کتابها`, `بموقع`)**: word-start anchored
+  compact matching resolved all 3 misses from the earlier 29/32 run while a
+  separate cross-word probe confirmed `نام` does not match `این امروز`.
+- **Hugo `v0.173.0`** uses the same `persian:snowball-3.1.0:v1` analyzer as
+  `v0.172.3`: it misses ZWNJ/space-vs-joined variants (`q08`–`q11`, `q13`,
+  `q15`), returns 3 singular extras on `کتابها` (`q12`), and does not fold
+  Persian (`۱۴۰۳`), Arabic (`١٤٠٣`), and ASCII (`1403`) digits together
+  (`q25`–`q27`).
+
 ## Code highlighting
 
 Fenced code blocks in Markdown are highlighted at build time with Pygments.

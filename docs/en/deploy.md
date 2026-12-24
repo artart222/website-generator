@@ -176,6 +176,12 @@ and the build output folder are always excluded.
 wg backup
 wg backup --output ./backups/before-move.tar.gz
 wg backup --output /tmp/site-backup.tar.gz --force
+wg backup --verify
+wg backup --verify ./backups/before-move.tar.gz
 ```
 
-Writing the archive outside the project folder requires `--force`.
+Writing the archive outside the project folder requires `--force`. Pass
+`--verify` to check archive integrity, safe member paths (no `..`, absolute
+paths, or symlinks), presence of `config.yaml`, and absence of secrets or
+excluded files. Pass an archive path after `--verify` to check an existing
+backup without creating a new one.

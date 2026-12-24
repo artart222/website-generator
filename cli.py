@@ -279,8 +279,32 @@ def cmd_check(args: argparse.Namespace) -> int:
 def cmd_backup(args: argparse.Namespace) -> int:
     import json
 
-    from core.backup import create_backup
+    from core.backup import create_backup, verify_backup
     from core.output_guard import UnsafeOutputDirectoryError
+
+    verify_arg = getattr(args, "verify", False)
+    if isinstance(verify_arg, str):
+        report = verify_backup(verify_arg)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "archive": str(report.archive),
+                        "verified": report.ok,
+                        "file_count": report.file_count,
+                        "issues": report.issues,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        elif report.ok:
+            print(f"Verified backup: {report.archive} ({report.file_count} files, ok)")
+        else:
+            print(f"Backup verification failed: {report.archive}")
+            for issue in report.issues:
+                print(f"- {issue}")
+        return 0 if report.ok else 1
 
     config = bootstrap(args.config)
     try:
@@ -293,25 +317,38 @@ def cmd_backup(args: argparse.Namespace) -> int:
     except UnsafeOutputDirectoryError as exc:
         logger.error("%s", exc)
         return 1
-    if args.json:
-        print(
-            json.dumps(
-                {
-                    "archive": str(result.archive),
-                    "file_count": len(result.files),
-                    "skipped_count": len(result.skipped),
-                    "files": result.files,
-                },
-                indent=2,
-                ensure_ascii=False,
-            )
+
+    report = None
+    if verify_arg:
+        report = verify_backup(
+            result.archive,
+            expected_config_name=Path(args.config).name,
         )
+
+    if args.json:
+        payload: dict[str, object] = {
+            "archive": str(result.archive),
+            "file_count": len(result.files),
+            "skipped_count": len(result.skipped),
+            "files": result.files,
+        }
+        if report is not None:
+            payload["verified"] = report.ok
+            payload["issues"] = report.issues
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
     else:
         print(
             f"Created backup: {result.archive} "
             f"({len(result.files)} files, {len(result.skipped)} skipped)"
         )
-    return 0
+        if report is not None:
+            if report.ok:
+                print(f"Verified backup: {report.archive} ({report.file_count} files, ok)")
+            else:
+                print(f"Backup verification failed: {report.archive}")
+                for issue in report.issues:
+                    print(f"- {issue}")
+    return 0 if (report is None or report.ok) else 1
 
 def cmd_deploy(args: argparse.Namespace) -> int:
     from core.deploy import DeployError, deploy, list_targets
@@ -876,9 +913,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Allow writing the backup archive outside the project folder.",
     )
     backup_parser.add_argument(
+        "--verify",
+        nargs="?",
+        const=True,
+        default=False,
+        metavar="ARCHIVE",
+        help=(
+            "Verify archive integrity, safe paths, config presence and secret exclusions. "
+            "Pass an existing archive path to verify it without creating a new backup."
+        ),
+    )
+    backup_parser.add_argument(
         "--json",
         action="store_true",
-        help="Print a JSON summary of the created backup.",
+        help="Print a JSON summary of the backup or verification result.",
     )
     backup_parser.set_defaults(func=cmd_backup)
 

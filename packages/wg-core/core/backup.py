@@ -5,9 +5,10 @@ from __future__ import annotations
 import os
 import tarfile
 import tempfile
+import zlib
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .output_guard import UnsafeOutputDirectoryError, _is_within, _resolve
@@ -71,6 +72,14 @@ class BackupResult:
     archive: Path
     files: list[str]
     skipped: list[str]
+
+
+@dataclass(frozen=True)
+class BackupVerificationResult:
+    archive: Path
+    ok: bool
+    file_count: int
+    issues: list[str]
 
 
 def default_archive_name() -> str:
@@ -279,4 +288,102 @@ def create_backup(
         archive=archive,
         files=[arcname for _, arcname in entries],
         skipped=skipped,
+    )
+
+
+def _check_member_safety(member: tarfile.TarInfo) -> tuple[str, list[str]]:
+    raw_name = member.name
+    issues: list[str] = []
+    if not raw_name or "\x00" in raw_name:
+        return raw_name, [f"Invalid archive member name: {raw_name!r}"]
+    normalized = raw_name.replace("\\", "/")
+    if normalized.startswith("/") or (len(normalized) >= 2 and normalized[1] == ":"):
+        issues.append(f"Absolute path in archive: {raw_name}")
+    parts = PurePosixPath(normalized).parts
+    if ".." in parts:
+        issues.append(f"Path traversal member in archive: {raw_name}")
+    if member.issym() or member.islnk():
+        issues.append(f"Unsafe link member in archive: {raw_name} -> {member.linkname}")
+    elif not (member.isreg() or member.isdir()):
+        issues.append(f"Unsupported special member in archive: {raw_name}")
+    rel_name = normalized.strip("/")
+    if (
+        rel_name
+        and ".." not in parts
+        and not normalized.startswith("/")
+        and is_excluded_path(Path(rel_name))
+    ):
+        issues.append(f"Excluded or sensitive file in archive: {raw_name}")
+    return normalized.rstrip("/"), issues
+
+
+def verify_backup(
+    archive_path: str | Path,
+    *,
+    expected_config_name: str | None = None,
+) -> BackupVerificationResult:
+    """Verify that a ``wg backup`` archive is intact, safe, and secret-free."""
+    archive = Path(archive_path).expanduser().resolve()
+    if not archive.exists():
+        return BackupVerificationResult(
+            archive=archive,
+            ok=False,
+            file_count=0,
+            issues=[f"Archive does not exist: {archive}"],
+        )
+    if not archive.is_file():
+        return BackupVerificationResult(
+            archive=archive,
+            ok=False,
+            file_count=0,
+            issues=[f"Archive path is not a file: {archive}"],
+        )
+
+    issues: list[str] = []
+    seen_names: set[str] = set()
+    regular_files: list[str] = []
+    try:
+        with tarfile.open(archive, "r:gz") as tar:
+            for member in tar.getmembers():
+                norm_name, member_issues = _check_member_safety(member)
+                issues.extend(member_issues)
+                if norm_name in seen_names:
+                    issues.append(f"Duplicate member in archive: {member.name}")
+                else:
+                    seen_names.add(norm_name)
+                if member.isreg():
+                    regular_files.append(norm_name)
+                    fh = tar.extractfile(member)
+                    if fh is not None:
+                        with fh:
+                            while fh.read(65536):
+                                pass
+    except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
+        issues.append(f"Corrupt or unreadable gzipped tar archive: {exc}")
+        return BackupVerificationResult(
+            archive=archive,
+            ok=False,
+            file_count=len(regular_files),
+            issues=issues,
+        )
+
+    if not regular_files:
+        issues.append("Archive contains no files.")
+    else:
+        file_set = set(regular_files)
+        if expected_config_name:
+            if expected_config_name not in file_set:
+                issues.append(
+                    f"Missing site configuration in archive: {expected_config_name}"
+                )
+        elif not ({"config.yaml", "config.yml"} & file_set):
+            issues.append(
+                "Missing site configuration (config.yaml or config.yml) in archive."
+            )
+
+    return BackupVerificationResult(
+        archive=archive,
+        ok=not issues,
+        file_count=len(regular_files),
+        issues=issues,
     )

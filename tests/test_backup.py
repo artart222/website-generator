@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import io
 import json
 import tarfile
 from pathlib import Path
 
 import pytest
-from core.backup import create_backup, is_excluded_path
+from core.backup import create_backup, is_excluded_path, verify_backup
 from core.output_guard import UnsafeOutputDirectoryError
 
 from cli import bootstrap, main
@@ -181,3 +182,136 @@ def test_backup_into_existing_directory_creates_timestamped_archive(tmp_path):
     assert result.archive.parent == target_dir.resolve()
     assert result.archive.name.startswith("wg-backup-")
     assert result.archive.name.endswith(".tar.gz")
+
+
+def _write_tar_gz(path: Path, members: list[tuple[str, bytes]]) -> Path:
+    with tarfile.open(path, "w:gz") as tar:
+        for name, data in members:
+            info = tarfile.TarInfo(name=name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return path
+
+
+def test_verify_backup_succeeds_on_created_archive_text_and_json(
+    tmp_path, capsys, monkeypatch
+):
+    root = _make_backup_site(tmp_path)
+    monkeypatch.chdir(root)
+    archive_a = root / "backups" / "a.tar.gz"
+    archive_b = root / "backups" / "b.tar.gz"
+
+    assert (
+        main([
+            "backup",
+            "--config",
+            str(root / "config.yaml"),
+            "--output",
+            str(archive_a),
+            "--verify",
+        ])
+        == 0
+    )
+    out = capsys.readouterr().out
+    assert "Created backup:" in out
+    assert "Verified backup:" in out
+
+    assert (
+        main([
+            "backup",
+            "--config",
+            str(root / "config.yaml"),
+            "--output",
+            str(archive_b),
+            "--verify",
+            "--json",
+        ])
+        == 0
+    )
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["verified"] is True
+    assert payload["issues"] == []
+
+    assert main(["backup", "--verify", str(archive_b), "--json"]) == 0
+    verify_payload = json.loads(capsys.readouterr().out)
+    assert Path(verify_payload["archive"]) == archive_b.resolve()
+    assert verify_payload["verified"] is True
+    assert verify_payload["file_count"] == payload["file_count"]
+    assert verify_payload["issues"] == []
+
+
+def test_verify_backup_rejects_secret_member(tmp_path):
+    archive = _write_tar_gz(
+        tmp_path / "with-secret.tar.gz",
+        [
+            ("config.yaml", b"version: 2\n"),
+            (".env", b"SECRET_KEY=leaked\n"),
+            ("source/assets/server.key", b"PRIVATE KEY"),
+        ],
+    )
+    report = verify_backup(archive)
+    assert report.ok is False
+    assert any(".env" in issue for issue in report.issues)
+    assert any("server.key" in issue for issue in report.issues)
+
+
+def test_verify_backup_rejects_path_traversal_absolute_and_symlink(tmp_path):
+    archive = tmp_path / "unsafe.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        cfg = b"version: 2\n"
+        info = tarfile.TarInfo("config.yaml")
+        info.size = len(cfg)
+        tar.addfile(info, io.BytesIO(cfg))
+
+        trav = tarfile.TarInfo("../evil.txt")
+        trav.size = 4
+        tar.addfile(trav, io.BytesIO(b"evil"))
+
+        abs_info = tarfile.TarInfo("/etc/passwd")
+        abs_info.size = 4
+        tar.addfile(abs_info, io.BytesIO(b"root"))
+
+        sym = tarfile.TarInfo("source/link")
+        sym.type = tarfile.SYMTYPE
+        sym.linkname = "/etc/shadow"
+        tar.addfile(sym)
+
+    report = verify_backup(archive)
+    assert report.ok is False
+    assert any("traversal" in i.lower() for i in report.issues)
+    assert any("absolute" in i.lower() for i in report.issues)
+    assert any("link" in i.lower() for i in report.issues)
+
+
+def test_verify_backup_rejects_missing_config_empty_and_corrupt(tmp_path, capsys):
+    no_cfg = _write_tar_gz(tmp_path / "no-cfg.tar.gz", [("source/post.md", b"hi\n")])
+    no_cfg_report = verify_backup(no_cfg)
+    assert no_cfg_report.ok is False
+    assert any("config" in i.lower() for i in no_cfg_report.issues)
+
+    empty = _write_tar_gz(tmp_path / "empty.tar.gz", [])
+    empty_report = verify_backup(empty)
+    assert empty_report.ok is False
+    assert any("no files" in i.lower() for i in empty_report.issues)
+
+    corrupt = tmp_path / "corrupt.tar.gz"
+    corrupt.write_bytes(b"not a gzip tar archive")
+    assert main(["backup", "--verify", str(corrupt)]) == 1
+    out = capsys.readouterr().out
+    assert "Backup verification failed:" in out
+    assert "Corrupt or unreadable" in out
+
+    missing = tmp_path / "does-not-exist.tar.gz"
+    assert main(["backup", "--verify", str(missing), "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["verified"] is False
+    assert any("does not exist" in i.lower() for i in payload["issues"])
+
+
+def test_verify_backup_supports_custom_config_name(tmp_path):
+    root = _make_backup_site(tmp_path)
+    custom_cfg = root / "custom.yaml"
+    custom_cfg.write_text(
+        (root / "config.yaml").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    assert main(["backup", "--config", str(custom_cfg), "--verify"]) == 0

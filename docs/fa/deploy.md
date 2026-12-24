@@ -174,6 +174,12 @@ python wg_runtime/manage.py check --database default      # تا وقتی ردی
 wg backup
 wg backup --output ./backups/before-move.tar.gz
 wg backup --output /tmp/site-backup.tar.gz --force
+wg backup --verify
+wg backup --verify ./backups/before-move.tar.gz
 ```
 
-نوشتن بایگانی بیرون از پوشهٔ پروژه نیازمند گزینهٔ `--force` است.
+نوشتن بایگانی بیرون از پوشهٔ پروژه نیازمند گزینهٔ `--force` است. با افزودن
+`--verify`، سلامت بایگانی، ایمنی مسیر اعضا (نبود `..`، مسیر مطلق یا پیوند
+نمادین)، وجود `config.yaml` و نبود رازها یا فایل‌های مستثنی بررسی می‌شود.
+اگر پس از `--verify` مسیر یک بایگانی موجود را بدهید، بدون ساخت پشتیبان جدید
+همان بایگانی راستی‌آزمایی می‌شود.

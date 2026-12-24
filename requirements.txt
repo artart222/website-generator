@@ -1,7 +1,7 @@
 # Pinned runtime + test environment (Python >= 3.12).
 # Regenerate after changing package pins, then run: pip-audit -r requirements.txt
 amqp==5.4.2
-asgiref==3.13.0
+asgiref==3.14.0
 beautifulsoup4==4.15.0
 billiard==4.3.2
 celery==5.7.0

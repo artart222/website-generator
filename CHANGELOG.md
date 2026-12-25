@@ -10,6 +10,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `tests/test_backup.py` now covers the edge cases of `wg backup --verify`: secrets in nested folders and in any letter case, an empty `.git` directory entry, Windows-style backslash traversal and drive-letter paths, hardlink and FIFO members, duplicate member names, and `config.yml` as an accepted site configuration. Only tests changed. Thanks to @blazze-dev for this contribution (#47, closes #46).
+
+- A backup and restore cookbook in the English and Persian deploy guides (`docs/en/deploy.md` and `docs/fa/deploy.md`): verifying an archive with `wg backup --verify` before extracting it into a clean directory, putting back the secrets the backup leaves out (`.env` files, keys, certificates) through environment variables or `*_FILE` paths, checking and building the restored site with `wg check` and `wg build`, checking `wg backup --verify --json` from a script, and a cron example for nightly backups (#44).
+
+- The faceted search filters can be styled per site. `search.css` reads optional custom properties (`--wg-search-filter-surface`, `--wg-search-filter-color`, `--wg-search-filter-border`, `--wg-search-filter-label-color`, `--wg-search-filter-focus`, `--wg-search-filter-radius`, `--wg-search-filter-gap` and `--wg-search-meta-color`) that fall back to the previous look, and drop-down options use the page's colour scheme so they stay readable on dark themes. The English and Persian theme guides show how to set them from `site-theme/styles/overrides.css` with logical properties for RTL and LTR pages (#45).
+
 - `wg check` now validates the `llms` output when `llms.enabled` is true: `llms.txt`, and `llms-full.txt` when `llms.full_output` is also true, must exist in the output, be non-empty, be valid UTF-8 and start with a `# ` heading. Problems are errors (`missing-llms`, `empty-llms`, `malformed-llms`); nothing is checked when the option is off. Documented in the English and Persian checking guides.
 
 - A bilingual "Theme gallery" chapter (`docs/en/themes.md` and `docs/fa/themes.md`) describing the five bundled themes, with a comparison table, when to pick each theme, how to enable it with `theme.name` and customize it in `theme.settings.yaml`. Linked from the docs indexes, the quickstart and the `wg-themes` README (#11).

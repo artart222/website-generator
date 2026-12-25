@@ -200,6 +200,11 @@ module in Node.js (exact match with the expected post set):
   Persian (`۱۴۰۳`), Arabic (`١٤٠٣`), and ASCII (`1403`) digits together
   (`q25`–`q27`).
 
+Re-checked on 25 December 2026 against Hugo `v0.173.1` (a security release):
+the same corpus and queries give the same results, Website Generator 32/32 and
+Hugo 22/32 exact (23/32 with all expected posts found), with the same
+`persian:snowball-3.1.0:v1` analyzer.
+
 ## Code highlighting
 
 Fenced code blocks in Markdown are highlighted at build time with Pygments.

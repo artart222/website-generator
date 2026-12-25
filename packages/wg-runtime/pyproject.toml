@@ -13,7 +13,7 @@ dependencies = [
   "wg-contracts==0.10.0",
   # Its default payment, shipping and tax adapters come from wg-commerce.
   "wg-commerce==0.10.0",
-  "PyYAML==6.0.4",
+  "PyYAML==6.0.5",
   "asgiref==3.14.0",
   "celery==5.7.0",
   "Django==6.1.4",

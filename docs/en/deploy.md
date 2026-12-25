@@ -185,3 +185,78 @@ Writing the archive outside the project folder requires `--force`. Pass
 paths, or symlinks), presence of `config.yaml`, and absence of secrets or
 excluded files. Pass an archive path after `--verify` to check an existing
 backup without creating a new one.
+
+### Restore a backup on a new machine
+
+Follow these steps to move a site to another host or recover it from an
+archive. Run the commands from the folder that holds the archive unless a
+step says otherwise.
+
+1. Verify the archive before you extract it. The check confirms that the
+   archive is intact, that every member has a safe relative path (no `..`,
+   no absolute or drive-letter paths, no symbolic links, hard links or
+   special files), that `config.yaml` or `config.yml` is present, and that
+   no secrets or other excluded files slipped in. It exits with status 1
+   when anything is wrong, so do not extract an archive that fails it.
+
+   ```bash
+   wg backup --verify ./backups/site.tar.gz
+   ```
+
+2. Extract it into a clean, empty directory, so files left over from an
+   older copy cannot mix with the restored ones:
+
+   ```bash
+   mkdir -p ../restored-site
+   tar -xzf ./backups/site.tar.gz -C ../restored-site
+   cd ../restored-site
+   ```
+
+3. Put back the secrets that the backup left out on purpose: `.env` and
+   `.env.*` files, private keys, certificates and credential files. Copy
+   them from your password manager or secret store, never from the archive.
+   Website Generator does not read `.env` files itself; settings that name
+   an environment variable, such as `token_env` for deploys or
+   `headers_env` for content sources, read the process environment. Export
+   those variables on the new host, or recreate the `.env` file that your
+   shell, CI or Docker Compose loads. The runtime reads its secrets, such as
+   `DJANGO_SECRET_KEY`, from the environment variable or from the file named
+   by `<NAME>_FILE`.
+
+   ```bash
+   export DJANGO_SECRET_KEY='replace-with-your-secret'
+   export GITHUB_TOKEN='replace-with-your-token'
+   ```
+
+4. Check and build the restored site:
+
+   ```bash
+   wg check
+   wg build
+   ```
+
+   `wg check` builds the site and reports broken links and other problems.
+   Fix anything it reports before you publish.
+
+### Check a backup from a script
+
+Add `--json` to print a machine-readable result. For an existing archive the
+JSON object has `archive`, `verified`, `file_count` and `issues`. The exit
+status is still 0 when the archive is fine and 1 when it is not, so a deploy
+script can stop on failure:
+
+```bash
+if ! wg backup --verify ./backups/site.tar.gz --json > backup-verify.json; then
+  cat backup-verify.json >&2
+  exit 1
+fi
+```
+
+### Schedule regular backups
+
+This cron entry makes a backup every night at 03:15 and verifies it. Older
+archives in `backups/` are not included in new backups.
+
+```cron
+15 3 * * * cd /srv/site && .venv/bin/wg backup --output ./backups/daily.tar.gz && .venv/bin/wg backup --verify ./backups/daily.tar.gz
+```

@@ -21,7 +21,7 @@ dependencies = [
   "Markdown==3.11.4",
   "Pygments==2.21.0",
   "python-slugify==9.2.1",
-  "PyYAML==6.0.4",
+  "PyYAML==6.0.5",
 ]
 
 [project.optional-dependencies]

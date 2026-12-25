@@ -15,7 +15,7 @@ dependencies = [
   "wg-contracts==0.10.0",
   "wg-core==0.10.0",
   "Django==6.1.4",
-  "PyYAML==6.0.4",
+  "PyYAML==6.0.5",
   # Round-trip YAML for settings saves: keeps comments and formatting.
   "ruamel.yaml==0.19.1",
 ]

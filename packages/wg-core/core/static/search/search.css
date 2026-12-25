@@ -16,19 +16,37 @@
 .wg-search__result a { font-weight: 600; }
 .wg-search__result a:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 .wg-search__result p { margin: .25rem 0 0; font-size: .875rem; }
+/* Faceted filters. Colours follow the theme through currentColor and inherit
+   unless a site sets one of the --wg-search-filter-* custom properties, for
+   example in site-theme/styles/overrides.css. Logical properties keep the
+   layout correct in both RTL and LTR pages. */
 .wg-search__filters {
-  display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .5rem;
+  display: flex; flex-wrap: wrap;
+  gap: var(--wg-search-filter-gap, .5rem); margin-block-start: .5rem;
 }
 .wg-search__filters[hidden] { display: none; }
 .wg-search__filter { display: flex; flex-direction: column; gap: .125rem; min-inline-size: 0; }
 .wg-search__filter[hidden] { display: none; }
-.wg-search__filter-label { font-size: .75rem; }
+.wg-search__filter-label { font-size: .75rem; color: var(--wg-search-filter-label-color, inherit); }
 .wg-search__select, .wg-search__price {
-  font: inherit; font-size: .875rem; color: inherit; background: transparent;
-  padding: .25rem .5rem; border: 1px solid currentColor; border-radius: .375rem;
+  font: inherit; font-size: .875rem;
+  color: var(--wg-search-filter-color, inherit);
+  background-color: var(--wg-search-filter-surface, transparent);
+  padding-block: .25rem; padding-inline: .5rem;
+  border: 1px solid var(--wg-search-filter-border, currentColor);
+  border-radius: var(--wg-search-filter-radius, .375rem);
 }
 .wg-search__price { inline-size: 7.5rem; }
-.wg-search__select:focus-visible, .wg-search__price:focus-visible {
-  outline: 3px solid currentColor; outline-offset: 2px;
+/* The open dropdown list is drawn by the browser: use the page's colour
+   scheme with system colours so options stay readable on dark themes. */
+.wg-search__select option {
+  color: var(--wg-search-filter-color, CanvasText);
+  background-color: var(--wg-search-filter-surface, Canvas);
 }
-.wg-search__meta { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .25rem; font-size: .75rem; opacity: .85; }
+.wg-search__select:focus-visible, .wg-search__price:focus-visible {
+  outline: 3px solid var(--wg-search-filter-focus, currentColor); outline-offset: 2px;
+}
+.wg-search__meta {
+  display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .25rem;
+  font-size: .75rem; opacity: .85; color: var(--wg-search-meta-color, inherit);
+}

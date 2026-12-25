@@ -208,6 +208,65 @@ tokens:
 هر قالب رنگ‌های رنگ‌آمیزی کد را هم متناسب با پالت خودش انتخاب می‌کند؛ برای
 تغییر آن‌ها [پیکربندی](configuration.md) را ببینید.
 
+## ظاهر فیلترهای جست‌وجو
+
+وقتی سایت ساخته‌شده برچسب، دسته، تاریخ شمسی یا قیمت محصول دارد، کادر
+جست‌وجو کنترل‌های فیلتر را نشان می‌دهد: فهرست‌های کشویی
+(`.wg-search__select`)، فیلدهای کمترین و بیشترین قیمت
+(`.wg-search__price`)، برچسب آن‌ها (`.wg-search__filter-label`) و یک سطر
+کوچک جزئیات زیر هر نتیجه (`.wg-search__meta`). این کنترل‌ها به‌طور پیش‌فرض
+رنگ متن قالب را با `currentColor` و `inherit` به کار می‌برند که برای هر پنج
+قالب همراه، از جمله قالب تیرهٔ `midnight-zine`، مناسب است. فهرست کشویی باز
+شده از طرح رنگی صفحه پیروی می‌کند تا گزینه‌هایش روی زمینهٔ تیره هم خوانا
+بمانند.
+
+شیوه‌نامهٔ جست‌وجو آخرین شیوه‌نامهٔ صفحه است، پس قاعده‌های
+`site-theme/styles/overrides.css` نمی‌توانند به‌سادگی بعد از آن بیایند. به
+جای آن، ویژگی‌های سفارشی‌ای را مقدار بدهید که این شیوه‌نامه می‌خواند. آن‌ها را
+در `site-theme/styles/overrides.css` روی `.wg-search` بنویسید:
+
+```css
+/* site-theme/styles/overrides.css */
+.wg-search {
+  --wg-search-filter-surface: #10182a;
+  --wg-search-filter-color: #f6f6f2;
+  --wg-search-filter-border: #28324a;
+  --wg-search-filter-label-color: #96a3bc;
+  --wg-search-filter-focus: #ff5da2;
+  --wg-search-filter-radius: 0.5rem;
+  --wg-search-filter-gap: 0.75rem;
+  --wg-search-meta-color: #96a3bc;
+}
+
+.wg-search__filters {
+  margin-block-start: 0.75rem;
+  padding-inline: 0;
+}
+
+.wg-search__select,
+.wg-search__price {
+  inline-size: 100%;
+  max-inline-size: 14rem;
+}
+```
+
+| ویژگی سفارشی | پیش‌فرض | چه چیزی را رنگ می‌کند |
+|---|---|---|
+| `--wg-search-filter-surface` | `transparent` (گزینه‌ها: `Canvas`) | پس‌زمینهٔ فهرست‌ها و فیلدهای قیمت |
+| `--wg-search-filter-color` | `inherit` (گزینه‌ها: `CanvasText`) | متن فهرست‌ها و فیلدهای قیمت |
+| `--wg-search-filter-border` | `currentColor` | کادر فهرست‌ها و فیلدهای قیمت |
+| `--wg-search-filter-label-color` | `inherit` | برچسب فیلترها |
+| `--wg-search-filter-focus` | `currentColor` | خط دور فوکوس صفحه‌کلید |
+| `--wg-search-filter-radius` | `0.375rem` | گردی گوشه‌ها |
+| `--wg-search-filter-gap` | `0.5rem` | فاصلهٔ میان فیلترها |
+| `--wg-search-meta-color` | `inherit` | سطر جزئیات زیر هر نتیجه |
+
+از ویژگی‌های منطقی مثل `inline-size`، `margin-block`، `margin-inline` و
+`padding-inline` استفاده کنید تا همین قاعده‌ها هم در صفحه‌های فارسی راست‌به‌چپ
+و هم در صفحه‌های انگلیسی چپ‌به‌راست درست کار کنند. اگر خط دور فوکوس را تغییر
+می‌دهید، ظاهر `:focus-visible` را نمایان نگه دارید و تضاد رنگ متن و کادرها را
+هم در قالب روشن و هم در قالب تیره بررسی کنید.
+
 ## ساختن قالب خودتان
 
 برای تغییر یک فایل قالب از قالب‌های همراه، آن را با `wg theme eject` به

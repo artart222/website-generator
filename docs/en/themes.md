@@ -209,6 +209,65 @@ theme appears with its own colours, fonts and layout right away. Add a
 Each theme also picks code highlighting colours that suit its palette; see
 [Configuration](configuration.md) to change them.
 
+## Styling the search filters
+
+When the built site has tags, categories, Jalali dates or product prices,
+the search box shows filter controls: drop-down lists
+(`.wg-search__select`), minimum and maximum price fields
+(`.wg-search__price`), their labels (`.wg-search__filter-label`) and a small
+details line under each result (`.wg-search__meta`). By default they use the
+theme's text colour through `currentColor` and `inherit`, which suits all
+five bundled themes, including the dark `midnight-zine`. The open drop-down
+list uses the page's colour scheme, so its options stay readable on dark
+backgrounds.
+
+The search stylesheet is the last stylesheet on the page, so rules in
+`site-theme/styles/overrides.css` cannot simply come after it. Instead, set
+the custom properties it reads. Put them on `.wg-search` in
+`site-theme/styles/overrides.css`:
+
+```css
+/* site-theme/styles/overrides.css */
+.wg-search {
+  --wg-search-filter-surface: #10182a;
+  --wg-search-filter-color: #f6f6f2;
+  --wg-search-filter-border: #28324a;
+  --wg-search-filter-label-color: #96a3bc;
+  --wg-search-filter-focus: #ff5da2;
+  --wg-search-filter-radius: 0.5rem;
+  --wg-search-filter-gap: 0.75rem;
+  --wg-search-meta-color: #96a3bc;
+}
+
+.wg-search__filters {
+  margin-block-start: 0.75rem;
+  padding-inline: 0;
+}
+
+.wg-search__select,
+.wg-search__price {
+  inline-size: 100%;
+  max-inline-size: 14rem;
+}
+```
+
+| Custom property | Default | What it colours |
+|---|---|---|
+| `--wg-search-filter-surface` | `transparent` (options: `Canvas`) | Background of the lists and price fields |
+| `--wg-search-filter-color` | `inherit` (options: `CanvasText`) | Text in the lists and price fields |
+| `--wg-search-filter-border` | `currentColor` | Border of the lists and price fields |
+| `--wg-search-filter-label-color` | `inherit` | Filter labels |
+| `--wg-search-filter-focus` | `currentColor` | Keyboard focus outline |
+| `--wg-search-filter-radius` | `0.375rem` | Corner radius |
+| `--wg-search-filter-gap` | `0.5rem` | Space between filters |
+| `--wg-search-meta-color` | `inherit` | Details line under each result |
+
+Use logical properties such as `inline-size`, `margin-block`,
+`margin-inline` and `padding-inline` so the same rules work on Persian RTL
+pages and English LTR pages. If you change the focus outline, keep a visible
+`:focus-visible` style, and check the contrast of text and borders in both
+light and dark themes.
+
 ## Writing your own theme
 
 To change one template of a bundled theme, copy it into `site-theme/` with

@@ -283,6 +283,84 @@ def test_verify_backup_rejects_path_traversal_absolute_and_symlink(tmp_path):
     assert any("link" in i.lower() for i in report.issues)
 
 
+@pytest.mark.parametrize(
+    "name",
+    ["SOURCE/.ENV.PROD", "certs/FULLCHAIN.PEM", "keys/ID_ED25519"],
+)
+def test_verify_backup_rejects_nested_secrets_in_any_case(tmp_path, name):
+    archive = _write_tar_gz(
+        tmp_path / "secret.tar.gz", [("config.yaml", b"version: 2\n"), (name, b"x")]
+    )
+    report = verify_backup(archive)
+    assert report.ok is False
+    assert report.issues == [f"Excluded or sensitive file in archive: {name}"]
+
+
+@pytest.mark.parametrize(
+    ("name", "issue"),
+    [
+        ("..\\evil.txt", "Path traversal member in archive: ..\\evil.txt"),
+        ("C:\\Windows\\win.ini", "Absolute path in archive: C:\\Windows\\win.ini"),
+    ],
+)
+def test_verify_backup_rejects_windows_style_unsafe_paths(tmp_path, name, issue):
+    archive = _write_tar_gz(
+        tmp_path / "windows.tar.gz", [("config.yaml", b"version: 2\n"), (name, b"x")]
+    )
+    report = verify_backup(archive)
+    assert report.ok is False
+    assert report.issues == [issue]
+
+
+@pytest.mark.parametrize(
+    ("name", "member_type", "linkname", "issue"),
+    [
+        (".git", tarfile.DIRTYPE, "", "Excluded or sensitive file in archive: .git"),
+        (
+            "source/hard",
+            tarfile.LNKTYPE,
+            "config.yaml",
+            "Unsafe link member in archive: source/hard -> config.yaml",
+        ),
+        (
+            "source/pipe",
+            tarfile.FIFOTYPE,
+            "",
+            "Unsupported special member in archive: source/pipe",
+        ),
+    ],
+)
+def test_verify_backup_rejects_vcs_directory_hardlink_and_fifo(
+    tmp_path, name, member_type, linkname, issue
+):
+    archive = tmp_path / "special.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.addfile(tarfile.TarInfo("config.yaml"))
+        info = tarfile.TarInfo(name)
+        info.type = member_type
+        info.linkname = linkname
+        tar.addfile(info)
+    report = verify_backup(archive)
+    assert report.ok is False
+    assert report.issues == [issue]
+
+
+def test_verify_backup_rejects_duplicate_members(tmp_path):
+    archive = _write_tar_gz(
+        tmp_path / "duplicate.tar.gz",
+        [("config.yaml", b"version: 2\n"), ("config.yaml", b"version: 1\n")],
+    )
+    report = verify_backup(archive)
+    assert report.ok is False
+    assert report.issues == ["Duplicate member in archive: config.yaml"]
+
+
+def test_verify_backup_accepts_config_yml(tmp_path):
+    report = verify_backup(_write_tar_gz(tmp_path / "yml.tar.gz", [("config.yml", b"version: 2\n")]))
+    assert report.ok is True
+    assert report.issues == []
+
+
 def test_verify_backup_rejects_missing_config_empty_and_corrupt(tmp_path, capsys):
     no_cfg = _write_tar_gz(tmp_path / "no-cfg.tar.gz", [("source/post.md", b"hi\n")])
     no_cfg_report = verify_backup(no_cfg)

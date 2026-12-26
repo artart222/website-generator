@@ -13,7 +13,11 @@ from __future__ import annotations
 from html.parser import HTMLParser
 
 import pytest
-from core.safe_urls import is_dangerous_url, neutralize_dangerous_urls
+from core.safe_urls import (
+    _may_contain_dangerous_url,
+    is_dangerous_url,
+    neutralize_dangerous_urls,
+)
 from processor.factory import create_content_processor
 
 from tests.site_factory import build_site, make_site, page, read
@@ -181,3 +185,39 @@ def test_built_site_has_no_live_dangerous_urls(tmp_path, monkeypatch):
     assert 'href="https://example.com/"' in html
     for path in (root / "output").rglob("*.html"):
         assert live_dangerous_urls(path.read_text(encoding="utf-8")) == [], path
+
+
+class TestPrefilter:
+    """The sanitizer skips parsing only when no URL can be dangerous."""
+
+    def test_plain_page_without_dangerous_tokens_skips_the_parser(self):
+        html = '<a href="/blog/">Blog</a> <img src="/assets/a.png" alt="">'
+        assert _may_contain_dangerous_url(html) is False
+        assert neutralize_dangerous_urls(html) is html
+
+    @pytest.mark.parametrize(
+        "html",
+        [
+            '<a href="javascript:alert(1)">x</a>',
+            '<a href="JAVA\tSCRIPT:alert(1)">x</a>',
+            '<a href="\x01vbscript:x">x</a>',
+            '<a href="vb\nscript:x">x</a>',
+            '<object data="data:text/html,x"></object>',
+            '<a href="java&#115;cript:alert(1)">x</a>',
+            '<a href="javascript&colon;alert(1)">x</a>',
+            '<a href="/x/?a=1&amp;b=2">safe link with an entity</a>',
+        ],
+    )
+    def test_possible_dangerous_urls_still_reach_the_parser(self, html):
+        assert _may_contain_dangerous_url(html) is True
+
+    @pytest.mark.parametrize(
+        ("html", "expected"),
+        [
+            ('<a href="JAVA\tSCRIPT:alert(1)">x</a>', '<a href="#">x</a>'),
+            ('<a href="java&#115;cript:alert(1)">x</a>', '<a href="#">x</a>'),
+            ('<a href="/x/?a=1&amp;b=2">ok</a>', '<a href="/x/?a=1&amp;b=2">ok</a>'),
+        ],
+    )
+    def test_prefilter_keeps_sanitizer_results(self, html, expected):
+        assert neutralize_dangerous_urls(html) == expected

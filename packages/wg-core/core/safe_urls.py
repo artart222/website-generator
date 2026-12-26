@@ -104,9 +104,32 @@ def _attribute_value_span(raw: str, name: str, value: str) -> tuple[int, int] | 
     return None
 
 
+# Characters a browser drops inside a URL before reading its scheme: every
+# character up to U+0020 (``normalize_url`` removes the same ones).
+_DROPPED_IN_URL = {code: None for code in range(0x21)}
+
+
+def _may_contain_dangerous_url(html: str) -> bool:
+    """False when no URL in ``html`` can be dangerous, so parsing can be skipped.
+
+    Every dangerous URL contains ``javascript:``, ``vbscript:`` or ``data:`` once
+    character references are decoded and dropped characters are removed.
+    Without ``&`` nothing is encoded as a character reference, and dropping
+    characters cannot join text across a character reference either, so the
+    three tokens can be looked for directly. With ``&`` the answer is always
+    "maybe", and the full parse decides.
+    """
+    if "&" in html:
+        return True
+    lowered = html.translate(_DROPPED_IN_URL).lower()
+    return "javascript:" in lowered or "vbscript:" in lowered or "data:" in lowered
+
+
 def neutralize_dangerous_urls(html: str) -> str:
     """Replace dangerous ``href``/``src``/... values in ``html`` with ``#``."""
     if not html or not _MAYBE_URL.search(html):
+        return html
+    if not _may_contain_dangerous_url(html):
         return html
     parser = _UrlSanitizer()
     parser.feed_html(html)

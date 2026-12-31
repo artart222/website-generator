@@ -61,7 +61,7 @@ dev = [
   "watchdog==7.1.1",
   # Coverage in CI (python -m pytest --cov).
   "pytest-cov==7.1.0",
-  "coverage==7.18.0",
+  "coverage==7.18.1",
 ]
 
 [tool.pytest.ini_options]

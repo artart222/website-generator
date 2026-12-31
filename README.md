@@ -248,6 +248,7 @@ Thanks to the people outside the project whose work has been merged:
 - [@rithik2812](https://github.com/rithik2812): path guard for configured output and content-source paths ([#21](https://github.com/artart222/website-generator/pull/21)).
 - [@blazze-dev](https://github.com/blazze-dev): tests for the edge cases of `wg backup --verify` ([#47](https://github.com/artart222/website-generator/pull/47)).
 - [@Aditya-ha11](https://github.com/Aditya-ha11): test for `skipped_count` in `wg backup --json` output ([#51](https://github.com/artart222/website-generator/pull/51)).
+- [@Tushar7777op](https://github.com/Tushar7777op): test that `wg backup --json` and the archive exclude files inside skipped directories ([#53](https://github.com/artart222/website-generator/pull/53)).
 
 Want to help? See [CONTRIBUTING](CONTRIBUTING.md) ([فارسی](CONTRIBUTING.fa.md)).
 

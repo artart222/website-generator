@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `tests/test_backup.py` now checks that neither the `files` list in `wg backup --json` output nor the backup archive contains a skipped path or a file inside a skipped directory, matching whole path components so similarly named folders are not confused. Only tests changed. Thanks to @Tushar7777op for this contribution (#53, closes #52).
+
 - `tests/test_backup.py` now checks the `skipped_count` field in `wg backup --json` output: it counts the excluded sensitive and ignored paths, and none of those paths appears in the backup's `files` list. Only tests changed. Thanks to @Aditya-ha11 for this contribution (#51, closes #50).
 
 - Optional `/.well-known/security.txt` output (RFC 9116) for security researchers, off by default (`security_txt.enabled`). When enabled, the build writes `output/.well-known/security.txt` with the required `Contact` and `Expires` fields and the optional `Encryption`, `Acknowledgments`, `Preferred-Languages`, `Canonical`, `Policy` and `Hiring` fields; `Canonical` defaults to `<site.base_url>/.well-known/security.txt`. Enabling it without a contact or an expiry, or with an invalid value, stops the build with a configuration error, and `wg check` reports a missing or malformed file as an error and an expiry in the past as a warning. Documented in the English and Persian SEO and checking guides.

@@ -184,7 +184,19 @@ def test_cli_backup_json_and_force_guard(tmp_path, capsys, monkeypatch):
     }
     assert payload["skipped_count"] == len(skipped_paths)
     assert payload["skipped_count"] > 0
-    assert set(payload["files"]).isdisjoint(skipped_paths)
+    # Skipped directories are counted once each, so also reject any file
+    # nested under one of them (e.g. source/.git/config), not just the
+    # directory paths themselves. Match whole path components so a file
+    # such as source/.github/workflow.yml is not treated as inside
+    # source/.git.
+    for paths in (payload["files"], _members(outside)):
+        leaked = {
+            path
+            for path in paths
+            for skipped in skipped_paths
+            if path == skipped or path.startswith(skipped + "/")
+        }
+        assert not leaked
 
 
 def test_backup_into_existing_directory_creates_timestamped_archive(tmp_path):

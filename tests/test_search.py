@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -522,3 +525,77 @@ def test_search_js_filters_by_facets_and_price():
     assert data["by_price"] == ["Cheap Cup"]
     assert data["combined"] == ["Gold Samovar"]
     assert data["empty_no_filter"] == []
+
+
+def test_search_index_is_deterministic_across_builds(tmp_path):
+    files = {}
+    for i, name in enumerate(["zeta", "alpha", "nested/middle"]):
+        files[f"source/blog/{name}.md"] = page(
+            f"Product {i}",
+            "کتاب امروز منتشر می‌شود. Several fields on this page.",
+            date="2026-01-03",
+            tags=["zulu", "alpha", "کتاب", "zulu", "beta", "gamma"],
+            categories=["kitchen", "books", "آلفا", "kitchen", "digital"],
+            price=0 if i == 2 else 250000 + i,
+            currency="IRT" if i == 1 else "IRR",
+        )
+    files["source/pages/undated.md"] = page(
+        "Undated",
+        "No date on this page.",
+        tags="zeta, alpha, beta",
+        category="guides",
+    )
+    root = make_site(
+        tmp_path / "site",
+        {"site": {"language": "fa"}},
+        files=files,
+    )
+    repo = Path(__file__).resolve().parent.parent
+    code = (
+        "from pathlib import Path\n"
+        "from tests.site_factory import build_site\n"
+        "build_site(Path.cwd())\n"
+    )
+    outputs = []
+    sources = sorted((root / "source").rglob("*.md"))
+    for attempt, seed in enumerate(["1", "12345"]):
+        ordered = list(reversed(sources)) if attempt else sources
+        for i, source in enumerate(ordered):
+            content = source.read_bytes()
+            source.unlink()
+            source.write_bytes(content)
+            timestamp = 1700000000 + attempt * 10000 + i * 100
+            os.utime(source, (timestamp, timestamp))
+        shutil.rmtree(root / "output", ignore_errors=True)
+        env = {
+            **os.environ,
+            "PYTHONHASHSEED": seed,
+            "PYTHONPATH": os.pathsep.join(
+                [str(repo), *[path for path in sys.path if path]]
+            ),
+        }
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=60,
+            check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        outputs.append((root / "output" / "search-index.json").read_bytes())
+
+    assert outputs[0] == outputs[1]
+    entries = {entry["t"]: entry for entry in json.loads(outputs[0])["pages"]}
+    for i in range(3):
+        entry = entries[f"Product {i}"]
+        assert entry["k"] == ["zulu", "alpha", "کتاب", "beta", "gamma"]
+        assert entry["cat"] == ["kitchen", "books", "آلفا", "digital"]
+        assert entry["jd"] == "1404-10-13"
+    assert entries["Product 0"]["p"] == 250000
+    assert entries["Product 1"]["p"] == 2500010
+    assert entries["Product 2"]["p"] == 0
+    assert "jd" not in entries["Undated"]
+    assert entries["Undated"]["cat"] == ["guides"]

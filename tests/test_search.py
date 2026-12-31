@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -599,3 +600,35 @@ def test_search_index_is_deterministic_across_builds(tmp_path):
     assert entries["Product 2"]["p"] == 0
     assert "jd" not in entries["Undated"]
     assert entries["Undated"]["cat"] == ["guides"]
+
+
+def test_built_search_css_keeps_filter_custom_properties_and_focus_outlines(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = make_site(tmp_path / "site", files=FILES)
+    monkeypatch.chdir(root)
+    build_site(root)
+
+    css = read(root, "output/assets/wg/search/search.css")
+
+    custom_properties = (
+        "--wg-search-filter-gap",
+        "--wg-search-filter-label-color",
+        "--wg-search-filter-color",
+        "--wg-search-filter-surface",
+        "--wg-search-filter-border",
+        "--wg-search-filter-radius",
+        "--wg-search-filter-focus",
+        "--wg-search-meta-color",
+    )
+    for prop in custom_properties:
+        assert f"var({prop}" in css
+
+    focus_rule = re.search(
+        r"\.wg-search__select:focus-visible,\s*"
+        r"\.wg-search__price:focus-visible\s*\{([^}]*)\}",
+        css,
+    )
+    assert focus_rule is not None
+    assert re.search(r"\boutline\s*:", focus_rule.group(1))
+

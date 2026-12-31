@@ -19,7 +19,7 @@ dependencies = [
   # The Jinja template engine (build.template_engine: jinja) is part of core.
   "Jinja2==3.1.6",
   "Markdown==3.11.5",
-  "Pygments==2.21.0",
+  "Pygments==2.21.1",
   "python-slugify==9.2.1",
   "PyYAML==6.0.5",
 ]

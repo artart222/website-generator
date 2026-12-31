@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from slugify import slugify
 from utils.fs_manager import FileSystemManager
 from wg_contracts.hooks import LifecycleEvent
 
 from .content_models import DEFAULT_MODELS, ContentModelRegistry
+from .slugify_legacy import legacy_slugify as slugify
 
 
 class DefinitionRegistry:

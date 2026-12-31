@@ -29,7 +29,7 @@ psycopg-binary==3.3.11
 pygments==2.21.1
 pyjwt==2.15.1
 python-dateutil==2.9.0.post0
-python-slugify==9.2.1
+python-slugify==10.0.1
 pyyaml==6.0.5
 redis==8.2.1
 ruamel-yaml==0.19.1

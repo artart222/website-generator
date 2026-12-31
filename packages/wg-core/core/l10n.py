@@ -19,7 +19,6 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from slugify import slugify as _slugify
 from wg_contracts.l10n import (  # re-exported: core.l10n is the generator's API
     _TO_LATIN,
     ARABIC_INDIC_DIGITS,
@@ -51,6 +50,8 @@ from wg_contracts.l10n import (  # re-exported: core.l10n is the generator's API
     to_persian_digits,
     to_utc,
 )
+
+from .slugify_legacy import legacy_slugify as _slugify
 
 __all__ = [
     "ARABIC_INDIC_DIGITS",

@@ -38,6 +38,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Dependencies: python-slugify is updated from 9.2.1 to 10.0.1 in `requirements.txt`, `docker/requirements.txt` and `packages/wg-core/pyproject.toml`. python-slugify 10 removed the legacy algorithm that 9.x used by default, which would change some existing URLs, for example Persian headings with the ezafe mark (`تاریخچهٔ تغییرات` went from `تاریخچه-تغییرات` to `تاریخچهٔ-تغییرات`) and titles with HTML entities such as `Tom&apos;s Diner`. To keep every existing URL, `make_slug()` and the extension asset folder names now use `core.slugify_legacy`, a small adaptation of the frozen legacy pipeline from python-slugify 9.2.1 (MIT, Copyright (c) Val Neekman @ Neekware Inc.), so generated slugs stay byte-identical to 9.2.1. `tests/test_slug_compat.py` checks this against a fixture of 9.2.1 outputs for the repository's headings, titles and file names plus Persian, HTML-entity, invisible-character, Hindi, Tamil, CJK, emoji and random inputs.
+
 - The serial 1,000-post build benchmark no longer uses a fixed 20-second wall-clock limit. It builds equivalent 100-post and 1,000-post blog sites in the same run and fails if the larger build takes 25 times as long or more, so the result no longer depends on machine speed or coverage instrumentation while a quadratic slowdown is still caught. The 1,000-post correctness checks and the parallel-build test are unchanged. Thanks to @sameershaik22 for this contribution (#33, closes #20).
 
 ### Fixed
